@@ -1032,7 +1032,7 @@ Steps (each a checkpoint with the project owner):
      dialog's side pane and recipes (with Aggregate), and clicking a Calculate's column in its hat (which
      opens the column's dialog, now built), with the hat's other parts.
 
-### Phase 11: Transformation dialogs and the rest of the app
+### Phase 11: Transformation dialogs and the rest of the app (done)
 - From Phase 10 (`docs/gui-spec/transformations.md`): the transformation picker's other transformations,
   and the column dialog's side pane and recipes (Aggregate's split-by and recipe buttons).
 - Rebuild the dialogs for creating and editing every transformation (sort,
@@ -1278,6 +1278,8 @@ Steps (each a checkpoint with the project owner):
 - From Phase 9 (`docs/gui-spec/projects.md`, `tables.md`): Edit's Settings (`TableManager`'s settings,
   global, for R), Java's file hashes (which ban R in files not saved by Columnal), and R's "Re-evaluate"
   in the table menu.
+- From Phase 11 (`docs/gui-spec/transformations.md`, `tables.md`): the R transformation, disabled in the
+  transformation picker, with its dialog and its hat parts' dialogs.
 
 **Tests:** `tests-gui-r`.
 

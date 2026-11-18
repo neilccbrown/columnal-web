@@ -1350,9 +1350,12 @@ Steps (each a checkpoint with the project owner):
      `fixtures/webR.ts`, keeping installed packages in `node_modules/.cache`), `TestRLoadSave`'s third kind
      of `testRoundTrip`, `test/engine/r-interop/RExecution.test.ts`, and `test/gui/r/WebR.test.ts` (webR
      served, and packages kept in IndexedDB, in Chromium).
-   - Found in webR (not fixed; `testSimple4` is marked as failing, so it shows when webR is fixed): an
-     integer literal too big for an integer, such as `4611686018427387904L`, gives the integer 2147483647,
-     where R gives a double (with a warning).
+   - Found in webR (not reported, as decided by the project owner): an integer literal too big for an
+     integer, such as `4611686018427387904L`, gives the integer 2147483647, where R gives a double (with a
+     warning); only the parser is wrong (`as.integer` is right). `testSimple4` writes its literal without
+     the `L`, which gives the double Java's R gave (PORT-NOTE there). Its expected value is also changed,
+     from 4611686018427387900 (Java's `Double.toString` before Java 19) to 4611686018427388000 (Java 19 on,
+     which the port follows).
    - Differences from Java: on a timeout, the message has no output or errors (R's are only collected when
      it finishes); `captureR` fails in the browser and installing straight into IndexedDB fails, so neither
      is used.

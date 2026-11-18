@@ -59,15 +59,20 @@ describe("TestRExecution", () =>
         TBasicUtil.assertValueListEqual("Column", ["Möøõsę!"], TBasicUtil.getAllCollapsedDataValid(column.getType(), column.getLength()));
     }, R_TIMEOUT);
 
-    // PORT-NOTE: fails because of a bug in webR (0.6.1, R 4.6.0): an integer literal too large for an
-    // integer, such as 4611686018427387904L, is read as the integer 2147483647, where R reads it as a
-    // double (with a warning, "non-integer value ... qualified with L; using numeric value").  It is
-    // marked as failing so that it shows when webR is fixed.
-    test.fails("testSimple4", async () =>
+    // PORT-NOTE: Java's expression is 4611686018427387904L, too large for an R integer, which R reads as
+    // the double 4611686018427387904 (with a warning, "non-integer value ... qualified with L; using
+    // numeric value"), so the test checks a large double.  webR (0.6.1, R 4.6.0) has a bug here: it
+    // reads any whole number outside the integer range written with L (such as 3000000000L) as the
+    // integer 2147483647, with no warning (as.integer is right).  So the literal is written without the
+    // L, which gives the double that Java's R gave.
+    // PORT-NOTE: Java expected 4611686018427387900, from Double.toString before Java 19
+    // ("4.6116860184273879E18"); since Java 19 it is the shortest decimal, "4.611686018427388E18" (Java 21
+    // gives 4611686018427388000), which the port follows (JavaDouble.ts).
+    test("testSimple4", async () =>
     {
         const typeManager = new TypeManager(new UnitManager());
-        const column = ConvertFromR.convertRToTable(typeManager, await RExecution.runRExpressionNow("4611686018427387904L"), false)[0]!.getSecond().getColumns()[0]!;
-        TBasicUtil.assertValueListEqual("Column", [d("4611686018427387900")], TBasicUtil.getAllCollapsedDataValid(column.getType(), column.getLength()));
+        const column = ConvertFromR.convertRToTable(typeManager, await RExecution.runRExpressionNow("4611686018427387904"), false)[0]!.getSecond().getColumns()[0]!;
+        TBasicUtil.assertValueListEqual("Column", [d("4611686018427388000")], TBasicUtil.getAllCollapsedDataValid(column.getType(), column.getLength()));
     }, R_TIMEOUT);
 
     test("testRecord", async () =>

@@ -1386,11 +1386,19 @@ Steps (each a checkpoint with the project owner):
      runs drops its requests with its worker. Tests: `test/gui/r/RunningR.test.ts`, and
      `test/gui/engine/EngineClient.test.ts`'s R in the worker (webR in a worker started by the engine's).
    - Port gap fixed: a table's error lost its line breaks (Java's `TextFlow` kept them).
-   - Found, not done (for the project owner): clicking a table's error showed it in a dialog (Java:
-     `ErrorDetailsDialog`), which R's long errors need most; and `RRead` (as Java's) reads an R "deferred
-     string" (what `as.character` of numbers gives, which `saveRDS` keeps compact) as the text
-     "Unsupported base#deferred_string", and other compact forms (`compact_realseq`, `wrap_string`,
-     `wrap_logical`) not at all.
+   - Found: clicking a table's error showed it in a dialog (Java: `ErrorDetailsDialog`), which R's long
+     errors need most (to step 3, as decided by the project owner).
+   - Java bugs fixed (approved; in their own commit, tests in `test/engine/r-interop/BugFixes.test.ts`):
+     `RRead` read R's compact ("ALTREP") vectors wrongly. It ignored their attributes, so a sorted Date
+     vector (a wrapper with the class) came back as numbers, and a factor as numbers. It read a wrapped
+     integer vector as its wrapper's whole state (a list), and a compact integer sequence as doubles. It
+     read a deferred string (what `as.character` of numbers gives) as the text "Unsupported
+     base#deferred_string", and didn't read `compact_realseq`, `wrap_logical` or `wrap_string` at all. A
+     deferred string's text is now R's `as.character` (`RRead.realToString`: R's `scientific` and
+     `formatReal`), checked against webR by `test/engine/r-interop/RAsCharacter.test.ts` with values from
+     `scripts/golden/r-as-character.mjs`. The exception is below about 1e-290, where webR shows fewer
+     digits and the port shows 15. R builds differ in the last digit here (native R works in long
+     double, which on this Mac is a double; webR's is quad precision).
    - Found (not this step's, to investigate): in a full engine run, `PropLoadSaveExpression`'s
      `testLoadSaveReal` failed once (seed -1364263045) to parse a saved expression ("Unexpected (" after
      `@call function\\core\as type`), which parses on its own, and which the seed doesn't reproduce, in
@@ -1398,7 +1406,8 @@ Steps (each a checkpoint with the project owner):
 3. The R transformation's dialog: `EditRTransformationDialog` (the packages field, `.r-package-field`, with
    the prompt "None"; the list of tables, each a `PickTablePane` in a `FancyList`; the expression's text
    area, focused first, with the whole expression selected when asked; clicking a table or column in the
-   grid inserts its R name into the expression, or picks it in a table field). Also: enabling R in the
+   grid inserts its R name into the expression, or picks it in a table field). Also: a table's error's
+   details (Java: clicking it shows `ErrorDetailsDialog`, from step 2), enabling R in the
    transformation picker and the table menu's Transform, and the hat's "Run R expression <expression>"
    link (`TableHat.editR`, unbanning, renaming if the name was automatic, "error.editing.r.transformation").
    Tests: `TestRTransformation`, ported. Java uninstalled `digest` first, to check that installing works;

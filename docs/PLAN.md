@@ -1283,6 +1283,70 @@ Steps (each a checkpoint with the project owner):
 
 **Tests:** `tests-gui-r`.
 
+Java runs R synchronously: `RTransformation`'s constructor calls `RExecution.runRExpression`, which starts
+the `R` executable, passes it the source tables as RDS files (`ConvertToR`, `RWrite`), and reads the result
+back (`RRead`, `ConvertFromR`). All of that is already ported except starting R. webR gives its answers
+asynchronously, and the engine must stay synchronous (§5, risk 4).
+
+Decided by the project owner at the start of the phase:
+- Run, then re-evaluate. `RExecution.runRExpression` answers from results already worked out. When it has
+  none, it records the request and fails with a message saying R is running, which the table shows. The
+  engine's host (the async edge, as with files) runs the request in webR, stores the result (or R's
+  error), and then re-evaluates the transformation as its Re-evaluate does. That run uses the result once,
+  so R runs each time Java's would. Tables that depend on the R transformation briefly show an error
+  until then. This needs no cross-origin isolation, and works with the GUI tests' in-page engine.
+- webR is self-hosted: the `webr` npm package at a pinned version (0.6.1), served with the app and loaded
+  only when an R transformation first runs. R packages come from repo.r-wasm.org at run time. Java's
+  `RExecution` loads `tibble` first, and installs any package that isn't installed yet. This settles §6's
+  open question on webR's download size.
+- Edit's Settings is dropped (a web difference): its two settings, the R executable's path and "use
+  Columnal's R libraries", mean nothing with webR. `TableManager.getSettings` stays as Java's defaults, and
+  View's re-running of R transformations after a settings change goes with it.
+- No ban on R in files not saved by Columnal (a web difference): Java's file hashes (`View.checkHashMatch`,
+  `recordFileHash`) are not ported, as webR runs in the browser's sandbox. `setBanAllR` is never turned
+  on, so `checkROKToRun` never fails. Re-evaluate still unbans and re-runs, as in Java.
+
+Steps (each a checkpoint with the project owner):
+1. The webR backend and the headless tests. Start with measurements for the owner: how long webR takes to
+   load (cold, and from the browser's cache), how big the download is, and how long installing `tibble`
+   takes. Then decide where webR runs: in the engine's worker, or in the page with the engine sending
+   requests (also in Node, for the engine tests). Then replace `RExecution`'s PORT-DEFERRED with the
+   results store and the list of waiting requests, plus a backend that does what Java's process did:
+   - load `tibble` and the requested packages, installing missing ones;
+   - write each table as RDS into webR's file system, and read it with `readRDS`;
+   - wrap the last line in `saveRDS`, and read the output back with `RRead`;
+   - after 300 seconds, give up with Java's "took too long" message, closing webR and starting it again
+     (Java killed the process);
+   - on an R error, give Java's message with R's output and errors.
+   Java started a new R process each time (`--vanilla`), so nothing carried over between runs, but webR
+   keeps one R session. Find out the cost of starting webR again for each run, against running in a new
+   environment and detaching the packages loaded. Bring the numbers to the checkpoint. Installed packages
+   are kept between page loads, in IndexedDB (in Node, in a cache directory), if webR allows it.
+   Tests: `TestRExecution` (in Node; installing packages uses the network, as Java's did; `testTimeout`
+   takes 5 minutes, as in Java), and `TestRLoadSave`'s third kind of `testRoundTrip` (PORT-DEFERRED until
+   now, run where `R` is on the PATH), now through webR.
+2. Running R in the app. The engine host runs waiting R requests after each operation (load, edit,
+   Re-evaluate), then re-evaluates the transformations that asked. The table shows that R is running, the
+   Task Manager lists the run, and requests for a project that has since closed are dropped. Also R's
+   "⭮ Re-evaluate" in the table's name row (Java: `HeadedDisplay`, `getReevaluateOperation`, "Re-evaluating
+   <table>" at `FETCH` priority, alerting "error.evaluating.r" on failure). Check that the engine tests that
+   make R transformations (`GenNonsenseRTransform`, the load and save properties) pass as before: R's
+   result never affects what is saved. Tests: a project loaded with an R transformation (with sources, and
+   one R transformation depending on another), editing a source table re-running R, Re-evaluate, and an R
+   error shown in the table.
+3. The R transformation's dialog: `EditRTransformationDialog` (the packages field, `.r-package-field`, with
+   the prompt "None"; the list of tables, each a `PickTablePane` in a `FancyList`; the expression's text
+   area, focused first, with the whole expression selected when asked; clicking a table or column in the
+   grid inserts its R name into the expression, or picks it in a table field). Also: enabling R in the
+   transformation picker and the table menu's Transform, and the hat's "Run R expression <expression>"
+   link (`TableHat.editR`, unbanning, renaming if the name was automatic, "error.editing.r.transformation").
+   Tests: `TestRTransformation`, ported. Java uninstalled `digest` first, to check that installing works;
+   here, the cached packages are cleared first. Plus the dialog's own tests.
+4. Tidy up: `docs/gui-spec/` (the R dialog and hat parts in `transformations.md`; Re-evaluate and R's
+   states in `tables.md`; Settings and file hashes as web differences in `projects.md`), PORT-STATUS
+   (`EditSettingsDialog` and the hash functions marked skipped, the `tests-gui-r` ports), §6, and
+   carry-overs to Phase 13.
+
 ### Phase 13: Polish and release
 - Performance profiling on large tables (the engine already runs in a Web Worker, as decided after Phase 7's spike).
 - From Phase 11 (`docs/gui-spec/importing.md`): in the import dialog, scrolling when the area is dragged
@@ -1359,11 +1423,12 @@ Decided:
   (tables' columns and types, the TypeManager's types, units), taken when the editor opens: while it is open,
   nothing changes except by the user. The copy is taken once the worker is idle, so it includes any re-run
   still going from an earlier edit. Anything that needs table data rather than types is a request to the worker.
+- Phase 12: R runs in webR, self-hosted and loaded only when first needed (its download size is accepted on
+  those terms). The engine stays synchronous: R runs first, then the transformation is re-evaluated (see
+  Phase 12). Edit's Settings and Java's ban on R in files not saved by Columnal are dropped.
 
 Open:
 - Whether to optimise the engine's file loading (3–5× slower than Java's). In the worker it no longer freezes
   the page, but nothing shows until the whole file is loaded.
-- Whether webR's download size is acceptable, or R support should be optional or
-  deferred.
 - Supported browsers. The File System Access API is Chromium-only, and other browsers
   fall back to upload/download.

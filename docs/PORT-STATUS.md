@@ -418,7 +418,7 @@ Lines are lines of Java, including licence headers. GUI modules are rebuilt rath
 | `r-interop/src/main/java/xyz/columnal/rinterop/ConvertFromR.java` | `src/engine/r-interop/rinterop/ConvertFromR.ts` | 826 | ✅ |
 | `r-interop/src/main/java/xyz/columnal/rinterop/ConvertToR.java` | `src/engine/r-interop/rinterop/ConvertToR.ts` | 411 | ✅ |
 | `r-interop/src/main/java/xyz/columnal/rinterop/DefaultRVisitor.java` | `src/engine/r-interop/rinterop/DefaultRVisitor.ts` | 105 | ✅ |
-| `r-interop/src/main/java/xyz/columnal/rinterop/RExecution.java` | `src/engine/r-interop/rinterop/RExecution.ts` | 242 | ✅ (parts deferred) |
+| `r-interop/src/main/java/xyz/columnal/rinterop/RExecution.java` | `src/engine/r-interop/rinterop/RExecution.ts` | 242 | ✅ |
 | `r-interop/src/main/java/xyz/columnal/rinterop/RPrettyPrint.java` | `src/engine/r-interop/rinterop/RPrettyPrint.ts` | 187 | ✅ |
 | `r-interop/src/main/java/xyz/columnal/rinterop/RRead.java` | `src/engine/r-interop/rinterop/RRead.ts` | 416 | ✅ |
 | `r-interop/src/main/java/xyz/columnal/rinterop/RUtility.java` | `src/engine/r-interop/rinterop/RUtility.ts` | 406 | ✅ |
@@ -728,7 +728,7 @@ Lines are lines of Java, including licence headers. GUI modules are rebuilt rath
 | ✅ tests-gui-format | 4 / 4 | 920 / 920 (100%) | 6 / 6 (100%) |
 | ✅ tests-gui-grid | 4 / 4 | 1049 / 1049 (100%) | 14 / 14 (100%) |
 | ✅ tests-gui-numbers | 1 / 1 | 380 / 380 (100%) | 14 / 14 (100%) |
-| tests-gui-r | 2 / 4 | 770 / 1147 (67%) | 10 / 27 (37%) |
+| tests-gui-r | 3 / 4 | 1046 / 1147 (91%) | 26 / 27 (96%) |
 | ✅ tests-gui-side | 2 / 2 | 645 / 645 (100%) | 8 / 8 (100%) |
 | ✅ tests-gui-tables | 3 / 3 | 1635 / 1635 (100%) | 12 / 12 (100%) |
 | ✅ tests-gui-transformations | 8 / 8 | 2251 / 2251 (100%) | 22 / 22 (100%) |
@@ -962,8 +962,8 @@ Lines are lines of Java, including licence headers. GUI modules are rebuilt rath
 |---|---|---|---|
 | `tests-gui-r/src/test/java/test/gui/transformation/TestRTransformation.java` | `test/gui/tests-gui-r/gui/transformation/TestRTransformation.test.ts` | 101 | – (0/1 tests) |
 | `tests-gui-r/src/test/java/test/importExport/GenRCompatibleRecordSet.java` | `test/engine/tests-gui-r/importExport/GenRCompatibleRecordSet.ts` | 101 | ✅ |
-| `tests-gui-r/src/test/java/test/importExport/TestRExecution.java` | `test/gui/tests-gui-r/importExport/TestRExecution.test.ts` | 276 | – (0/16 tests) |
-| `tests-gui-r/src/test/java/test/importExport/TestRLoadSave.java` | `test/engine/tests-gui-r/importExport/TestRLoadSave.test.ts` | 669 | ✅ (parts deferred) (10/10 tests) |
+| `tests-gui-r/src/test/java/test/importExport/TestRExecution.java` | `test/engine/tests-gui-r/importExport/TestRExecution.test.ts` | 276 | ✅ (16/16 tests) |
+| `tests-gui-r/src/test/java/test/importExport/TestRLoadSave.java` | `test/engine/tests-gui-r/importExport/TestRLoadSave.test.ts` | 669 | ✅ (10/10 tests) |
 
 </details>
 

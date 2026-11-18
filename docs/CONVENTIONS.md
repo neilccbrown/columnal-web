@@ -248,6 +248,11 @@ exists, and fails. So:
 - `java.io.File` is `JavaFile` (`src/engine/java/JavaFile.ts`): a POSIX path plus the file's contents,
   read in advance, because reading files in the browser is asynchronous. `readAllBytes()` throws
   `IOException` if there are no contents.
+- Running R (Java: an `R` process, waited for) is asynchronous too: R runs in webR
+  (`WebRSession`). The engine's `RExecution.runRExpression` stays synchronous by answering from results
+  already worked out, or else recording the request and throwing `RExecution.RunningException`; the host
+  runs the requests (`RExecution.runWaiting`) and re-evaluates what asked (Phase 12). Tests that wait for
+  R, as Java's did, use `RExecution.runRExpressionNow`.
 - `java.nio.charset.Charset` is `Charset` (`src/engine/java/JavaCharset.ts`), which decodes with
   `TextDecoder` and has only the charsets that it supports, under their Java names. As in Java, a
   byte order mark is kept except by `UTF-16`. Tests that need to *encode* a charset use `iconv-lite`.

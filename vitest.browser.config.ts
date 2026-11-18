@@ -3,11 +3,12 @@ import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import { webrFiles } from "./scripts/webrFiles.js";
 
 // GUI tests (test/gui), in Vitest browser mode: they run in Chromium (through Playwright), with the
 // app and the engine in the same page.  Engine and gui-logic tests run in Node (vitest.config.ts).
 export default defineConfig({
-    plugins: [vue()],
+    plugins: [vue(), webrFiles()],
     // The version, for the About dialog:
     define: { __COLUMNAL_VERSION__: JSON.stringify((JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version) },
     resolve: {

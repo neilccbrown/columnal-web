@@ -1325,6 +1325,40 @@ Steps (each a checkpoint with the project owner):
    Tests: `TestRExecution` (in Node; installing packages uses the network, as Java's did; `testTimeout`
    takes 5 minutes, as in Java), and `TestRLoadSave`'s third kind of `testRoundTrip` (PORT-DEFERRED until
    now, run where `R` is on the PATH), now through webR.
+   - Measured (Chromium, served locally; webR 0.6.1, R 4.6.0): webR's files are 21.9 MB (`R.wasm` 18.7 MB),
+     about 13.4 MB gzipped; `tibble` and its 9 dependencies are 5.2 MB from repo.r-wasm.org (`digest`
+     0.2 MB, `stringr` 18.4 MB, mostly `stringi`'s ICU data). Starting webR takes 1.1–2.0 s in the page and
+     1.8–3.1 s in a worker; installing `tibble` takes 1.3–2.1 s, and loading it 1.2–1.7 s: about 4–6 s before
+     the first R transformation's result. In Node: 4 s, 7 s and 7 s. Packages installed into a library
+     on IndexedDB load after a reload with no network. Keeping runs apart by detaching takes about
+     0.01 s; restarting webR takes about 5 s, plus reloading `tibble`.
+   - Decided by the project owner from these: webR runs with the engine (in the app, a worker started
+     from the engine's worker; in GUI tests, the test page; in engine tests, Node); runs are kept apart by
+     detaching the packages each attached, emptying the global environment, and putting back the options
+     and working directory (the namespaces loaded stay loaded).
+   - Done: `RExecution` (the stored results, used once, the waiting requests, `runWaiting`, and
+     `runRExpressionNow` for tests, which waits for R as Java's did; `RunningException`, "Running R...");
+     `WebRSession` (webR loaded with `import("webr")` when first needed; one run at a time; Java's R
+     script, with `.columnal_install` for `install.packages`; the library at `/columnal-lib`, mounted on
+     IndexedDB in the browser or a directory in Node; Java's 300-second timeout, closing webR; R's output
+     and errors as R's console gives them when reading from stdin, as Java's process did: a line at a
+     time, deferred warnings, "In addition:", "Calls:", long calls wrapped, syntax errors, "Execution
+     halted"). `scripts/webrFiles.ts` serves webR's files at `<base>webr/`, untouched (Vite's transforms
+     break webR's worker), in the dev server and the GUI tests, and copies them into the build (50 MB,
+     only downloaded when R runs) with webR's licence (`licences/webR-LICENSE.md`; webR's binaries are
+     GPLv3). Tests: `test/engine/tests-gui-r/importExport/TestRExecution.test.ts` (the port; with
+     `fixtures/webR.ts`, keeping installed packages in `node_modules/.cache`), `TestRLoadSave`'s third kind
+     of `testRoundTrip`, `test/engine/r-interop/RExecution.test.ts`, and `test/gui/r/WebR.test.ts` (webR
+     served, and packages kept in IndexedDB, in Chromium).
+   - Found in webR (not fixed; `testSimple4` is marked as failing, so it shows when webR is fixed): an
+     integer literal too big for an integer, such as `4611686018427387904L`, gives the integer 2147483647,
+     where R gives a double (with a warning).
+   - Differences from Java: on a timeout, the message has no output or errors (R's are only collected when
+     it finishes); `captureR` fails in the browser and installing straight into IndexedDB fails, so neither
+     is used.
+   - For step 2: configuring `WebRSession` (the URL of webR's files, and the IndexedDB library) in the
+     engine's worker and the in-page engine. For Phase 13's deployment: webR's binaries are GPLv3, so the
+     site should say where their source is (webR's GitHub release).
 2. Running R in the app. The engine host runs waiting R requests after each operation (load, edit,
    Re-evaluate), then re-evaluates the transformations that asked. The table shows that R is running, the
    Task Manager lists the run, and requests for a project that has since closed are dropped. Also R's

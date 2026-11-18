@@ -1,26 +1,26 @@
 // Port of test.importExport.TestRLoadSave (tests-gui-r).  The test doesn't use the GUI, so it is a
 // Vitest engine test (see ENGINE_TESTS_IN_GUI_MODULES in scripts/port-status.ts).
 //
-// PORT-DEFERRED: testRoundTrip's third kind runs the R executable (Java requires R to be
-// installed).  Until R runs in webR (Phase 12), that kind only runs where R is on the PATH.
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+// PORT-NOTE: testRoundTrip's third kind ran the R executable (Java requires R to be installed);
+// here it runs R in webR.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 import type { ExpressionIdentifier } from "../../../../src/engine/anns/Annotations.js";
 import type { Column } from "../../../../src/engine/data/data/Column.js";
 import type { RecordSet } from "../../../../src/engine/data/data/RecordSet.js";
 import { ColumnId } from "../../../../src/engine/identifiers/id/ColumnId.js";
 import { type Decimal, decimalFromDouble, doubleValue, parseBigDecimal } from "../../../../src/engine/java/JavaBigDecimal.js";
 import { JavaFile } from "../../../../src/engine/java/JavaFile.js";
-import { javaUtf8Bytes, javaReplace } from "../../../../src/engine/java/JavaString.js";
+import { javaUtf8Bytes } from "../../../../src/engine/java/JavaString.js";
 import { Instant, LocalDate, LocalDateTime, LocalTime, ZonedDateTime, ZoneId, ZoneOffset } from "../../../../src/engine/java/time/JavaTime.js";
 import type { TemporalAccessor } from "../../../../src/engine/java/time/TemporalAccessor.js";
 import { ConvertFromR } from "../../../../src/engine/r-interop/rinterop/ConvertFromR.js";
 import { ConvertToR } from "../../../../src/engine/r-interop/rinterop/ConvertToR.js";
 import { RPrettyPrint } from "../../../../src/engine/r-interop/rinterop/RPrettyPrint.js";
 import { RRead } from "../../../../src/engine/r-interop/rinterop/RRead.js";
+import { WebRSession } from "../../../../src/engine/r-interop/rinterop/WebRSession.js";
 import type { RValue } from "../../../../src/engine/r-interop/rinterop/RValue.js";
 import { RWrite } from "../../../../src/engine/r-interop/rinterop/RWrite.js";
 import { DataType, FlatDataTypeVisitor, type TagType } from "../../../../src/engine/types/data/datatype/DataType.js";
@@ -43,6 +43,7 @@ import type { Value } from "../../../../src/engine/utility/utility/Value.js";
 import { assertEquals, fail } from "../../../support/junit.js";
 import { propertyTest } from "../../../support/quickcheck.js";
 import { TBasicUtil } from "../../tests-basic/fixtures/data/TBasicUtil.js";
+import { configureWebR } from "../fixtures/webR.js";
 import { GenRCompatibleRecordSet } from "./GenRCompatibleRecordSet.js";
 
 import DateTimeType = DateTimeInfo.DateTimeType;
@@ -58,6 +59,8 @@ function resource(name: string): JavaFile
 
 describe("TestRLoadSave", () =>
 {
+    beforeAll(() => configureWebR());
+
     test("testImportRData1", () =>
     {
         const loaded = RRead.readRData(resource("iris.rds"));
@@ -192,10 +195,7 @@ describe("TestRLoadSave", () =>
         return typeManager.getMaybeType().instantiate([Either.right<Unit, DataType>(dataType)], typeManager);
     }
 
-    // Java: is R available (Runtime.exec throws an IOException if not)?
-    const rAvailable = spawnSync("R", ["--version"]).error === undefined;
-
-    propertyTest("testRoundTrip", [new GenRCompatibleRecordSet()], (original: GenRCompatibleRecordSet.RCompatibleRecordSet) =>
+    propertyTest("testRoundTrip", [new GenRCompatibleRecordSet()], async (original: GenRCompatibleRecordSet.RCompatibleRecordSet) =>
     {
         // Need to get rid of any numbers which won't survive round trip:
         for (const column of original.recordSet.getColumns())
@@ -208,8 +208,6 @@ describe("TestRLoadSave", () =>
         {
             for (let kind = 0; kind < 3; kind++)
             {
-                if (kind === 2 && !rAvailable)
-                    continue; // See PORT-DEFERRED at the top
                 const tableAsR = ConvertToR.convertTableToR(original.recordSet, tableType);
                 let roundTripped: RValue;
                 switch (kind)
@@ -218,25 +216,22 @@ describe("TestRLoadSave", () =>
                         roundTripped = tableAsR;
                         break;
                     case 1:
-                    case 2:
                     {
                         const dir = mkdtempSync(join(tmpdir(), "columnaltest"));
                         const f = join(dir, "test.rds");
                         writeFileSync(f, RWrite.writeRData(tableAsR));
-                        if (kind === 2)
-                        {
-                            const lenBefore = statSync(f).size;
-                            // PORT-NOTE: bug fix.  Java passed the expression in single quotes (as if to a
-                            // shell, but there is none), so R just evaluated a string literal and never
-                            // rewrote the file.
-                            const command = ["-e", "saveRDS(readRDS(\"" + javaReplace(f, "\\", "\\\\") + "\"),\"" + javaReplace(f, "\\", "\\\\") + "\");"];
-                            const process = spawnSync("R", command, { encoding: "utf8" });
-                            assertEquals("stdout: " + process.stdout + "stderr: " + process.stderr, 0, process.status);
-                            const lenAfter = statSync(f).size;
-                            console.log("Length before R: " + lenBefore + " after: " + lenAfter);
-                        }
                         roundTripped = RRead.readRData(new JavaFile(f, readFileSync(f)));
                         rmSync(dir, { recursive: true });
+                        break;
+                    }
+                    case 2:
+                    {
+                        // Java: R -e 'saveRDS(readRDS(f), f)' on the file (see the PORT-NOTE at the top).
+                        // R reads the table (as variable t), and saves it, and we read what it saved.
+                        // PORT-NOTE: bug fix.  Java passed the expression in single quotes (as if to a
+                        // shell, but there is none), so R just evaluated a string literal and never
+                        // rewrote the file.
+                        roundTripped = await WebRSession.run({ rExpression: "t", packages: [], tables: [["t", RWrite.writeRData(tableAsR)]] });
                         break;
                     }
                     default:

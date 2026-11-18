@@ -54,6 +54,7 @@ const ENGINE_TESTS_IN_GUI_MODULES = new Set([
     "tests-gui-central/src/test/java/test/expressions/TestDisambiguate.java",
     "tests-gui-central/src/test/java/test/expressions/TestExpressionExplanation.java",
     "tests-gui-r/src/test/java/test/importExport/TestRLoadSave.java",
+    "tests-gui-r/src/test/java/test/importExport/TestRExecution.java",
     "tests-gui-r/src/test/java/test/importExport/GenRCompatibleRecordSet.java",
     "tests-gui-format/src/test/java/test/TestFormat.java",
     "tests-gui-format/src/testFixtures/java/test/gen/GenFormat.java",

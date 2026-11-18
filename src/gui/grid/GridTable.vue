@@ -16,6 +16,7 @@ import { type CellDisplay, columnDisplays, numberFontsReady, waitForNumberFonts 
 import { EMPTY_WINDOW, tableWindow, type TableWindow } from "./gridWindow.js";
 import { GridTableDisplay } from "./GridTableDisplay.js";
 import { useTableActions } from "./tableActions.js";
+import { t } from "../i18n.js";
 import { useHighlight } from "./highlights.js";
 import TableHatView from "./TableHatView.vue";
 import { RectangleBounds } from "../../gui-logic/stf/gui/grid/RectangleBounds.js";
@@ -282,6 +283,12 @@ watchEffect(() =>
         @keydown.enter="nameEnter"
         @focus-lost="nameFocusLost"
       />
+      <!-- Java: HeadedDisplay's re-run label (an R transformation's), after the name -->
+      <span
+        v-if="display.info.canReevaluate"
+        class="table-display-rerun"
+        @click="event => { if (event.button === 0) display.reevaluate(); }"
+      ><span class="rerun-arrow">⭮</span>{{ t("transformation.rerun") }}</span>
     </div>
     <!-- Java: CheckDisplay's result, below the name; if it failed (or has an error) with an explanation,
          clicking it (or Enter on it) shows why -->
@@ -329,8 +336,9 @@ watchEffect(() =>
     <div
       v-if="display.info.error !== null"
       class="table-error"
+      :class="{ 'table-r-running': display.info.rRunning }"
     >
-      {{ display.info.error }}
+      <span class="table-error-message">{{ display.info.error }}</span>
       <template v-if="display.info.errorFixable">
         <br>
         <span
@@ -469,6 +477,8 @@ watchEffect(() =>
 /* virtual-grid.scss: the table name's .text-field, the header's colour with a border when hovered or
    focused */
 .table-title :deep(.table-name-text-field) {
+    /* (Sized to fit its name; anything after it, an R transformation's Re-evaluate, has what's left) */
+    flex-shrink: 0;
     box-sizing: border-box;
     height: calc(var(--grid-row-height) - 2px);
     margin: 0;
@@ -595,6 +605,31 @@ watchEffect(() =>
     color: white;
     background: rgb(110 29 7);
     font-size: 80%;
+}
+/* Not in Java (which waited for R): an R transformation waiting for R says so, on grey */
+.table-error.table-r-running {
+    color: var(--table-header-text-color);
+    background: var(--table-header-background-color);
+}
+/* virtual-grid.scss: .table-display-rerun, the header's text, 80%, underlined while hovered, with the
+   arrow in Noto Sans Symbols2 */
+.table-display-rerun {
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 80%;
+    cursor: pointer;
+}
+.table-display-rerun:hover {
+    text-decoration: underline;
+}
+.rerun-arrow {
+    margin-right: 4px;
+    font-family: "Noto Sans Symbols2";
+}
+/* (Java's TextFlow keeps the message's line breaks, which R's errors have) */
+.table-error-message {
+    white-space: pre-wrap;
 }
 .fix-expression-link {
     text-decoration: underline;

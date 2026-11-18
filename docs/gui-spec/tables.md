@@ -169,6 +169,11 @@ The table's parts of the grid (step 5): Java `app/.../TableDisplay.java`, `Table
   caught an error from counting the rows as well as from making the columns (`watchForError_`); the port
   showed only the latter, so a Filter whose expression was in error showed no rows and no error (fixed in
   Phase 11 step 9).
+- The message keeps its line breaks (Java's `TextFlow`), which R's errors have.
+- Not in Java, which waited for R: while R works out an R transformation's result (Phase 12), its error
+  is "Running R...", in the header's colours (white on light blue) rather than as an error; then the
+  result shows, or R's error. Tables using it show "Running R..." as their error until then.
+- Not yet: clicking the error shows it in a dialog (Java: `ErrorDetailsDialog`).
 - An error in the types of a Filter's expression ends "Edit expression" (Java: `fixExpressionLink`), which
   opens the expression's dialog with no header ("Keep rows where:"); OK replaces the expression, not
   renaming the Filter ("Error applying fix" if it fails). A Check's error shows as its result instead
@@ -221,4 +226,7 @@ The table's parts of the grid (step 5): Java `app/.../TableDisplay.java`, `Table
   The cross, or a middle click on it, closes it; it goes when its table is removed or changed (Java
   only removed a Check's; fixed).
   `src/gui/grid/ExplanationDisplay.vue`, `src/gui/engine/explanations.ts`, `EngineHost.explanation`.
-- Not yet: R's "Re-evaluate" in the name row (Phase 12).
+- An R transformation's name row has "⭮ Re-evaluate" after the name (Java: `HeadedDisplay`'s re-run label,
+  for a table with `getReevaluateOperation`; the arrow in Noto Sans Symbols2, the text 80%, underlined while
+  hovered, cut off with "…" if there isn't room, as the name keeps its width). Clicking it runs R again
+  (error: "Error evaluating R"); it doesn't select the table. Test: `test/gui/r/RunningR.test.ts`.

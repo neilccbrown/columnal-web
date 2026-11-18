@@ -501,6 +501,12 @@ export class GridTableDisplay extends GridArea implements EntireTableSelection.S
         }).catch(ignoreClosed);
     }
 
+    /** Java: HeadedDisplay's "Re-evaluate" (an R transformation's), alerting "Error evaluating R". */
+    public reevaluate(): void
+    {
+        this.alertIfAny(this.client.request("reevaluate", this.info.id, this.info.version));
+    }
+
     /** Java: renameTableOperation, from the table name field. */
     public renameTable(newName: string): void
     {

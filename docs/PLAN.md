@@ -1371,6 +1371,30 @@ Steps (each a checkpoint with the project owner):
    result never affects what is saved. Tests: a project loaded with an R transformation (with sources, and
    one R transformation depending on another), editing a source table re-running R, Re-evaluate, and an R
    error shown in the table.
+   - Done: `EngineHost` runs R when an R transformation is added waiting for it (`RTransformation.isWaitingForR`,
+     a PORT-NOTE): after the operation, it runs the waiting requests (`RExecution.runWaiting`), then
+     re-evaluates the R transformations waiting (their `getReevaluateOperation`), which re-runs what
+     depends on them, until nothing is waiting. `RExecution.runWaiting` runs after any run already going,
+     so an engine whose requests another took (GUI tests have several in one page) still gets their
+     results; results never taken are dropped once there are 20 newer (replacing `discardResults`). The
+     engine configures `WebRSession` (webR's files at `<base>webr/`, packages kept in IndexedDB).
+     `TableInfo` has `rRunning` and `canReevaluate`; the engine has `reevaluate` ("Error evaluating R");
+     the name row has "⭮ Re-evaluate", which the grid leaves to handle its own clicks; "Running R..."
+     shows in the header's colours; the Task Manager lists "Running R for <table>" (FETCH) while R runs.
+     The engine's `idle` doesn't wait for R (the expression editor waits for it before copying the
+     types, and R can take minutes); tests use `EngineHost._test_whenRDone`. A project closed while R
+     runs drops its requests with its worker. Tests: `test/gui/r/RunningR.test.ts`, and
+     `test/gui/engine/EngineClient.test.ts`'s R in the worker (webR in a worker started by the engine's).
+   - Port gap fixed: a table's error lost its line breaks (Java's `TextFlow` kept them).
+   - Found, not done (for the project owner): clicking a table's error showed it in a dialog (Java:
+     `ErrorDetailsDialog`), which R's long errors need most; and `RRead` (as Java's) reads an R "deferred
+     string" (what `as.character` of numbers gives, which `saveRDS` keeps compact) as the text
+     "Unsupported base#deferred_string", and other compact forms (`compact_realseq`, `wrap_string`,
+     `wrap_logical`) not at all.
+   - Found (not this step's, to investigate): in a full engine run, `PropLoadSaveExpression`'s
+     `testLoadSaveReal` failed once (seed -1364263045) to parse a saved expression ("Unexpected (" after
+     `@call function\\core\as type`), which parses on its own, and which the seed doesn't reproduce, in
+     the test alone or its file; so something an earlier test leaves behind matters.
 3. The R transformation's dialog: `EditRTransformationDialog` (the packages field, `.r-package-field`, with
    the prompt "None"; the list of tables, each a `PickTablePane` in a `FancyList`; the expression's text
    area, focused first, with the whole expression selected when asked; clicking a table or column in the

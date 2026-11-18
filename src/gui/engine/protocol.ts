@@ -31,6 +31,11 @@ export interface TableInfo
     // Whether the error is in an expression's types (a Filter's), which "Edit expression" fixes (Java:
     // ExpressionErrorException, TableDisplay.fixExpressionLink):
     readonly errorFixable: boolean;
+    // Whether the table is an R transformation waiting for R to give its result (its error says so):
+    readonly rRunning: boolean;
+    // Whether the table can be re-evaluated (Java: Table.getReevaluateOperation, an R transformation's),
+    // which its name row offers:
+    readonly canReevaluate: boolean;
     // Which columns are shown (Java: Table.getShowColumns; the column lists above are of those shown):
     readonly display: TableDisplayMode;
     // The columns a CUSTOM display hides (Java: the display's list, kept while another display shows):
@@ -489,6 +494,11 @@ export interface EngineApi
      * EditableExpression.replaceExpression), not renaming the table; an alert if it failed.
      */
     fixExpression(id: string, expression: string): EngineAlert | null;
+    /**
+     * Re-evaluates the table (Java: HeadedDisplay's "Re-evaluate", the table's getReevaluateOperation;
+     * error "Error evaluating R").
+     */
+    reevaluate(id: string, version: number): EngineAlert | null;
     /** Sets a Check's type and expression, saved as in a file (Java: the hat's editCheckLink). */
     setCheck(id: string, checkType: CheckTypeName, expression: string): EngineAlert | null;
     /** Makes a Check of the source table at the position (Java: the new-table dialog's Check). */
@@ -620,7 +630,7 @@ export interface EngineApi
 
 export type EngineMethod = keyof EngineApi;
 // (The engine only answers these, whatever a message names)
-export const ENGINE_METHODS: ReadonlySet<string> = new Set<EngineMethod>(["load", "save", "typeInfo", "setTypeInfo", "addComment", "setCommentContent", "setCommentBottomRight", "removeComment", "createDataTable", "pasteTable", "importers", "importFile", "importChoice", "importSource", "importDest", "importClose", "htmlTablePicked", "rTablesPicked", "importerPicked", "addColumn", "appendRows", "insertRows", "deleteRows", "renameTable", "deleteTable", "deleteColumn", "columnDetails", "columnLookup", "createTransformation", "transformationDetails", "setSort", "setJoin", "setConcatenate", "toggleConcatenateMarker", "setHiddenColumns", "setFilterExpression", "fixExpression", "setCheck", "createCheck", "setSource", "calculateColumn", "setCalculateColumn", "moveCalculateColumn", "setAggregateColumn", "setAggregateSplitBy", "typeTransforms", "createTypeTransform", "createManualEditFromPrompt", "setManualEditIdentifier", "setManualEditEntries", "explanation", "editColumn", "setDisplay", "recipe", "copyAllValues", "exporters", "exportTable", "length", "rows", "copy", "setPosition", "canEdit", "edit", "deleteCells", "tasks", "idle"]);
+export const ENGINE_METHODS: ReadonlySet<string> = new Set<EngineMethod>(["load", "save", "typeInfo", "setTypeInfo", "addComment", "setCommentContent", "setCommentBottomRight", "removeComment", "createDataTable", "pasteTable", "importers", "importFile", "importChoice", "importSource", "importDest", "importClose", "htmlTablePicked", "rTablesPicked", "importerPicked", "addColumn", "appendRows", "insertRows", "deleteRows", "renameTable", "deleteTable", "deleteColumn", "columnDetails", "columnLookup", "createTransformation", "transformationDetails", "setSort", "setJoin", "setConcatenate", "toggleConcatenateMarker", "setHiddenColumns", "setFilterExpression", "fixExpression", "reevaluate", "setCheck", "createCheck", "setSource", "calculateColumn", "setCalculateColumn", "moveCalculateColumn", "setAggregateColumn", "setAggregateSplitBy", "typeTransforms", "createTypeTransform", "createManualEditFromPrompt", "setManualEditIdentifier", "setManualEditEntries", "explanation", "editColumn", "setDisplay", "recipe", "copyAllValues", "exporters", "exportTable", "length", "rows", "copy", "setPosition", "canEdit", "edit", "deleteCells", "tasks", "idle"]);
 
 export type EngineEvent =
     // The list of tables changed, or a table in it was replaced:

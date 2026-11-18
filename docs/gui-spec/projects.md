@@ -55,7 +55,9 @@ reloading the tab opens it again.
   - Not yet: Edit's Settings (Phase 12, with R). (Java's Find is commented out.)
 - The Task Manager (Java: `TaskManagerWindow`; web: `src/gui/windows/TaskManagerWindow.vue`, the engine's
   `tasks`): not modal, a list of the engine's tasks, running then waiting, with columns "Task Name" and
-  "Priority" ("SAVE", "LOAD_FROM_DISK" or "FETCH"; "No content in table" when there are none), refreshed
+  "Priority" ("SAVE", "LOAD_FROM_DISK" or "FETCH"; "No content in table" when there are none; while R
+  runs, "Running R for <table>" at FETCH for each R transformation waiting for it, where Java listed the
+  task that was running R), refreshed
   every 3 seconds while it shows; OK closes it. Test: `test/gui/windows/TaskManager.test.ts`.
   - The menus have the class `id-menu-…` (Java: their id); their items too (Java: `GUI.makeId`). Menus show
     no mnemonics (the browser keeps Alt and a letter); they can be used by keyboard once one is open.

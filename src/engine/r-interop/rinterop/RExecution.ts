@@ -27,8 +27,13 @@ export class RExecution
 {
     // Requests made by runRExpression which are yet to run, in the order they were made:
     private static readonly waiting: RExecution.Request[] = [];
-    // The outcomes of requests which have run, each waiting to be taken by runRExpression:
+    // The outcomes of requests which have run, each waiting to be taken by runRExpression, oldest first.
+    // One that is never taken (its transformation went while R ran) is dropped once there are
+    // MAX_RESULTS newer ones:
     private static readonly results: { request: RExecution.Request; outcome: RValue | UserException }[] = [];
+    private static readonly MAX_RESULTS = 20;
+    // The runs of waiting requests, one after another; this is the last one:
+    private static runs: Promise<unknown> = Promise.resolve();
 
     // Java: runRExpression(String) and runRExpression(String, ImmutableList<String> packages, ImmutableMap<String, RecordSet> tablesToPass)
     public static runRExpression(rExpression: string, packages: readonly string[] = [], tablesToPass: ReadonlyMap<string, RecordSet> = new Map()): RValue
@@ -55,33 +60,35 @@ export class RExecution
 
     /**
      * Runs the requests waiting (one at a time, in the order they were made), keeping their outcomes
-     * for runRExpression to take.  Returns the requests run.
+     * for runRExpression to take.  It runs after any run already going, so when it finishes, every
+     * request made before it was called has its outcome.  Returns the requests it ran.
      */
-    public static async runWaiting(): Promise<RExecution.Request[]>
+    public static runWaiting(): Promise<RExecution.Request[]>
     {
-        const toRun = RExecution.waiting.splice(0);
-        for (const request of toRun)
+        const run = RExecution.runs.then(async () =>
         {
-            let outcome: RValue | UserException;
-            try
+            const toRun = RExecution.waiting.splice(0);
+            for (const request of toRun)
             {
-                outcome = await WebRSession.run(request);
+                let outcome: RValue | UserException;
+                try
+                {
+                    outcome = await WebRSession.run(request);
+                }
+                catch (e)
+                {
+                    if (!(e instanceof UserException))
+                        throw e;
+                    outcome = e;
+                }
+                RExecution.results.push({ request, outcome });
+                if (RExecution.results.length > RExecution.MAX_RESULTS)
+                    RExecution.results.shift();
             }
-            catch (e)
-            {
-                if (!(e instanceof UserException))
-                    throw e;
-                outcome = e;
-            }
-            RExecution.results.push({ request, outcome });
-        }
-        return toRun;
-    }
-
-    /** Forgets the outcomes that runRExpression hasn't taken (e.g. its transformation went meanwhile). */
-    public static discardResults(): void
-    {
-        RExecution.results.splice(0);
+            return toRun;
+        });
+        RExecution.runs = run.catch(() => {});
+        return run;
     }
 
     /** Runs R straight away (no waiting request or stored outcome), as Java's runRExpression did. */

@@ -1,8 +1,13 @@
 // The GUI–engine messages (src/gui/engine): requests, replies and events, through both transports.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CellPosition } from "../../../src/engine/data/data/CellPosition.js";
+import { Table } from "../../../src/engine/data/data/Table.js";
+import { TableId } from "../../../src/engine/identifiers/id/TableId.js";
+import { RTransformation } from "../../../src/engine/transformations/transformations/RTransformation.js";
 import { EngineClient, EngineRequestError } from "../../../src/gui/engine/EngineClient.js";
 import type { EngineEvent, EngineMethod, TableInfo } from "../../../src/gui/engine/protocol.js";
 import { InPageTransport, WorkerTransport, type EngineTransport } from "../../../src/gui/engine/transports.js";
+import { savedFile } from "../fixtures/app.js";
 import { GRID_FIXTURE } from "../fixtures/gridFixture.js";
 
 let client: EngineClient | null = null;
@@ -126,6 +131,18 @@ describe("in the worker", () =>
         const rows = await client.request("rows", c.id, c.version, 0, 3);
         expect(rows?.map(r => r[2]!.text)).toEqual(["2", "5", "-6"]);
     });
+
+    it("runs R in webR, from the worker, and then gives R's result", async () =>
+    {
+        const { client, tables } = start(new WorkerTransport());
+        const project = savedFile(mgr => mgr.record(new RTransformation(mgr, new Table.InitialLoadDetails(new TableId("R"), null, CellPosition.ORIGIN.offsetByRowCols(1, 1), null), [], [], "c(6, 8)")));
+        expect(await client.request("load", project)).toEqual({ errors: [], columnWidths: [] });
+        await vi.waitUntil(() => tables().some(t => t.id === "R" && !t.rRunning), { timeout: 120_000, interval: 100 });
+        const r = table(tables(), "R");
+        expect(r).toMatchObject({ error: null, columnNames: ["Result"], canReevaluate: true });
+        const rows = await client.request("rows", r.id, r.version, 0, 2);
+        expect(rows?.map(row => row[0]!.text)).toEqual(["6", "8"]);
+    }, 120_000);
 
     it("imports an HTML file, which the page parses (the worker has no DOM)", async () =>
     {

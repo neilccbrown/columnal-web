@@ -36,6 +36,9 @@ export class RTransformation extends VisitableTransformation
     private readonly rExpression: string;
 
     private readonly result: Either<StyledString, RecordSet>;
+    // PORT-NOTE: not in Java, where R was waited for.  Whether the result is that R is running (the
+    // engine's host runs R, then re-evaluates this; see RExecution):
+    private waitingForR = false;
 
     public constructor(tableManager: TableManager, initialLoadDetails: Table.InitialLoadDetails, srcTableIds: readonly TableId[], packagesToLoad: readonly string[], rExpression: string)
     {
@@ -118,8 +121,15 @@ export class RTransformation extends VisitableTransformation
         {
             if (!(e instanceof UserException))
                 throw e;
+            this.waitingForR = e instanceof RExecution.RunningException;
             return Either.left(e.getStyledMessage());
         }
+    }
+
+    /** Whether R has been asked for this transformation's result, which is yet to come (see RExecution). */
+    public isWaitingForR(): boolean
+    {
+        return this.waitingForR;
     }
 
     public override visit<T>(visitor: TransformationVisitor<T>): T

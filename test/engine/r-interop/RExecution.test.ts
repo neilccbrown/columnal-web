@@ -202,18 +202,55 @@ describe("RExecution", () =>
         }
         assertEquals(2, (await RExecution.runWaiting()).length);
         TBasicUtil.assertValueListEqual("result", [parseBigDecimal("6", true)], values(RExecution.runRExpression("sum(t$n)", ["stats"], new Map([["t", numbers("1", "5")]]))));
-        RExecution.discardResults();
+    }, R_TIMEOUT);
+
+    test("a result never taken is dropped once there are 20 newer", async () =>
+    {
+        const ask = (n: number): RValue => RExecution.runRExpression(String(n));
+        for (let n = 0; n <= 20; n++)
+        {
+            try
+            {
+                ask(n);
+            }
+            catch (e)
+            {
+                assertTrue(String(e), e instanceof RExecution.RunningException);
+            }
+        }
+        assertEquals(21, (await RExecution.runWaiting()).length);
+        for (let n = 1; n <= 20; n++)
+            TBasicUtil.assertValueListEqual("result", [parseBigDecimal(String(n), true)], values(ask(n)));
         try
         {
-            ask();
-            fail("Results were discarded");
+            ask(0);
+            fail("The oldest result should be dropped");
         }
         catch (e)
         {
             assertTrue(String(e), e instanceof RExecution.RunningException);
         }
         await RExecution.runWaiting();
-        RExecution.discardResults();
+        values(ask(0));
+    }, R_TIMEOUT);
+
+    test("a run waits for the run already going, so its requests have their results", async () =>
+    {
+        const ask = (): RValue => RExecution.runRExpression("Sys.sleep(1)\n42");
+        try
+        {
+            ask();
+        }
+        catch (e)
+        {
+            assertTrue(String(e), e instanceof RExecution.RunningException);
+        }
+        // The first run takes the request, so the second has nothing to run, but waits for the first:
+        const first = RExecution.runWaiting();
+        const second = RExecution.runWaiting();
+        assertEquals(0, (await second).length);
+        assertEquals(1, (await first).length);
+        TBasicUtil.assertValueListEqual("result", [parseBigDecimal("42", true)], values(ask()));
     }, R_TIMEOUT);
 
     test("R's error is kept, and thrown once", async () =>

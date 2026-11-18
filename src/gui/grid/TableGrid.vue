@@ -398,7 +398,7 @@ let downAt: { x: number, y: number } | null = null;
 function onPointerDown(e: PointerEvent): void
 {
     downAt = { x: e.clientX, y: e.clientY };
-    if (e.button === 0 && e.target instanceof Element && e.target.closest(".table-title") !== null && e.target.closest("input") === null)
+    if (e.button === 0 && e.target instanceof Element && e.target.closest(".table-title") !== null && e.target.closest("input, .table-display-rerun") === null)
         startTableDrag(e);
 }
 
@@ -414,9 +414,9 @@ function onClick(e: MouseEvent): void
     if (e.button !== 0 || !still || !(e.target instanceof Element) || e.target.closest(".cell-editor") !== null)
         return;
     const p = canvasPoint(e);
-    // (The table name field, a hat, a comment, a Check's result and an explanation handle their own
-    // clicks: Java's DIRECTLY_CLICKABLE items)
-    if (e.target.closest(".table-name-text-field, .table-hat, .grid-comment, .check-result, .explanation-pane") !== null)
+    // (The table name field, an R transformation's Re-evaluate, a hat, a comment, a Check's result and an
+    // explanation handle their own clicks: Java's DIRECTLY_CLICKABLE items)
+    if (e.target.closest(".table-name-text-field, .table-display-rerun, .table-hat, .grid-comment, .check-result, .explanation-pane") !== null)
         return;
     // Java: HeadedDisplay's table header selects the entire table:
     if (e.target.closest(".table-title") !== null)

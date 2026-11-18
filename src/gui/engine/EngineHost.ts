@@ -75,6 +75,9 @@ import { javaUtf8Bytes } from "../../engine/java/JavaString.js";
 import { Concatenate } from "../../engine/transformations/transformations/Concatenate.js";
 import { HideColumns } from "../../engine/transformations/transformations/HideColumns.js";
 import { Join } from "../../engine/transformations/transformations/Join.js";
+import { RTransformation } from "../../engine/transformations/transformations/RTransformation.js";
+import { RExecution } from "../../engine/r-interop/rinterop/RExecution.js";
+import { WebRSession } from "../../engine/r-interop/rinterop/WebRSession.js";
 
 // How many rows requests are done for each table at once (newest first); older ones are skipped:
 const MAX_ROWS_REQUESTS_PER_TABLE = 2;
@@ -117,6 +120,10 @@ export class EngineHost implements EngineApi
     private modifiedEventScheduled = false;
     private rowsQueue: RowsRequest[] = [];
     private rowsScheduled = false;
+    // Running R for the R transformations waiting for it (see runR), while it runs:
+    private rRun: Promise<void> | null = null;
+    // The R transformations whose R is running, for the Task Manager:
+    private rRunningFor: readonly string[] = [];
 
     public constructor(post: (m: FromEngine) => void)
     {
@@ -167,6 +174,9 @@ export class EngineHost implements EngineApi
             }
         }());
         registerExporters();
+        // R runs in webR, whose files the app serves (scripts/webrFiles.ts); installed packages are kept
+        // in IndexedDB:
+        WebRSession.configure({ baseUrl: new URL(import.meta.env.BASE_URL + "webr/", globalThis.location.href).href, library: { type: "IDBFS" } });
     }
 
     /** A message from the GUI. */
@@ -1434,7 +1444,81 @@ export class EngineHost implements EngineApi
 
     public tasks(): readonly TaskInfo[]
     {
-        return Workers.getTaskList().map(w => ({ name: w.taskName, priority: Workers.Priority[w.priority] }));
+        // (Java ran R within the task that made the R transformation, such as "Re-evaluating <table>")
+        return [...this.rRunningFor.map(id => ({ name: "Running R for " + id, priority: Workers.Priority[Workers.Priority.FETCH] })),
+            ...Workers.getTaskList().map(w => ({ name: w.taskName, priority: Workers.Priority[w.priority] }))];
+    }
+
+    // Java: HeadedDisplay's "Re-evaluate" (getReevaluateOperation), on the worker thread as "Re-evaluating
+    // <table>" (FETCH), alerting "Error evaluating R" on an error
+    public reevaluate(id: string, version: number): EngineAlert | null
+    {
+        const reRun = this.current(id, version)?.getReevaluateOperation() ?? null;
+        if (reRun === null)
+            return null;
+        try
+        {
+            reRun();
+            return null;
+        }
+        catch (e)
+        {
+            return alertFor("error.evaluating.r", e);
+        }
+    }
+
+    // Arranges for R to run for the R transformations waiting for it (see RExecution), once the current
+    // operation has made all its tables.
+    private scheduleR(): void
+    {
+        if (this.rRun !== null)
+            return; // It goes on while there is more waiting
+        this.rRun = this.runR().catch(e => Log.log(e)).finally(() =>
+        {
+            this.rRun = null;
+            this.rRunningFor = [];
+        });
+    }
+
+    // Runs the requests waiting (and waits for any run already going, which may be running ours), then
+    // re-evaluates the R transformations waiting for R, which take their results.  Re-evaluating
+    // re-runs the tables that depend on them, which may be R transformations asking for R in turn.
+    private async runR(): Promise<void>
+    {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        do
+        {
+            this.rRunningFor = this.waitingForR().map(t => t.getId().getRaw());
+            await RExecution.runWaiting();
+            this.rRunningFor = [];
+            for (const t of this.waitingForR())
+            {
+                // (Re-evaluating one re-runs those that depend on it, so check it's still there)
+                if (this.tables.get(t.getId().getRaw())?.table !== t)
+                    continue;
+                try
+                {
+                    t.getReevaluateOperation()?.();
+                }
+                catch (e)
+                {
+                    this.sendEvent({ kind: "alert", alert: alertFor("error.evaluating.r", e) });
+                }
+            }
+        }
+        while (RExecution.hasWaiting());
+    }
+
+    private waitingForR(): RTransformation[]
+    {
+        return [...this.tables.values()].map(t => t.table).filter(t => t instanceof RTransformation && t.isWaitingForR()) as RTransformation[];
+    }
+
+    /** For tests: resolves once no R is running or waiting to run for this engine. */
+    public async _test_whenRDone(): Promise<void>
+    {
+        while (this.rRun !== null)
+            await this.rRun;
     }
 
     public idle(): Promise<void>
@@ -1457,6 +1541,8 @@ export class EngineHost implements EngineApi
     private addTable(table: Table): void
     {
         this.tables.set(table.getId().getRaw(), { table, version: this.nextVersion++ });
+        if (table instanceof RTransformation && table.isWaitingForR())
+            this.scheduleR();
         if (table instanceof ImmediateDataSource)
         {
             // Java: TableDisplay, the record set's listener: a change re-runs the tables that depend on
@@ -1665,6 +1751,8 @@ export class EngineHost implements EngineApi
             canAddColumn: error === null && (table instanceof ImmediateDataSource || table instanceof Calculate || table instanceof Aggregate),
             error,
             errorFixable,
+            rRunning: table instanceof RTransformation && table.isWaitingForR(),
+            canReevaluate: table.getReevaluateOperation() !== null,
             display: Table.Display[this.displays.get(table)?.getFirst() ?? Table.Display.ALL] as TableDisplayMode,
             hiddenColumns: (this.displays.get(table)?.getSecond() ?? []).map(c => c.getRaw()),
             someAltered,

@@ -549,7 +549,11 @@ export class Aggregate extends VisitableTransformation implements SingleSourceTr
                 try
                 {
                     let table: Pair<TableId, RecordSet>;
-                    if (!grouped && (tableId === null || tableId.equals(getId())))
+                    // PORT-NOTE: bug fix.  Java took a split column named by the source table (as a
+                    // grouped column is saved: e.g. after saving with no split, then splitting by it)
+                    // from the source table, so each group got the source's row of its own number, not
+                    // its split value; now it is our split column, as when named by us or by no table.
+                    if (!grouped && (tableId === null || tableId.equals(getId()) || tableId.equals(srcTableId)))
                         table = new Pair<TableId, RecordSet>(getId(), thisRecordSet);
                     else
                     {

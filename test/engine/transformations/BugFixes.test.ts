@@ -17,6 +17,7 @@ import { Decimal, ZERO } from "../../../src/engine/java/JavaBigDecimal.js";
 import { NumberInfo } from "../../../src/engine/types/data/datatype/NumberInfo.js";
 import { Either } from "../../../src/engine/utility-adt/utility/adt/Either.js";
 import { TFunctionUtil } from "../tests-functions/fixtures/functions/TFunctionUtil.js";
+import { Aggregate } from "../../../src/engine/transformations/transformations/Aggregate.js";
 import { Check } from "../../../src/engine/transformations/transformations/Check.js";
 import { Join } from "../../../src/engine/transformations/transformations/Join.js";
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
@@ -96,6 +97,32 @@ describe("Java bug fixes", () =>
         // Saved, loaded, and its source changed to U (whose A are all negative):
         const onU = check("U", saved(onT));
         expect(onU.getResult()).toBe(false);
+    });
+
+    // Java's Aggregate took a split column named by its source table from the source table, so
+    // each group got the source's row of the same number rather than its split value.  A grouped
+    // column is saved named by the source table, so this happened when an Aggregate with no split
+    // was saved, then given a split by that column.
+    test("Aggregate's split column named by its source table is the split value", () =>
+    {
+        const mgr = DummyManager.make();
+        const values = [3, 1, 3, 2];
+        mgr.record(new ImmediateDataSource(mgr, new Table.InitialLoadDetails(tableId("T"), null, CellPosition.ORIGIN, null), new EditableRecordSet([
+            rs => new MemoryNumericColumn(rs, columnId("A"), NumberInfo.DEFAULT, values.map(v => Either.right(new Decimal(v))), ZERO),
+        ], () => values.length)));
+        const functions = FunctionList.getFunctionLookup(mgr.getUnitManager());
+        const aggregate = (expression: string): Aggregate => new Aggregate(mgr, new Table.InitialLoadDetails(tableId("Agg"), null, null, null), tableId("T"), [new Pair(columnId("Value"), TFunctionUtil.parseExpression(expression, mgr.getTypeManager(), functions))], [columnId("A")]);
+        const valuesOf = (agg: Aggregate): string[] =>
+        {
+            const column = agg.getData().getColumn(columnId("Value"));
+            return [0, 1, 2].map(i => String(column.getType().getCollapsed(i)));
+        };
+        for (const expression of ["column\\\\T\\A", "column\\\\A", "column\\\\Agg\\A"])
+        {
+            const agg = aggregate(expression);
+            expect(agg.getData().getLength()).toBe(3);
+            expect(valuesOf(agg), expression).toEqual(["1", "2", "3"]);
+        }
     });
 });
 

@@ -4,7 +4,7 @@ import { expect, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import type { ColumnId } from "../../../src/engine/identifiers/id/ColumnId.js";
 import type { JavaRandom } from "../../../src/engine/java/JavaRandom.js";
-import { TypeExpression } from "../../../src/engine/expressions/transformations/expression/type/TypeExpression.js";
+import { TypeExpression } from "../../../src/engine/expressions/transformations/expression/type/TypeExpressions.js";
 import type { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
 import type { Value } from "../../../src/engine/utility/utility/Value.js";
 import { textToType } from "../../gui-logic/stf/fixtures/textToType.js";

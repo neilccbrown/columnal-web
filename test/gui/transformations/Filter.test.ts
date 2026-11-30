@@ -3,8 +3,7 @@
 // values it keeps (docs/gui-spec/transformations.md).
 import { afterEach, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import { ComparisonExpression } from "../../../src/engine/expressions/transformations/expression/ComparisonExpression.js";
-import { IdentExpression, NumericLiteral } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
+import { ComparisonExpression, IdentExpression, NumericLiteral } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
 import { ClipboardUtils } from "../../../src/engine/importers/importers/ClipboardUtils.js";
 import { Decimal } from "../../../src/engine/java/JavaBigDecimal.js";
 import type { JavaRandom } from "../../../src/engine/java/JavaRandom.js";

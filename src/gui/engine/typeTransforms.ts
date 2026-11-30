@@ -5,7 +5,7 @@ import type { ExpressionIdentifier } from "../../engine/anns/Annotations.js";
 import type { Table } from "../../engine/data/data/Table.js";
 import type { TableManager } from "../../engine/data/data/TableManager.js";
 import { ArrayExpression, CallExpression, EqualExpression, type Expression, IdentExpression, IfThenElseExpression, NumericLiteral, StringLiteral, TypeLiteralExpression } from "../../engine/expressions/transformations/expression/Expressions.js";
-import { TypePrimitiveLiteral } from "../../engine/expressions/transformations/expression/type/TypePrimitiveLiteral.js";
+import { TypePrimitiveLiteral } from "../../engine/expressions/transformations/expression/type/TypeExpressions.js";
 import { FromString } from "../../engine/functions/transformations/function/FromString.js";
 import { FunctionList } from "../../engine/functions/transformations/function/FunctionList.js";
 import { ToDate } from "../../engine/functions/transformations/function/ToDate.js";

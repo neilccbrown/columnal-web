@@ -1272,7 +1272,7 @@ Steps (each a checkpoint with the project owner):
      it, and the split between the original and the preview can't be moved (step 8); the GUI tests seen to
      fail now and then and pass when rerun alone (`testPos11`, `propTestInsertRow`).
 
-### Phase 12: R support via webR
+### Phase 12: R support via webR (done)
 - Lazy-load webR. Replace `RExecution` with a webR backend that uses the ported
   ConvertToR/ConvertFromR code.
 - From Phase 9 (`docs/gui-spec/projects.md`, `tables.md`): Edit's Settings (`TableManager`'s settings,
@@ -1436,6 +1436,18 @@ Steps (each a checkpoint with the project owner):
    states in `tables.md`; Settings and file hashes as web differences in `projects.md`), PORT-STATUS
    (`EditSettingsDialog` and the hash functions marked skipped, the `tests-gui-r` ports), §6, and
    carry-overs to Phase 13.
+   - Done: `projects.md`'s web differences have Edit ▸ Settings and the file hashes (what Java did, and
+     why neither applies); `tables.md` no longer has R's hat parts as not yet done. PORT-STATUS has
+     `EditSettingsDialog` skipped (`scripts/port-status.ts`), `tests-gui-r` complete, and `TableManager` and
+     `TableHat` no longer with parts deferred (their PORT-DEFERREDs became PORT-NOTEs on the settings
+     and `setBanAllR`, or went, as R's hat part is done). The hash functions are in `View.java`, which is
+     rebuilt rather than ported, so PORT-STATUS has no line for them; `projects.md` records them. §6 has
+     where webR runs and how runs are kept apart.
+
+**Carried over to Phase 13** (listed there too): the GPLv3 notice for webR's binaries on the deployed
+site; R in the cross-browser testing and in offline support; and the test failures found in this phase
+(`testAggregate` with seed -797667080, `testLoadSaveReal` once in a full engine run, and the browser's
+connection closing during a full GUI run).
 
 ### Phase 13: Polish and release
 - Performance profiling on large tables (the engine already runs in a Web Worker, as decided after Phase 7's spike).
@@ -1447,6 +1459,21 @@ Steps (each a checkpoint with the project owner):
 - Deploy as a static site (for example GitHub Pages).
 - Optionally port the book and tutorials.
 - From Phase 9: the blur over the grid behind the new-table dialog.
+- From Phase 12:
+  - Deployment: webR's binaries (served with the app, `scripts/webrFiles.ts`) are GPLv3, so the site
+    should say where their source is (webR's GitHub release, v0.6.1); `licences/webR-LICENSE.md` is
+    copied into the build.
+  - Cross-browser testing includes R: webR has only been run in Chromium (and Node). Check that a worker
+    started from the engine's worker loads webR, and that packages are kept in IndexedDB, in Firefox and
+    Safari.
+  - Offline support: R needs webR's files (50 MB, `<base>webr/`) and the packages from repo.r-wasm.org.
+    Packages already installed load from IndexedDB with no network; decide whether a PWA caches webR's
+    files, or R stays online-only.
+  - To investigate: `CreateEditTransformation.test.ts`'s `testAggregate` fails with seed -797667080 (the
+    split values of an Aggregate split by two columns, one Boolean, come out in a different order from
+    the test's); `PropLoadSaveExpression`'s `testLoadSaveReal` failed once in a full engine run (seed
+    -1364263045, not reproduced alone: something an earlier test leaves behind matters); in one full GUI
+    run, the browser's connection closed during `UnitEdit.test.ts` and the run stopped after 18 files.
 
 ## 5. Main risks and how to handle them
 
@@ -1515,7 +1542,10 @@ Decided:
   still going from an earlier edit. Anything that needs table data rather than types is a request to the worker.
 - Phase 12: R runs in webR, self-hosted and loaded only when first needed (its download size is accepted on
   those terms). The engine stays synchronous: R runs first, then the transformation is re-evaluated (see
-  Phase 12). Edit's Settings and Java's ban on R in files not saved by Columnal are dropped.
+  Phase 12). Edit's Settings and Java's ban on R in files not saved by Columnal are dropped. webR runs
+  with the engine (in the app, in a worker started by the engine's worker), one R session kept between
+  runs, which are kept apart by detaching what each attached and emptying the global environment. R
+  packages come from repo.r-wasm.org when first needed, and are kept in IndexedDB.
 
 Open:
 - Whether to optimise the engine's file loading (3–5× slower than Java's). In the worker it no longer freezes

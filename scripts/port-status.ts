@@ -150,6 +150,7 @@ function testKind(javaPath: string, moduleKind: string): string
 const SKIPPED = new Map<string, string>([
     ["utility/src/main/java/xyz/columnal/utility/ResourceUtility.java", "loads classpath resources; resources are bundled by Vite instead"],
     ["importers/src/main/java/xyz/columnal/importers/gui/ImportChoicesDialog.java", "the import dialog, rebuilt in the GUI (src/gui/windows/import/ImportChoicesDialog.vue); the importers show it through ImporterDialogs"],
+    ["app/src/main/java/xyz/columnal/gui/settings/EditSettingsDialog.java", "Edit's Settings, dropped in Phase 12: its settings (the R executable, and Columnal's R libraries) mean nothing with webR (docs/gui-spec/projects.md)"],
     ["stf/src/main/java/xyz/columnal/gui/stable/RowSelection.java", "entirely commented out in Java"],
     ["stf/src/main/java/xyz/columnal/gui/stable/ColumnSelection.java", "entirely commented out in Java"],
     ["tests-gui-central/src/test/java/test/MatcherUtil.java", "Hamcrest matchers over JavaFX nodes' style classes; BlankMainWindow.test.ts checks the elements' classes itself"],

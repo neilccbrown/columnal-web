@@ -86,9 +86,10 @@ export class TableManager
     }
 
     /**
-     * PORT-DEFERRED: Java reads (and setSettings writes) the settings from a properties file in
-     * the user's Columnal directory; storing them in the browser is for Phase 9.  Until then the
-     * settings start as Java's defaults (no R path, use Columnal's R libraries).
+     * PORT-NOTE: Java reads (and setSettings writes) the settings from a properties file in the
+     * user's Columnal directory, and Edit's Settings changes them.  Both settings (the R executable's
+     * path, and using Columnal's R libraries) mean nothing with webR, so Edit's Settings is dropped (a
+     * web difference, decided in Phase 12) and the settings stay as Java's defaults.
      */
     public static getSettings(): Settings
     {
@@ -239,6 +240,9 @@ export class TableManager
         }
     }
 
+    // PORT-NOTE: Java's MainWindow banned all R in a file whose hash it hadn't recorded on saving
+    // (View.checkHashMatch), i.e. a file not saved by Columnal.  Those hashes aren't ported (a web
+    // difference, decided in Phase 12: webR runs in the browser's sandbox), so this is never turned on.
     public setBanAllR(banAllR: boolean): void
     {
         this.banningAllRExpressions = banAllR;

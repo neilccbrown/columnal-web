@@ -52,7 +52,7 @@ reloading the tab opens it again.
     (Alt+Shift+Esc), then "Close left pane" and "All check results" (radio items: the checks pane,
     `transformations.md`).
   - Help: About.
-  - Not yet: Edit's Settings (Phase 12, with R). (Java's Find is commented out.)
+  - Java's Edit ▸ Settings is dropped (see Web differences). (Java's Find is commented out.)
 - The Task Manager (Java: `TaskManagerWindow`; web: `src/gui/windows/TaskManagerWindow.vue`, the engine's
   `tasks`): not modal, a list of the engine's tasks, running then waiting, with columns "Task Name" and
   "Priority" ("SAVE", "LOAD_FROM_DISK" or "FETCH"; "No content in table" when there are none; while R
@@ -113,5 +113,13 @@ reloading the tab opens it again.
 
 ## Web differences
 
-- Not done: Java's hashes of saved files, which made files not saved by Columnal open with R banned
-  (Phase 12, with R); the upgrade banner (Java checked for a newer version).
+- Edit ▸ Settings is dropped (decided in Phase 12; Java: `EditSettingsDialog`, `View.editSettings`). Its
+  two settings, "R executable" and "R libraries" ("Per-user directory (recommended)"), mean nothing with webR, which
+  is R in the browser, installing packages into its own library (kept in IndexedDB). Java re-ran the
+  R transformations after a change; nothing here does.
+- Java's hashes of saved files are dropped (decided in Phase 12; Java: `View.recordFileHash` on saving,
+  `View.checkHashMatch` on opening). Java opened a file whose hash it hadn't recorded (one not saved by
+  Columnal on that computer) with all its R banned, each R transformation showing "R expression in
+  untrusted file; click the circular arrow above to run" until Re-evaluate unbanned it. webR runs in the
+  browser's sandbox, so R is never banned.
+- Not done: the upgrade banner (Java checked for a newer version).

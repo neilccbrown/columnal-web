@@ -160,7 +160,7 @@ The table's parts of the grid (step 5): Java `app/.../TableDisplay.java`, `Table
   translucent rectangle with a 3 px outline) with a curved green arrow from its centre to where the pointer
   was (Java: `TableHighlights`, SOURCE), until the pointer leaves the name.
 - Clicking the parts edits the transformation (`transformations.md`): the source table's name picks a new
-  source; the others open their dialogs. Not yet: R's (Phase 12).
+  source; the others open their dialogs.
 
 ## A table's error
 

@@ -241,7 +241,7 @@ Lines are lines of Java, including licence headers. GUI modules are rebuilt rath
 | `data/src/main/java/xyz/columnal/data/SparseErrorColumnStorage.java` | `src/engine/data/data/SparseErrorColumnStorage.ts` | 216 | ✅ |
 | `data/src/main/java/xyz/columnal/data/StringColumnStorage.java` | `src/engine/data/data/StringColumnStorage.ts` | 174 | ✅ |
 | `data/src/main/java/xyz/columnal/data/Table.java` | `src/engine/data/data/Table.ts` | 481 | ✅ |
-| `data/src/main/java/xyz/columnal/data/TableManager.java` | `src/engine/data/data/TableManager.ts` | 1015 | ✅ (parts deferred) |
+| `data/src/main/java/xyz/columnal/data/TableManager.java` | `src/engine/data/data/TableManager.ts` | 1015 | ✅ |
 | `data/src/main/java/xyz/columnal/data/TableOperations.java` | `src/engine/data/data/TableOperations.ts` | 94 | ✅ |
 | `data/src/main/java/xyz/columnal/data/TaggedColumnStorage.java` | `src/engine/data/data/TaggedColumnStorage.ts` | 232 | ✅ |
 | `data/src/main/java/xyz/columnal/data/TemporalColumnStorage.java` | `src/engine/data/data/TemporalColumnStorage.ts` | 178 | ✅ |
@@ -502,7 +502,7 @@ Lines are lines of Java, including licence headers. GUI modules are rebuilt rath
 | lex-editor | 18 / 21 | 7958 / 8146 (98%) |
 | table-gui | 2 / 7 | 248 / 2794 (9%) |
 | dialogs-non-expression | 2 / 7 | 798 / 1411 (57%) |
-| app | 5 / 42 | 2231 / 13439 (17%) |
+| app | 6 / 42 | 2334 / 13439 (17%) |
 
 <details><summary>utility-gui</summary>
 
@@ -696,14 +696,14 @@ Lines are lines of Java, including licence headers. GUI modules are rebuilt rath
 | `app/src/main/java/xyz/columnal/gui/View.java` | `src/gui-logic/app/gui/View.ts` | 1513 | – |
 | `app/src/main/java/xyz/columnal/gui/highlights/TableHighlights.java` | `src/gui-logic/app/gui/highlights/TableHighlights.ts` | 317 | – |
 | `app/src/main/java/xyz/columnal/gui/recipe/ExpressionRecipe.java` | `src/gui-logic/app/gui/recipe/ExpressionRecipe.ts` | 50 | – |
-| `app/src/main/java/xyz/columnal/gui/settings/EditSettingsDialog.java` | `src/gui-logic/app/gui/settings/EditSettingsDialog.ts` | 103 | – |
+| `app/src/main/java/xyz/columnal/gui/settings/EditSettingsDialog.java` | `src/gui-logic/app/gui/settings/EditSettingsDialog.ts` | 103 | skipped: Edit's Settings, dropped in Phase 12: its settings (the R executable, and Columnal's R libraries) mean nothing with webR (docs/gui-spec/projects.md) |
 | `app/src/main/java/xyz/columnal/gui/table/app/CheckDisplay.java` | `src/gui-logic/app/gui/table/app/CheckDisplay.ts` | 489 | – |
 | `app/src/main/java/xyz/columnal/gui/table/app/CustomColumnDisplayDialog.java` | `src/gui-logic/app/gui/table/app/CustomColumnDisplayDialog.ts` | 53 | – |
 | `app/src/main/java/xyz/columnal/gui/table/app/EnterValueDialog.java` | `src/gui-logic/app/gui/table/app/EnterValueDialog.ts` | 80 | – |
 | `app/src/main/java/xyz/columnal/gui/table/app/ExplanationDisplay.java` | `src/gui-logic/app/gui/table/app/ExplanationDisplay.ts` | 337 | – |
 | `app/src/main/java/xyz/columnal/gui/table/app/PickTypeTransformDialog.java` | `src/gui-logic/app/gui/table/app/PickTypeTransformDialog.ts` | 104 | – |
 | `app/src/main/java/xyz/columnal/gui/table/app/TableDisplay.java` | `src/gui-logic/app/gui/table/app/TableDisplay.ts` | 1963 | – |
-| `app/src/main/java/xyz/columnal/gui/table/app/TableHat.java` | `src/gui-logic/app/gui/table/app/TableHat.ts` | 939 | ✅ (parts deferred) |
+| `app/src/main/java/xyz/columnal/gui/table/app/TableHat.java` | `src/gui-logic/app/gui/table/app/TableHat.ts` | 939 | ✅ |
 | `app/src/main/java/xyz/columnal/gui/table/app/TransformationEdits.java` | `src/gui-logic/app/gui/table/app/TransformationEdits.ts` | 264 | – |
 | `app/src/main/java/xyz/columnal/plugins/LoadablePlugin.java` | `src/gui-logic/app/plugins/LoadablePlugin.ts` | 32 | – |
 | `app/src/main/java/xyz/columnal/plugins/Plugin.java` | `src/gui-logic/app/plugins/Plugin.ts` | 44 | – |

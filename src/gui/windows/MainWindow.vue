@@ -512,7 +512,7 @@ function saveItem(): MenuItem
 }
 
 // (Java's Exit is left out: closing the tab does it.)
-// PORT-DEFERRED: Edit's Settings (Phase 12, with R).
+// PORT-NOTE: Java's Edit ▸ Settings is dropped (its R settings mean nothing with webR; Phase 12).
 // (Java's Find is commented out.)
 const menus = computed(() => [
     menu("menu.project",

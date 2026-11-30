@@ -144,8 +144,9 @@ of `TestCalculate`, `TestFilter`, `TestSort`, `TestJoin`, `TestHideColumns` and 
   and its table is added to the sources if it isn't there; a table clicked while a table field has it (in
   the last 250 ms) goes into that field (if edited in the last 200 ms), else at the end. Otherwise
   nothing can be picked; the R transformation itself never.
-- OK: the tables picked, each a valid name (`Invalid table identifier: "null"`), and the expression not
-  blank ("R expression cannot be blank"); the packages, trimmed, blanks dropped.
+- OK: the tables as their fields show them (Java took only tables picked, a bug, as Concatenate's), each a
+  valid name (`Invalid table identifier: "<name>"`; Java showed "null" in place of the name, a bug), and the
+  expression not blank ("R expression cannot be blank"); the packages, trimmed, blanks dropped.
 
 ## The hide-columns panel (Exclude columns, and Custom columns)
 

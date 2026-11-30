@@ -139,13 +139,23 @@ describe("the R transformation's dialog", () =>
         expect(theR(a).getInputTables().map(t => t.getRaw())).toEqual(["T"]);
     }, R_TIMEOUT);
 
-    test("errors: a blank expression", async () =>
+    test("errors: a blank expression, and a table name that isn't valid; a name typed without choosing it is taken", async () =>
     {
         const a = await start(r("Mine", ["T"], [], "x"));
         await openFromHat(a, "Mine");
         await userEvent.clear(expressionArea());
         await userEvent.click(document.querySelector(".ok-button")!);
         await vi.waitUntil(() => dialogError() === "Error: R expression cannot be blank");
+        await userEvent.type(expressionArea(), "nrow(U)");
+        await userEvent.clear(tableFields()[0]!);
+        await userEvent.type(tableFields()[0]!, "1 bad");
+        await userEvent.click(document.querySelector(".ok-button")!);
+        await vi.waitUntil(() => dialogError() === "Error: Invalid table identifier: \"1 bad\"");
+        // (Java took only a table chosen, so U typed would still be T)
+        await userEvent.clear(tableFields()[0]!);
+        await userEvent.type(tableFields()[0]!, "U");
+        await userEvent.click(document.querySelector(".ok-button")!);
+        await vi.waitUntil(() => theR(a).getInputTables().map(t => t.getRaw()).join() === "U", { timeout: 5000 });
     }, R_TIMEOUT);
 });
 

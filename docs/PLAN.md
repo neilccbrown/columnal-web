@@ -1422,6 +1422,10 @@ Steps (each a checkpoint with the project owner):
      the left), for its Copy. Tests: `test/gui/r/RTransformation.test.ts` (the port: `digest` is removed
      from Columnal's library first, as Java removed it from R's; R gives Java's hash) and
      `test/gui/r/EditRDialog.test.ts`.
+   - Java bugs fixed (as Concatenate's table list's, approved in Phase 11; tests in `EditRDialog.test.ts`):
+     the source tables' fields took only a table picked, so a name typed without choosing it was kept as
+     the field's previous value; and the error for a table name that isn't valid showed "null" in place of
+     the name.
    - Found (not this step's, to investigate; it fails the same without this step's changes):
      `CreateEditTransformation.test.ts`'s `testAggregate` fails with seed -797667080 (`{ seed: -797667080 }`
      reproduces it): the split values of an Aggregate split by two columns, one Boolean, come out in a

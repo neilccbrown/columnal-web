@@ -51,7 +51,7 @@ interface Item
     readonly key: number;
     readonly table: string;
 }
-type Pane = { focus(): void, setContent(table: string | null): void, lastFocusedTime(): number };
+type Pane = { focus(): void, setContent(table: string | null): void, text(): string, lastFocusedTime(): number };
 
 let nextKey = 0;
 const item = (table: string): Item => ({ key: nextKey++, table });
@@ -70,17 +70,22 @@ function setPane(key: number, pane: unknown): void
         panes.set(key, pane as Pane);
 }
 
-// Java: the field's value is only what was picked (not what is typed)
 function picked(cell: Item, setItem: (item: Item) => void, table: string): void
 {
     setItem({ key: cell.key, table });
     void list.value?.focusAddButton();
 }
 
-// The tables picked (see calculateResult)
-const tableTexts = (): string[] => items.value.map(i => i.table);
+// The tables, as their fields show them (see calculateResult)
+const tableTexts = (): string[] => items.value.map(i => panes.get(i.key)?.text() ?? i.table);
 
-// Java: calculateResult
+/**
+ * Java: calculateResult.
+ *
+ * PORT-NOTE: bug fix.  Java's table fields took only a table picked (from the completions or the grid),
+ * so a name typed without choosing it was kept as the field's previous value (as TableListDialog's,
+ * fixed there too); and its error for an invalid name showed "null" in place of the name.
+ */
 function calculateResult(): Either<string, RDetails>
 {
     const tables: string[] = [];
@@ -88,7 +93,7 @@ function calculateResult(): Either<string, RDetails>
     {
         const s = IdentifierUtility.asExpressionIdentifier(text);
         if (s === null)
-            return Either.left("Invalid table identifier: \"" + String(s) + "\"");
+            return Either.left("Invalid table identifier: \"" + text + "\"");
         tables.push(s);
     }
     const rExpression = expression.value.trim();

@@ -1492,6 +1492,38 @@ Steps (each a checkpoint with the project owner):
    -797667080, `testLoadSaveReal`'s failure in a full engine run, the browser's connection closing in a
    full GUI run) and the flaky tests (`testPos11`, `propTestInsertRow`). Java bugs found go to the owner,
    as before. Done when full engine and GUI runs pass twice in a row.
+   - CI (found from the owner's report): every push since 8 November failed at `depcheck`, so CI skipped
+     the engine tests, the build and the GUI tests (they last ran on 5 November). Five imports took
+     classes of the expression hierarchies straight from their modules rather than through their barrels
+     (`Expressions.ts`, `UnitExpressions.ts`, `TypeExpressions.ts`); fixed.
+   - `testAggregate` with seed -797667080: a Java bug in `Aggregate`'s column lookup (fixed, approved by
+     the owner; in its own commit, test in `test/engine/transformations/BugFixes.test.ts`). A split column
+     named by the source table was taken from the source table, so each group got the source's row of
+     the same number, not its split value. Java saves a grouped column named by the source table, so it
+     happened in Java after saving an Aggregate with no split and then splitting by a column it used. Here
+     it also happened from the column dialog: an expression entered before choosing the split is sent to
+     the engine as text, which names the source table (where Java passed the editor's expression, with
+     the names as typed). Now such a reference is the Aggregate's own split column.
+   - `testLoadSaveReal`'s parse failures (in 3 of 3 full engine runs, never in 7 runs of its file alone,
+     and not reproduced by its seed): antlr4ng's prediction cache, shared by all the parsers of a
+     grammar, goes wrong, so a valid saved expression fails to parse (the parser takes `function` in
+     `@call function\\list\element(...)` as an identifier with no namespace). The same text parses
+     once the cache is cleared (`clearDFA`). The app's engine would meet it too, in a long session, as
+     a project failing to load or an edit failing. antlr4ng 3.0.16 is the latest; its hashing has a
+     fixed seed and nothing weakly held, so the cache's state depends only on the parses before, which
+     weren't found. Worked around in `Utility.parseAsOne` (a PORT-NOTE): a failed parse is tried again
+     with a cache of its own, and if that succeeds the shared cache is cleared (and it is logged); a
+     genuine syntax error fails both times. Test: `test/engine/utility/ParseAsOne.test.ts`. The cause in
+     antlr4ng is not found; reporting it upstream needs a reproduction, and the owner's go-ahead. No
+     reproduction yet: each test file runs in its own process, and the cache's state comes from all the
+     file's parses (`testLoadSaveNonsense`'s, whose seed is random, then `testLoadSaveReal`'s), so the
+     seed printed doesn't reproduce it. Seen in 4 of 10 full runs (the 3 today while GUI tests also ran;
+     none in the 5 after), and in none of 22 runs of the file alone with both seeds recorded.
+   - Not seen again (so not investigated): `testPos11`, `propTestInsertRow`, and the browser's connection
+     closing during a full GUI run. To watch for in later full runs; record the seed if one fails.
+   - Result: five full engine runs in a row passed (2985 tests) after the safeguard, two full GUI runs
+     in a row passed (640 tests, 34 minutes each), and CI passed on every step (45 minutes; first time
+     since 5 November).
 2. Cross-browser. Run the GUI tests in Firefox and WebKit too (Vitest's browser `instances`), and fix what
    differs: in the app, or in a test only where the browser's own behaviour differs (noted in the test).
    Includes R (webR in a worker started from the engine's worker, packages in IndexedDB), the clipboard,

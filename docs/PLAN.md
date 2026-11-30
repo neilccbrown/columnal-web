@@ -1457,7 +1457,7 @@ connection closing during a full GUI run).
 - Accessibility audit, PWA/offline support, and cross-browser testing (Chrome, Firefox,
   Safari).
 - Deploy as a static site (for example GitHub Pages).
-- Optionally port the book and tutorials.
+- Port the book and tutorials.
 - From Phase 9: the blur over the grid behind the new-table dialog.
 - From Phase 12:
   - Deployment: webR's binaries (served with the app, `scripts/webrFiles.ts`) are GPLv3, so the site
@@ -1474,6 +1474,52 @@ connection closing during a full GUI run).
     the test's); `PropLoadSaveExpression`'s `testLoadSaveReal` failed once in a full engine run (seed
     -1364263045, not reproduced alone: something an earlier test leaves behind matters); in one full GUI
     run, the browser's connection closed during `UnitEdit.test.ts` and the run stopped after 18 files.
+
+**Tests:** the whole suite, in each supported browser.
+
+Decided by the project owner at the start of the phase:
+- Supported browsers: Chrome, Firefox and Safari. The GUI tests run in Chromium, Firefox and WebKit
+  (Playwright's), and R is checked in each.
+- Fully offline: the app is a PWA whose service worker caches the app's files and webR's, so it opens and
+  runs R with no network. Only R packages not yet installed need the network (installed ones are kept in
+  IndexedDB).
+- The book and tutorials are ported (not only linked).
+- Order: polish and test first, then the owner tries the production build locally, then it goes on
+  GitHub Pages.
+
+Steps (each a checkpoint with the project owner):
+1. Test health. Investigate and fix the failures found in Phase 12 (`testAggregate` with seed
+   -797667080, `testLoadSaveReal`'s failure in a full engine run, the browser's connection closing in a
+   full GUI run) and the flaky tests (`testPos11`, `propTestInsertRow`). Java bugs found go to the owner,
+   as before. Done when full engine and GUI runs pass twice in a row.
+2. Cross-browser. Run the GUI tests in Firefox and WebKit too (Vitest's browser `instances`), and fix what
+   differs: in the app, or in a test only where the browser's own behaviour differs (noted in the test).
+   Includes R (webR in a worker started from the engine's worker, packages in IndexedDB), the clipboard,
+   keyboard shortcuts (CONVENTIONS.md "GUI"), fonts and the grid's layout. Record in `docs/gui-spec/`
+   anything that differs by browser on purpose. Playwright's WebKit is not Safari, so the owner checks
+   Safari itself at step 8.
+3. The GUI carry-overs: the import dialog's scrolling when dragging near the grid's edge, and its movable
+   split (`importing.md`); the blur over the grid behind the new-table dialog (Phase 9).
+4. Performance. Profile large tables (loading, scrolling, editing, re-running transformations), and the
+   file loading in §6's open question; measurements to the owner, then the fixes they choose.
+5. Accessibility audit: keyboard reach of every control, focus order and visibility, roles and labels
+   (dialogs, menus, the grid), contrast; with axe-core in the GUI tests. Findings to the owner, then the
+   fixes they choose.
+6. The book and tutorials. The book (`book/src/main/asciidoc`, about 600 lines of AsciiDoc, "Early
+   Access", several sections "missing content") becomes pages served with the app, opened from the Help
+   menu, without the analytics script in `book.ad`. The "tutorials" are video materials (a Google Web
+   Designer animation, `Intro.html`, and two video scripts), not lessons: what to do with them is the
+   owner's choice at this step.
+7. Offline. A web app manifest (installable, with the app's icon) and a service worker caching the app's
+   files and webR's (50 MB), updated when a new version is deployed; ask the browser to keep the storage
+   (`navigator.storage.persist`) so projects and packages aren't evicted. Tests: the app and R working
+   offline once loaded.
+8. The owner tries it locally: the production build (`npm run build`, then `npm run preview`), with the
+   `base` GitHub Pages needs (`/columnal-web/`) so that what's tried is what's deployed, in each browser.
+   Then the fixes the owner asks for.
+9. Deploy to GitHub Pages: a GitHub Actions workflow that builds and publishes the site on a push to
+   `main` (enabled with the owner, as it publishes); a licences page linking webR's source (GPLv3), the
+   fonts' and Columnal's licences.
 
 ## 5. Main risks and how to handle them
 
@@ -1547,8 +1593,9 @@ Decided:
   runs, which are kept apart by detaching what each attached and emptying the global environment. R
   packages come from repo.r-wasm.org when first needed, and are kept in IndexedDB.
 
+- Phase 13: Chrome, Firefox and Safari are supported (GUI tests in Chromium, Firefox and WebKit); the app
+  is a PWA that works offline, R included; the book and tutorials are ported.
+
 Open:
 - Whether to optimise the engine's file loading (3–5× slower than Java's). In the worker it no longer freezes
   the page, but nothing shows until the whole file is loaded.
-- Supported browsers. The File System Access API is Chromium-only, and other browsers
-  fall back to upload/download.

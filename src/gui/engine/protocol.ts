@@ -180,7 +180,7 @@ export interface ExplanationHighlight
  * The transformations the GUI can make (Java: PickTransformationDialog's, as each is built): the first
  * six of a source table ("edit" is a Manual Edit); Join and Concatenate are made empty, of no table.
  */
-export type TransformationKind = "calculate" | "aggregate" | "filter" | "sort" | "hideColumns" | "edit" | "join" | "concatenate";
+export type TransformationKind = "calculate" | "aggregate" | "filter" | "sort" | "hideColumns" | "edit" | "join" | "concatenate" | "runr";
 
 /** Java: Sort.Direction, by its name. */
 export type SortDirectionName = "ASCENDING" | "DESCENDING";
@@ -204,7 +204,8 @@ export type TransformationDetails =
     | { readonly kind: "concatenate", readonly tables: readonly string[], readonly includeMarkerColumn: boolean }
     | { readonly kind: "hideColumns", readonly src: string, readonly hidden: readonly string[] }
     | { readonly kind: "aggregate", readonly src: string, readonly splitBy: readonly string[], readonly columns: readonly (readonly [string, string])[] }
-    | { readonly kind: "manualEdit", readonly src: string, readonly identifier: string | null, readonly columns: readonly string[], readonly srcColumns: readonly string[], readonly entries: readonly ManualEditEntryInfo[] };
+    | { readonly kind: "manualEdit", readonly src: string, readonly identifier: string | null, readonly columns: readonly string[], readonly srcColumns: readonly string[], readonly entries: readonly ManualEditEntryInfo[] }
+    | { readonly kind: "runr", readonly tables: readonly string[], readonly packages: readonly string[], readonly expression: string };
 
 /**
  * One of a Manual Edit's entries (Java: ManualEditEntriesDialog.Entry), as its dialog shows it: the key
@@ -474,6 +475,11 @@ export interface EngineApi
     createTransformation(kind: TransformationKind, src: string | null, position: { readonly column: number, readonly row: number } | null, rightOf: string | null): { readonly id: string } | EngineAlert;
     /** A transformation's details for its dialog, or null if it has none (yet). */
     transformationDetails(id: string): TransformationDetails | null;
+    /**
+     * Sets an R transformation's tables, packages and expression (Java: TableHat.editR: unbanning the
+     * expression, then the edit; error "Error editing R transformation").
+     */
+    setR(id: string, tables: readonly string[], packages: readonly string[], expression: string, rename: RenameOnEditKind): EngineAlert | null;
     /** Sets a Sort's columns (Java: TableHat.editSort). */
     setSort(id: string, sortBy: readonly (readonly [string, SortDirectionName])[], rename: RenameOnEditKind): EngineAlert | null;
     /** Sets a Join's tables, kind and columns (Java: TableHat.editJoin). */
@@ -630,7 +636,7 @@ export interface EngineApi
 
 export type EngineMethod = keyof EngineApi;
 // (The engine only answers these, whatever a message names)
-export const ENGINE_METHODS: ReadonlySet<string> = new Set<EngineMethod>(["load", "save", "typeInfo", "setTypeInfo", "addComment", "setCommentContent", "setCommentBottomRight", "removeComment", "createDataTable", "pasteTable", "importers", "importFile", "importChoice", "importSource", "importDest", "importClose", "htmlTablePicked", "rTablesPicked", "importerPicked", "addColumn", "appendRows", "insertRows", "deleteRows", "renameTable", "deleteTable", "deleteColumn", "columnDetails", "columnLookup", "createTransformation", "transformationDetails", "setSort", "setJoin", "setConcatenate", "toggleConcatenateMarker", "setHiddenColumns", "setFilterExpression", "fixExpression", "reevaluate", "setCheck", "createCheck", "setSource", "calculateColumn", "setCalculateColumn", "moveCalculateColumn", "setAggregateColumn", "setAggregateSplitBy", "typeTransforms", "createTypeTransform", "createManualEditFromPrompt", "setManualEditIdentifier", "setManualEditEntries", "explanation", "editColumn", "setDisplay", "recipe", "copyAllValues", "exporters", "exportTable", "length", "rows", "copy", "setPosition", "canEdit", "edit", "deleteCells", "tasks", "idle"]);
+export const ENGINE_METHODS: ReadonlySet<string> = new Set<EngineMethod>(["load", "save", "typeInfo", "setTypeInfo", "addComment", "setCommentContent", "setCommentBottomRight", "removeComment", "createDataTable", "pasteTable", "importers", "importFile", "importChoice", "importSource", "importDest", "importClose", "htmlTablePicked", "rTablesPicked", "importerPicked", "addColumn", "appendRows", "insertRows", "deleteRows", "renameTable", "deleteTable", "deleteColumn", "columnDetails", "columnLookup", "createTransformation", "transformationDetails", "setSort", "setJoin", "setConcatenate", "setR", "toggleConcatenateMarker", "setHiddenColumns", "setFilterExpression", "fixExpression", "reevaluate", "setCheck", "createCheck", "setSource", "calculateColumn", "setCalculateColumn", "moveCalculateColumn", "setAggregateColumn", "setAggregateSplitBy", "typeTransforms", "createTypeTransform", "createManualEditFromPrompt", "setManualEditIdentifier", "setManualEditEntries", "explanation", "editColumn", "setDisplay", "recipe", "copyAllValues", "exporters", "exportTable", "length", "rows", "copy", "setPosition", "canEdit", "edit", "deleteCells", "tasks", "idle"]);
 
 export type EngineEvent =
     // The list of tables changed, or a table in it was replaced:

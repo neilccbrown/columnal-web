@@ -504,7 +504,8 @@ export class EngineHost implements EngineApi
         {
             const srcTable = src === null ? null : this.tableManager.getSingleTableOrThrow(new TableId(src));
             const info = kind === "calculate" ? new Calculate.Info() : kind === "aggregate" ? new Aggregate.Info() : kind === "filter" ? new Filter.Info() : kind === "sort" ? new Sort.Info()
-                : kind === "hideColumns" ? new HideColumns.Info() : kind === "edit" ? new ManualEdit.Info() : kind === "join" ? new Join.Info() : new Concatenate.Info();
+                : kind === "hideColumns" ? new HideColumns.Info() : kind === "edit" ? new ManualEdit.Info() : kind === "join" ? new Join.Info() : kind === "runr" ? new RTransformation.Info()
+                : new Concatenate.Info();
             const at = position === null ? this.tableManager.getNextInsertPosition(rightOf === null ? null : new TableId(rightOf)) : new CellPosition(CellPosition.row(position.row), CellPosition.col(position.column));
             const make = info.make(this.tableManager, at, () => srcTable);
             if (make === null)
@@ -552,6 +553,8 @@ export class EngineHost implements EngineApi
         }
         if (table instanceof Aggregate)
             return { kind: "aggregate", src: table.getSrcTableId().getRaw(), splitBy: table.getSplitBy().map(c => c.getRaw()), columns: table.getColumnExpressions().map(p => [p.getFirst().getRaw(), saveExpression(p.getSecond())] as const) };
+        if (table instanceof RTransformation)
+            return { kind: "runr", tables: table.getInputTables().map(t => t.getRaw()), packages: table.getPackagesToLoad(), expression: table.getRExpression() };
         return null;
     }
 
@@ -609,6 +612,25 @@ export class EngineHost implements EngineApi
         catch (e)
         {
             return alertFor("error.editing.concatenate", e);
+        }
+    }
+
+    // Java: TableHat.editR's edit, after the dialog
+    public setR(id: string, tables: readonly string[], packages: readonly string[], expression: string, rename: RenameOnEditKind): EngineAlert | null
+    {
+        const r = this.tables.get(id)?.table;
+        if (!(r instanceof RTransformation))
+            return null;
+        try
+        {
+            const mgr = this.tableManager;
+            mgr.unban(expression);
+            mgr.edit(r, newId => new RTransformation(mgr, r.getDetailsForCopy(newId), tables.map(t => new TableId(t)), packages, expression), renameOnEdit(rename, RTransformation.suggestedName(expression)));
+            return null;
+        }
+        catch (e)
+        {
+            return alertFor("error.editing.r.transformation", e);
         }
     }
 

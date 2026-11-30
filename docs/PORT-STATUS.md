@@ -728,7 +728,7 @@ Lines are lines of Java, including licence headers. GUI modules are rebuilt rath
 | ✅ tests-gui-format | 4 / 4 | 920 / 920 (100%) | 6 / 6 (100%) |
 | ✅ tests-gui-grid | 4 / 4 | 1049 / 1049 (100%) | 14 / 14 (100%) |
 | ✅ tests-gui-numbers | 1 / 1 | 380 / 380 (100%) | 14 / 14 (100%) |
-| tests-gui-r | 3 / 4 | 1046 / 1147 (91%) | 26 / 27 (96%) |
+| ✅ tests-gui-r | 4 / 4 | 1147 / 1147 (100%) | 27 / 27 (100%) |
 | ✅ tests-gui-side | 2 / 2 | 645 / 645 (100%) | 8 / 8 (100%) |
 | ✅ tests-gui-tables | 3 / 3 | 1635 / 1635 (100%) | 12 / 12 (100%) |
 | ✅ tests-gui-transformations | 8 / 8 | 2251 / 2251 (100%) | 22 / 22 (100%) |
@@ -960,7 +960,7 @@ Lines are lines of Java, including licence headers. GUI modules are rebuilt rath
 
 | Java | TypeScript | Lines | Status |
 |---|---|---|---|
-| `tests-gui-r/src/test/java/test/gui/transformation/TestRTransformation.java` | `test/gui/tests-gui-r/gui/transformation/TestRTransformation.test.ts` | 101 | – (0/1 tests) |
+| `tests-gui-r/src/test/java/test/gui/transformation/TestRTransformation.java` | `test/gui/r/RTransformation.test.ts` | 101 | ✅ (1/1 tests) |
 | `tests-gui-r/src/test/java/test/importExport/GenRCompatibleRecordSet.java` | `test/engine/tests-gui-r/importExport/GenRCompatibleRecordSet.ts` | 101 | ✅ |
 | `tests-gui-r/src/test/java/test/importExport/TestRExecution.java` | `test/engine/tests-gui-r/importExport/TestRExecution.test.ts` | 276 | ✅ (16/16 tests) |
 | `tests-gui-r/src/test/java/test/importExport/TestRLoadSave.java` | `test/engine/tests-gui-r/importExport/TestRLoadSave.test.ts` | 669 | ✅ (10/10 tests) |

@@ -1412,6 +1412,22 @@ Steps (each a checkpoint with the project owner):
    link (`TableHat.editR`, unbanning, renaming if the name was automatic, "error.editing.r.transformation").
    Tests: `TestRTransformation`, ported. Java uninstalled `digest` first, to check that installing works;
    here, the cached packages are cleared first. Plus the dialog's own tests.
+   - Done: `src/gui/windows/EditRTransformationDialog.vue` (the R names to insert follow the tables' columns,
+     from the engine's `columnLookup`, fetched again when the tables change; its links take the focus so
+     that the dialog doesn't take a press on them as dragging it); R in the transformation picker and the
+     table menu's Transform (made of no tables, as Java's), and the hat's link. The engine has R's
+     `transformationDetails` and `setR` (unbanning, then the edit), and makes R (`createTransformation`'s
+     "runr"). A table's error's details: `src/gui/windows/ErrorDetailsDialog.vue`, from clicking the error
+     (`TableActions.errorDetails`); `LightDialog` has an `otherButtons` slot (JavaFX's ButtonData.OTHER, on
+     the left), for its Copy. Tests: `test/gui/r/RTransformation.test.ts` (the port: `digest` is removed
+     from Columnal's library first, as Java removed it from R's; R gives Java's hash) and
+     `test/gui/r/EditRDialog.test.ts`.
+   - Found (not this step's, to investigate; it fails the same without this step's changes):
+     `CreateEditTransformation.test.ts`'s `testAggregate` fails with seed -797667080 (`{ seed: -797667080 }`
+     reproduces it): the split values of an Aggregate split by two columns, one Boolean, come out in a
+     different order from the test's ("Source 0 Split row 0 comparing ...").
+   - Seen once, in a full GUI run: the browser's connection closed during `UnitEdit.test.ts` (which passes
+     alone), and the run stopped after 18 files; the run after was complete.
 4. Tidy up: `docs/gui-spec/` (the R dialog and hat parts in `transformations.md`; Re-evaluate and R's
    states in `tables.md`; Settings and file hashes as web differences in `projects.md`), PORT-STATUS
    (`EditSettingsDialog` and the hash functions marked skipped, the `tests-gui-r` ports), §6, and

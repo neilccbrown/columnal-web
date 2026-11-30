@@ -31,6 +31,7 @@ import ChecksPane from "./ChecksPane.vue";
 import TransformationDialogs from "./TransformationDialogs.vue";
 import ImportDialogs from "./import/ImportDialogs.vue";
 import type { PickingMode } from "../grid/picking.js";
+import ErrorDetailsDialog from "./ErrorDetailsDialog.vue";
 import ExportDialog from "./ExportDialog.vue";
 import GotoRowDialog from "./GotoRowDialog.vue";
 import EngineGrid from "../grid/EngineGrid.vue";
@@ -248,6 +249,10 @@ async function editColumn(display: GridTableDisplay, column: string, focus: "nam
 }
 
 // Java: DataDisplay.gotoRow's GotoRowDialog
+// Java: TableDisplay.ErrorDetailsDialog, from clicking a table's error
+const errorDetails = shallowRef("");
+const errorDetailsOpen = shallowRef(false);
+
 const gotoRowFor = shallowRef<{ display: GridTableDisplay, column: number } | null>(null);
 const gotoRowOpen = shallowRef(false);
 
@@ -414,6 +419,13 @@ provideTableActions({
     exportTable: display => void exportTable(display).catch(ignoreClosed),
     hatLinkClicked: (display, link, point) => transformations.value?.hatLinkClicked(display, link, point),
     fixExpression: display => transformations.value?.fixExpression(display.info.id),
+    errorDetails: display =>
+    {
+        if (display.info.error === null)
+            return;
+        errorDetails.value = display.info.error;
+        errorDetailsOpen.value = true;
+    },
     transform: (display, point) => transformations.value?.transform(display, point),
     transformType: (display, column) => transformations.value?.transformType(display, column),
     formulaTyped: display =>
@@ -639,6 +651,10 @@ defineExpose({
       :open="typesOpen === 'units'"
       :type-manager="typesManager"
       @update:open="o => { if (!o) typesDialogClosed(); }"
+    />
+    <ErrorDetailsDialog
+      v-model:open="errorDetailsOpen"
+      :error="errorDetails"
     />
     <GotoRowDialog
       v-model:open="gotoRowOpen"

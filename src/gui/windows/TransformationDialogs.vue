@@ -42,6 +42,7 @@ import EditSortDialog from "./EditSortDialog.vue";
 import HideColumnsDialog from "./HideColumnsDialog.vue";
 import TableListDialog from "./TableListDialog.vue";
 import EditExpressionDialog from "./EditExpressionDialog.vue";
+import EditRTransformationDialog, { type RDetails } from "./EditRTransformationDialog.vue";
 import PickTableDialog from "./PickTableDialog.vue";
 import PickTransformationDialog from "./PickTransformationDialog.vue";
 
@@ -115,7 +116,8 @@ function newCheck(position: CellPosition, point: Point): void
 
 // Those of a source table (TransformationInfo.make asks for one), and those of none
 const SINGLE_SOURCE: ReadonlySet<string> = new Set<TransformationKind>(["calculate", "aggregate", "filter", "sort", "hideColumns", "edit"]);
-const NO_SOURCE: ReadonlySet<string> = new Set<TransformationKind>(["join", "concatenate"]);
+// (Java's R transformation ignores the table it is made from: it starts with none)
+const NO_SOURCE: ReadonlySet<string> = new Set<TransformationKind>(["join", "concatenate", "runr"]);
 
 function transformationChosen(name: string, point: Point): void
 {
@@ -212,6 +214,10 @@ async function createTransformation(kind: TransformationKind, src: string | null
         // (Java: cancelled, the Manual Edit is removed)
         case "edit":
             await openManualEditIdentifierDialog(table, "creation");
+            break;
+        // (Java: cancelled, the R transformation stays, as it was made)
+        case "runr":
+            await openRDialog(table, true, "TO_SUGGESTED");
             break;
     }
 }
@@ -728,6 +734,51 @@ function hideColumnsChosen(hidden: readonly string[]): void
         target.target.display.setDisplay("CUSTOM", hidden);
 }
 
+// --- R --------------------------------------------------------------------------------------------------
+
+// Java: TableHat.editR: EditRTransformationDialog, then the R transformation is edited (unbanning its
+// expression), renaming as given
+interface RFor
+{
+    readonly table: string;
+    readonly details: RDetails;
+    readonly lookupInfo: ColumnLookupInfo;
+    readonly selectWholeExpression: boolean;
+    readonly rename: RenameOnEditKind;
+}
+const rFor = shallowRef<RFor | null>(null);
+const rOpen = shallowRef(false);
+async function openRDialog(table: string, selectWholeExpression: boolean, rename: RenameOnEditKind): Promise<void>
+{
+    const details = await engine.client.request("transformationDetails", table);
+    if (details?.kind !== "runr")
+        return;
+    const lookupInfo = markRaw(await engine.client.request("columnLookup", table, null));
+    rFor.value = { table, details: { tables: details.tables, packages: details.packages, expression: details.expression }, lookupInfo, selectWholeExpression, rename };
+    rOpen.value = true;
+}
+
+// (The names of the tables' columns, which the dialog offers, follow the tables while it shows)
+watch(() => engine.tables.tables.value, () =>
+{
+    const target = rFor.value;
+    if (target === null || !rOpen.value)
+        return;
+    void engine.client.request("columnLookup", target.table, null).then(lookupInfo =>
+    {
+        if (rFor.value === target)
+            rFor.value = { ...target, lookupInfo: markRaw(lookupInfo) };
+    }).catch(ignoreClosed);
+});
+
+function rChosen(details: RDetails): void
+{
+    const target = rFor.value;
+    if (target === null)
+        return;
+    void engine.client.request("setR", target.table, details.tables, details.packages, details.expression, target.rename).then(alertIfAny).catch(ignoreClosed);
+}
+
 // --- The hat's links ---------------------------------------------------------------------------------
 
 /** Java: TableHat's Clickables' onClick, for the primary button. */
@@ -764,7 +815,8 @@ async function hatLinkClicked(display: GridTableDisplay, link: HatLink, point: P
         await openManualEditIdentifierDialog(table, "hat");
     else if (link.part === "manualEditEntries")
         await openManualEditEntriesDialog(table);
-    // PORT-DEFERRED: R's dialog (Phase 12)
+    else if (link.part === "r")
+        await openRDialog(table, false, "IF_OLD_AUTO");
 }
 
 defineExpose({
@@ -936,6 +988,19 @@ defineExpose({
     :centre-on="tableListFor.centreOn"
     @ok="tableListChosen"
     @picking="mode => dialogPicking('table', mode)"
+  />
+  <EditRTransformationDialog
+    v-if="rFor !== null"
+    :key="rFor.table + '/' + String(rOpen)"
+    v-model:open="rOpen"
+    :table="rFor.table"
+    :tables="engine.tables.tables.value.map(t => t.id)"
+    :exclude-in-grid="checkIds()"
+    :lookup-info="rFor.lookupInfo"
+    :initial="rFor.details"
+    :select-whole-expression="rFor.selectWholeExpression"
+    @ok="rChosen"
+    @picking="mode => dialogPicking('tableOrColumn', mode)"
   />
   <HideColumnsDialog
     v-if="hideFor !== null"

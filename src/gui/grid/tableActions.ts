@@ -36,6 +36,8 @@ export interface TableActions
     // Java: TableDisplay.fixExpressionLink, the table's error's "Edit expression": EditExpressionDialog for
     // the expression in error, which then replaces it
     fixExpression(display: GridTableDisplay): void;
+    // Java: TableErrorDisplay's click: ErrorDetailsDialog, showing the table's error
+    errorDetails(display: GridTableDisplay): void;
 }
 
 const TABLE_ACTIONS: InjectionKey<TableActions> = Symbol("tableActions");

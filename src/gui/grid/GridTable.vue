@@ -337,13 +337,14 @@ watchEffect(() =>
       v-if="display.info.error !== null"
       class="table-error"
       :class="{ 'table-r-running': display.info.rRunning }"
+      @click="event => { if (event.button === 0) tableActions?.errorDetails(display); }"
     >
       <span class="table-error-message">{{ display.info.error }}</span>
       <template v-if="display.info.errorFixable">
         <br>
         <span
           class="fix-expression-link"
-          @click="event => { if (event.button === 0) tableActions?.fixExpression(display); }"
+          @click.stop="event => { if (event.button === 0) tableActions?.fixExpression(display); }"
         >Edit expression</span>
       </template>
     </div>
@@ -599,6 +600,7 @@ watchEffect(() =>
 }
 .table-error {
     position: absolute;
+    cursor: pointer;
     top: calc(var(--grid-row-height) * 3);
     padding: 5px;
     border-radius: 5px;

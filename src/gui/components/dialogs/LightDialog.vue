@@ -278,6 +278,13 @@ defineExpose({ button });
           class="light-dialog-buttons"
           :class="[buttonsToSide ? 'side-button-bar' : 'button-bar', { 'buttons-centred': buttonsCentred }]"
         >
+          <!-- Other buttons, which don't close it (JavaFX's ButtonBar puts ButtonData.OTHER on the left) -->
+          <div
+            v-if="$slots.otherButtons"
+            class="light-dialog-other-buttons"
+          >
+            <slot name="otherButtons" />
+          </div>
           <button
             v-for="b in sortedButtons"
             :key="b"
@@ -339,6 +346,11 @@ defineExpose({ button });
     justify-content: flex-end;
     gap: 0.5em;
     padding: 0.833em;
+}
+.light-dialog-other-buttons {
+    display: flex;
+    gap: 0.5em;
+    margin-right: auto;
 }
 .light-dialog-buttons.button-bar.buttons-centred {
     justify-content: center;

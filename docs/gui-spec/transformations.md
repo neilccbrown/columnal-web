@@ -1,4 +1,4 @@
-# Transformations: making them, and editing them (Calculate, Aggregate, Filter, Check, Sort, Join, Concatenate, Hide columns and Manual Edit)
+# Transformations: making them, and editing them (Calculate, Aggregate, Filter, Check, Sort, Join, Concatenate, Hide columns, Manual Edit and R)
 
 Java: `dialogs-non-expression/.../PickTransformationDialog.java`, `app/.../PickTableDialog.java` and
 `PickTablePane.java`, `View.java` (`createTable`'s TRANSFORM and CHECK, `createTransform`, the picking
@@ -8,7 +8,7 @@ modes), `TableHighlights.java` (SELECT), `EditColumnExpressionDialog.java`, `Edi
 `CheckSummaryLabel.java`, `MainWindow.java` (`ChecksLeftPane`), `EditSortDialog.java`, `EditJoinDialog.java`,
 `TableListDialog.java`, `HideColumnsPanel.java`, `HideColumnsDialog.java`, `CustomColumnDisplayDialog.java`,
 `AggregateSplitByPane.java`, `EditAggregateSplitByDialog.java`, `SelectColumnDialog.java`, `ExpressionRecipe.java`,
-`PickTypeTransformDialog.java`, `EnterValueDialog.java` (and `TableDisplay.java`'s `transformType`,
+`PickTypeTransformDialog.java`, `EnterValueDialog.java`, `EditRTransformationDialog.java` (and `TableDisplay.java`'s `transformType`,
 `addColumnBefore_Agg`, `TransformationEdits.java`'s `editColumn_Agg` and `editAggregateSplitBy`),
 `PickManualEditIdentifierDialog.java`, `ManualEditEntriesDialog.java` (and `TableHat.java`'s
 `editManualEdit`, `TableDisplay.java`'s `promptForTransformationEdit`);
@@ -35,10 +35,10 @@ of `TestCalculate`, `TestFilter`, `TestSort`, `TestJoin`, `TestHideColumns` and 
 
 - The new-table dialog's Transform (with at least one table) shows the transformations: a button each (150
   by 165: its title, a preview image 100 px wide, and its short explanation), three to a row, scrolling,
-  centred where Transform was clicked, with Cancel. Not yet: R is disabled (Phase 12).
+  centred where Transform was clicked, with Cancel.
 - Calculate, Aggregate, Filter, Sort, Exclude columns and Edit then ask for their source table (the table picker), and are
-  made of it at the empty cell; Join and Concatenate are made at once, of no tables. A table's menu's
-  Transform instead makes it of that table (Join and Concatenate of none), to its right (Java's
+  made of it at the empty cell; Join, Concatenate and R are made at once, of no tables. A table's menu's
+  Transform instead makes it of that table (Join, Concatenate and R of none), to its right (Java's
   `TableManager.getNextInsertPosition`: just past its add-column arrows, or past the next table that starts
   there). Each then shows its dialog, and OK names it as suggested (Java's `RenameOnEdit.renameToSuggested`).
 - A Calculate is made empty; its first column's dialog then shows, with "Enter the details for the first
@@ -53,6 +53,9 @@ of `TestCalculate`, `TestFilter`, `TestSort`, `TestJoin`, `TestHideColumns` and 
   and OK names it after the expression's first column ("Filt A").
 - Sort's dialog starts with one column to edit; Concatenate's with one table to edit (Java centred it on
   the screen's top left: here, the window's centre).
+- An R transformation is made with no tables or packages and the expression `1+2` (which R then runs);
+  its dialog then shows, the expression selected, and OK names it after the expression ("R N2 21").
+  Cancel leaves it as made (as Java's).
 - The new-table dialog's Check asks for the source table, then the Check's dialog (For all rows, `true`,
   selected); OK makes it at the empty cell (error: "Error creating check"). Cancel makes nothing.
 
@@ -88,7 +91,9 @@ of `TestCalculate`, `TestFilter`, `TestSort`, `TestJoin`, `TestHideColumns` and 
 - A Manual Edit's "N entries": the entries dialog; its "identified by" (a column, or "row number"): the
   identifier dialog, starting as it is (with its own columns), renaming as above (error: "Error changing
   edit transformation").
-- Not yet: R's parts (Phase 12).
+- An R transformation's "Run R expression <expression>" (the expression, at most 60 characters, or
+  "<blank>"): its dialog, the caret at the end, renaming as above (error: "Error editing R transformation";
+  Java: `TableHat.editR`, which also unbans the expression).
 
 ## Sort's dialog
 
@@ -123,6 +128,24 @@ of `TestCalculate`, `TestFilter`, `TestSort`, `TestJoin`, `TestHideColumns` and 
 - It isn't modal: a table clicked in the grid goes into the field edited in the last 200 ms, else is added
   at the end.
 - OK: a name that isn't valid is an error ("Invalid table name").
+
+## R's dialog
+
+- "Edit R Transformation" (not modal, resizable; Escape doesn't close it), a grid of rows, each with its
+  label and help: "R packages" (a field, `.r-package-field`, the packages separated by commas, "None" when
+  empty), "Source tables" (a list of table fields, as Concatenate's, not including the R transformation),
+  "Available items" (the R names to insert: "Tables:" each source table's, and "Columns:" each of their
+  columns', `T$A`, `T$"a b"`, a table's spaces becoming dots, `My.Table`; links which insert at the caret,
+  "Click to insert"; worked out again each second, from the names in the fields), "R expression" (a text
+  area, 70 by 6, where Enter is a new line), then the error.
+- It opens with the expression focused: the caret at the end, or (made from the picker) the expression
+  selected.
+- A column clicked in the grid while the expression has the focus goes into it at the caret (its R name),
+  and its table is added to the sources if it isn't there; a table clicked while a table field has it (in
+  the last 250 ms) goes into that field (if edited in the last 200 ms), else at the end. Otherwise
+  nothing can be picked; the R transformation itself never.
+- OK: the tables picked, each a valid name (`Invalid table identifier: "null"`), and the expression not
+  blank ("R expression cannot be blank"); the packages, trimmed, blanks dropped.
 
 ## The hide-columns panel (Exclude columns, and Custom columns)
 

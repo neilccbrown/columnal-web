@@ -173,7 +173,9 @@ The table's parts of the grid (step 5): Java `app/.../TableDisplay.java`, `Table
 - Not in Java, which waited for R: while R works out an R transformation's result (Phase 12), its error
   is "Running R...", in the header's colours (white on light blue) rather than as an error; then the
   result shows, or R's error. Tables using it show "Running R..." as their error until then.
-- Not yet: clicking the error shows it in a dialog (Java: `ErrorDetailsDialog`).
+- Clicking the error (not its "Edit expression") shows it in "Error details" (Java: `ErrorDetailsDialog`;
+  web: `src/gui/windows/ErrorDetailsDialog.vue`): not modal, resizable, the error in a scroll pane, with
+  Copy on the left (which copies it as text and leaves it showing) and OK. The click doesn't select a cell.
 - An error in the types of a Filter's expression ends "Edit expression" (Java: `fixExpressionLink`), which
   opens the expression's dialog with no header ("Keep rows where:"); OK replaces the expression, not
   renaming the Filter ("Error applying fix" if it fails). A Check's error shows as its result instead

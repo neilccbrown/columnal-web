@@ -11,7 +11,7 @@
 //   usedFile, readRecentFilesList, getAutoSaveDirectory, getUndoDirectory, getStorageDirectory,
 //   getNewAutoSaveFile, getProperty, setProperty, MRU_FILE_NAME, saveLock (browser storage, Phase 9);
 //   addStyleClass, middle (JavaFX; the GUI is rebuilt).
-import { BailErrorStrategy, BaseErrorListener, CharStream, CommonTokenStream, ParseCancellationException, RecognitionException, type ATNSimulator, type Lexer, type Parser, type Recognizer, type Token, type TokenStream, type Vocabulary } from "antlr4ng";
+import { BailErrorStrategy, BaseErrorListener, CharStream, CommonTokenStream, DFA, ParseCancellationException, ParserATNSimulator, PredictionContextCache, RecognitionException, type ATNSimulator, type Lexer, type Parser, type Recognizer, type Token, type TokenStream, type Vocabulary } from "antlr4ng";
 import type { AbsColIndex, AbsRowIndex, ExpressionIdentifier, Localized, UserIndex } from "../../anns/Annotations.js";
 import { Damerau } from "../../java/Damerau.js";
 import { HashMap, HashSet, type ReadonlyMapLike } from "../../java/HashMap.js";
@@ -336,7 +336,43 @@ export class Utility
         return n;
     }
 
+    /**
+     * PORT-NOTE: antlr4ng's parsers share a cache of their predictions (a DFA per decision, for all the
+     * parsers of a grammar), as Java's do, but antlr4ng's can go wrong after many parses: a valid
+     * expression then fails to parse (found in Phase 13 by PropLoadSaveExpression's testLoadSaveReal in
+     * full engine runs; the same text parses with the cache cleared).  So a parse that fails is tried
+     * again with a cache of its own: if that succeeds, the shared cache was wrong, and is cleared.  A
+     * genuine syntax error fails both times, and leaves the shared cache as it was.
+     */
     public static parseAsOne<R, PARSER extends Parser>(input: string, makeLexer: (input: CharStream) => Lexer, makeParser: (tokens: TokenStream) => PARSER, withParser: (parser: PARSER) => R): R
+    {
+        try
+        {
+            return Utility.parseAsOneWith(input, makeLexer, makeParser, withParser, false);
+        }
+        catch (e)
+        {
+            if (!(e instanceof ParseException))
+                throw e;
+            let result: R;
+            try
+            {
+                result = Utility.parseAsOneWith(input, makeLexer, makeParser, withParser, true);
+            }
+            catch
+            {
+                // A genuine syntax error: the first error is the one to give.
+                throw e;
+            }
+            // (Not an InternalException, which the app would show: the parse has recovered)
+            Log.log("Parse failed with the shared prediction cache but not without it; clearing the cache: " + (input.length < 80 ? input : (input.substring(0, 80) + "…")));
+            const parser = makeParser(new CommonTokenStream(makeLexer(CharStream.fromString(""))));
+            parser.interpreter.clearDFA();
+            return result;
+        }
+    }
+
+    private static parseAsOneWith<R, PARSER extends Parser>(input: string, makeLexer: (input: CharStream) => Lexer, makeParser: (tokens: TokenStream) => PARSER, withParser: (parser: PARSER) => R, ownCache: boolean): R
     {
         const inputStream = CharStream.fromString(input);
         // Could try speeding things up with: https://github.com/antlr/antlr4/issues/192
@@ -346,6 +382,8 @@ export class Utility
         lexer.addErrorListener(del);
         const tokens = new CommonTokenStream(lexer);
         const parser = makeParser(tokens);
+        if (ownCache)
+            parser.interpreter = new ParserATNSimulator(parser, parser.atn, parser.atn.decisionToState.map((ds, i) => new DFA(ds, i)), new PredictionContextCache());
         parser.errorHandler = new BailErrorStrategy();
         parser.removeErrorListeners();
         parser.addErrorListener(del);

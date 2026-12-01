@@ -32,6 +32,9 @@ async function editFirstN(host: EngineHost, text: string): Promise<void>
     host.edit("T", version, 0, 0, text);
 }
 
+// How long to wait for a change to be saved (CI's macOS machines have taken more than waitUntil's default second)
+const SAVED = { timeout: 5000 };
+
 async function content(a: RenderedApp, id: string): Promise<string>
 {
     return (await a.store.get(id))?.content ?? "";
@@ -45,7 +48,7 @@ describe("Projects", () =>
         await waitForLoaded();
         const id = shownProject()!;
         await editFirstN(a.transports[0]!.host, "7");
-        await vi.waitUntil(async () => (await content(a, id)).includes("7 , \"a\""));
+        await vi.waitUntil(async () => (await content(a, id)).includes("7 , \"a\""), SAVED);
         // Reopened (as reloading the tab does), it has the change:
         a.rerender(id);
         await waitForLoaded();
@@ -61,14 +64,14 @@ describe("Projects", () =>
         const id = shownProject()!;
         const host = a.transports[0]!.host;
         await editFirstN(host, "7");
-        await vi.waitUntil(async () => (await content(a, id)).includes("7 , \"a\""));
+        await vi.waitUntil(async () => (await content(a, id)).includes("7 , \"a\""), SAVED);
         await editFirstN(host, "8");
-        await vi.waitUntil(async () => (await content(a, id)).includes("8 , \"a\""));
+        await vi.waitUntil(async () => (await content(a, id)).includes("8 , \"a\""), SAVED);
         await clickMenu("id-menu-edit", "id-menu-edit-undo");
-        await vi.waitUntil(async () => (await content(a, id)).includes("7 , \"a\""));
+        await vi.waitUntil(async () => (await content(a, id)).includes("7 , \"a\""), SAVED);
         expect(firstN(host)).toBe("7");
         await clickMenu("id-menu-edit", "id-menu-edit-undo");
-        await vi.waitUntil(async () => (await content(a, id)).includes("1 , \"a\""));
+        await vi.waitUntil(async () => (await content(a, id)).includes("1 , \"a\""), SAVED);
         expect(firstN(host)).toBe("1");
         // Nothing more to undo: nothing happens, and changes are still saved (Java bug, fixed: Java
         // stopped saving)
@@ -76,7 +79,7 @@ describe("Projects", () =>
         await new Promise(r => setTimeout(r, 200));
         expect(firstN(host)).toBe("1");
         await editFirstN(host, "5");
-        await vi.waitUntil(async () => (await content(a, id)).includes("5 , \"a\""));
+        await vi.waitUntil(async () => (await content(a, id)).includes("5 , \"a\""), SAVED);
     });
 
     test("Save as makes a new project, which is then the one open", async () =>
@@ -96,7 +99,7 @@ describe("Projects", () =>
         expect((await a.store.recent()).map(p => p.name)).toEqual(["Renamed"]);
         // Later changes go to the new project:
         await editFirstN(a.transports[0]!.host, "9");
-        await vi.waitUntil(async () => (await content(a, newId)).includes("9 , \"a\""));
+        await vi.waitUntil(async () => (await content(a, newId)).includes("9 , \"a\""), SAVED);
         expect(await content(a, oldId)).not.toContain("9 , \"a\"");
     });
 
@@ -152,7 +155,7 @@ describe("Projects", () =>
         await waitForLoaded();
         const id = shownProject()!;
         await editFirstN(a.transports[0]!.host, "7");
-        await vi.waitUntil(async () => (await content(a, id)).includes("7 , \"a\""));
+        await vi.waitUntil(async () => (await content(a, id)).includes("7 , \"a\""), SAVED);
         expect(await content(a, id)).toContain("COLUMNWIDTH 2 150");
     });
 

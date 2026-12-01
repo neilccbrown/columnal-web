@@ -1606,6 +1606,10 @@ Steps (each a checkpoint with the project owner):
      or a table with an error), where it waited for a first row's cell: it now moves to where that row
      would be. GitHub cancelled some WebKit jobs that got no macOS machine ("not acquired by Runner ...
      after multiple attempts", with a notice that macOS arm64 machines are short): re-run those.
+     Then everything passed but 2 in one WebKit job: `clampTest`, as WebKit reports the end of the scroll
+     range as a fraction (8789.73) and settles a scroll there at 8788 (tolerance now 2 px); and the R
+     tests' closing, which waits for the last save and so for R starting or running, over a hook's 30 s
+     (now R's 2 minutes).
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
    - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during

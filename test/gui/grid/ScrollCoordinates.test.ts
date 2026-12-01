@@ -18,8 +18,9 @@ import TableGrid from "../../../src/gui/grid/TableGrid.vue";
 import { checkProperty, Generator, type GenerationStatus, type SourceOfRandomness } from "../../support/quickcheck.js";
 
 const ORIGINAL_SCROLL = 5001.0;
-// (The browser's scroll positions are whole, or nearly, pixels; Java's were exact)
-const TOLERANCE = 1.0;
+// (The browser's scroll positions are whole, or nearly, pixels; Java's were exact.  WebKit reports the
+// end of the range as a fraction, e.g. 8789.73, and settles a scroll there at 8788)
+const TOLERANCE = 2.0;
 
 let scroller: HTMLElement;
 

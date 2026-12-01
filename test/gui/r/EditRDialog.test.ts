@@ -11,9 +11,11 @@ import { sleep } from "../base/util.js";
 import { engineHost, type RenderedApp } from "../fixtures/app.js";
 import { at, closeStarted, columnHeader, pickAt, settled, start, tableId } from "../transformations/fixtures.js";
 
-afterEach(closeStarted);
-
 const R_TIMEOUT = 120_000;
+
+// (Closing waits for the project's last save, which waits for the engine, which can still be starting or
+// running R: on CI's macOS machines that took more than the 30 s a hook has)
+afterEach(closeStarted, R_TIMEOUT);
 
 function r(id: string, sources: readonly string[], packages: readonly string[], expression: string): (mgr: TableManager) => void
 {

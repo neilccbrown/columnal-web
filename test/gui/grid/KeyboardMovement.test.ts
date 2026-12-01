@@ -32,7 +32,8 @@ async function checkSelectionOnScreen(prefix: string, scroller: HTMLElement): Pr
         const sel = document.querySelector("[data-testid=selection]")?.getBoundingClientRect();
         return sel !== undefined && sel.left < view.right && sel.right > view.left && sel.top < view.bottom && sel.bottom > view.top;
     };
-    await expect.poll(inView, { message: prefix, timeout: 2000 }).toBe(true);
+    // (Up to 5 s: on CI's macOS machines the smooth scroll has taken more than 2)
+    await expect.poll(inView, { message: prefix, timeout: 5000 }).toBe(true);
 }
 
 test("testKeyboardMovement", async () =>

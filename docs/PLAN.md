@@ -1609,7 +1609,8 @@ Steps (each a checkpoint with the project owner):
      Then everything passed but 2 in one WebKit job: `clampTest`, as WebKit reports the end of the scroll
      range as a fraction (8789.73) and settles a scroll there at 8788 (tolerance now 2 px); and the R
      tests' closing, which waits for the last save and so for R starting or running, over a hook's 30 s
-     (now R's 2 minutes).
+     (now R's 2 minutes). The next run: one failure, `testKeyboardMovement` in WebKit, the smooth scroll to
+     the selection taking more than its 2 s (now 5).
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
    - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during

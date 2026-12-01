@@ -278,8 +278,11 @@ function findVisRowLabels(id: string): string
 async function findRowLabel(a: RenderedApp, id: string, targetRow: number): Promise<HTMLElement | null>
 {
     await scrollToRow(a, id, targetRow === 0 ? targetRow : targetRow - 1);
-    const possibles = [...document.querySelectorAll<HTMLElement>(`.row-labels-area[data-table="${CSS.escape(id)}"] .row-label`)]
+    const find = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(`.row-labels-area[data-table="${CSS.escape(id)}"] .row-label`)]
         .filter(l => l.checkVisibility() && l.textContent?.trim() === String(1 + targetRow));
+    // (The labels near the rows scrolled to are made once the grid has laid out again, which on CI can
+    // be after the scroll has finished)
+    const possibles = await vi.waitUntil(() => find().length > 0 ? find() : null, { timeout: 2000 }).catch(() => []);
     if (possibles.length === 0)
         return null;
     expect(possibles.length, "Possibles is not size 1").toBe(1);

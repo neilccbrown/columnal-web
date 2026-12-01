@@ -65,6 +65,17 @@ function calcEditPositions(s: string, field: Field): number[]
     return positions.filter((p, i) => i === 0 || Math.abs(field._test_getClickPosFor(p).x - field._test_getClickPosFor(positions[i - 1]!).x) >= 1);
 }
 
+// The point to click for caret position pos: just right of it (exactly on it, WebKit can take the
+// position before), in the next character's left half (a pixel, or less for a narrow character), or past
+// the end, which is that position in every browser
+function clickPointFor(field: Field, positions: readonly number[], pos: number): { x: number, y: number }
+{
+    const at = field._test_getClickPosFor(pos);
+    const next = positions.find(p => p > pos);
+    const gap = next === undefined ? Infinity : Math.abs(field._test_getClickPosFor(next).x - at.x);
+    return { x: at.x + Math.min(1, gap / 4), y: at.y };
+}
+
 // The caret position a code point to the left or right:
 const left = (s: string, pos: number): number => pos === 0 ? 0 : pos - (/[\uDC00-\uDFFF]/.test(s[pos - 1]!) && pos >= 2 ? 2 : 1);
 const right = (s: string, pos: number): number => pos === s.length ? pos : pos + (/[\uD800-\uDBFF]/.test(s[pos]!) && pos + 1 < s.length ? 2 : 1);
@@ -120,9 +131,7 @@ describe("TestDocumentTextField", () =>
         for (let i = 0; i < 5; i++)
         {
             const target = s.length === 0 ? 0 : editPositions[r.nextInt(editPositions.length)]!;
-            // (A pixel right of the position: see the drags below)
-            const click = field._test_getClickPosFor(target);
-            await clickAt(field, { x: click.x + 1, y: click.y });
+            await clickAt(field, clickPointFor(field, editPositions, target));
             expect(field.getCaretPosition()).toBe(target);
             // Prevent it counting as multi click:
             await sleep(600);
@@ -135,13 +144,11 @@ describe("TestDocumentTextField", () =>
             const bPos = s.length === 0 ? 0 : editPositions[r.nextInt(editPositions.length)]!;
             const element = field.element()!;
             const box = element.getBoundingClientRect();
-            const aClick = field._test_getClickPosFor(aPos);
-            const bClick = field._test_getClickPosFor(bPos);
-            // (A pixel right of each position, in the next character's left half, or past the end, which
-            // is that position in every browser: exactly on it, WebKit can take the one before)
+            const aClick = clickPointFor(field, editPositions, aPos);
+            const bClick = clickPointFor(field, editPositions, bPos);
             await userEvent.dragAndDrop(element, element, {
-                sourcePosition: { x: aClick.x + 1 - box.left, y: aClick.y - box.top },
-                targetPosition: { x: bClick.x + 1 - box.left, y: bClick.y - box.top },
+                sourcePosition: { x: aClick.x - box.left, y: aClick.y - box.top },
+                targetPosition: { x: bClick.x - box.left, y: bClick.y - box.top },
             });
             expect(field.getAnchorPosition(), `Selecting ${aPos} to ${bPos}`).toBe(aPos);
             expect(field.getCaretPosition(), `Selecting ${aPos} to ${bPos}`).toBe(bPos);

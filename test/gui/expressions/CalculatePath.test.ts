@@ -3,7 +3,7 @@
 // grid into the expression or the name), a Calculate's add-column arrow and header, and the column
 // dialog's fixes which are actions.
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { CellPosition } from "../../../src/engine/data/data/CellPosition.js";
 import { ImmediateDataSource } from "../../../src/engine/data/data/DataSources.js";
 import type { EditableColumn } from "../../../src/engine/data/data/EditableColumn.js";
@@ -64,6 +64,14 @@ async function start(withCalc: boolean = false): Promise<RenderedApp>
 
 // C's add-column arrows are the rightmost (the arrows aren't in their table's element)
 const calcArrow = (): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>(".expand-arrow.expand-right")].sort((x, y) => y.getBoundingClientRect().left - x.getBoundingClientRect().left)[0];
+// Clicked by its place in the grid: given the arrow, Vitest's click finds it again by a selector, which
+// all the tables' arrows match alike (and on CI it sometimes clicked T's)
+async function clickCalcArrow(): Promise<void>
+{
+    const arrow = calcArrow()!.getBoundingClientRect();
+    const grid = document.querySelector("[data-testid=grid]")!.getBoundingClientRect();
+    await userEvent.click(page.getByTestId("grid"), { position: { x: arrow.left + arrow.width / 2 - grid.left, y: arrow.top + arrow.height / 2 - grid.top } });
+}
 
 const tables = (a: RenderedApp): string[] => engineHost(a).tableManager.getAllTables().map(t => t.getId().getRaw());
 
@@ -166,7 +174,7 @@ describe("The Calculate path", () =>
     test("a Calculate's add-column arrow adds a column, and its header edits one", async () =>
     {
         const a = await start(true);
-        await userEvent.click(calcArrow()!);
+        await clickCalcArrow();
         await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true);
         await write("E");
         await push("Tab");
@@ -187,7 +195,7 @@ describe("The Calculate path", () =>
     test("the fix moving an expression to a new Calculate closes the dialog and makes it", async () =>
     {
         const a = await start(true);
-        await userEvent.click(calcArrow()!);
+        await clickCalcArrow();
         await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true);
         await write("E");
         await push("Tab");
@@ -207,7 +215,7 @@ describe("The Calculate path", () =>
     test("a unit declared by a fix in the column dialog reaches the project", async () =>
     {
         const a = await start(true);
-        await userEvent.click(calcArrow()!);
+        await clickCalcArrow();
         await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true);
         await write("E");
         await push("Tab");

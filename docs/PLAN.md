@@ -1587,7 +1587,17 @@ Steps (each a checkpoint with the project owner):
      to 3 times); WebKit's page closed again at `KeyboardMovement`, after 47 of 75 files (the first run's
      closed after it too), and refused the test frame's clipboard writes (now through the page, as its
      reads are: `setClipboardText`). Each browser's run is now split in two jobs (`--shard`), each half
-     in its own browser and taking under half an hour.
+     in its own browser and taking under half an hour. The run after failed in Node instead, in
+     `PropFormatNoGUI`'s `testGuessFormat` (seed -1297788002): a Java test bug, awaiting the owner's
+     approval. The generator gives some Text columns one value in every row, and keeps it from being blank
+     or a number but not from being one of the guesser's Boolean words (t/f, true/false, y/n, yes/no):
+     a column of "t"s is rightly guessed as Boolean. The fix would replace those words, as blanks are.
+     Re-run, split: every job ran to the end (16 to 24 minutes; no page closed), with 5 failures left:
+     `CalculatePath` still clicking T's add-column arrow (Vitest's click of an element finds it again by
+     a selector, which every table's arrow matches: now clicked by its place in the grid);
+     `propTestInsertRow` looking for a row label before the grid had made it (now waits up to 2 s); and
+     `DocumentTextField` clicking a pixel right of a position, past the middle of a character under 2 px
+     wide (now a quarter of the gap to the next position, at most a pixel).
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
    - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during

@@ -123,3 +123,19 @@ reloading the tab opens it again.
   untrusted file; click the circular arrow above to run" until Re-evaluate unbanned it. webR runs in the
   browser's sandbox, so R is never banned.
 - Not done: the upgrade banner (Java checked for a newer version).
+
+## Browsers
+
+Chrome, Firefox and Safari are supported (decided in Phase 13). What differs between them on purpose:
+- Copying: Chromium puts Columnal's own content on the clipboard as a "web " custom format, so that pasting
+  (in any tab) keeps the values' types. Firefox and Safari have no custom formats, so the page keeps that
+  content itself (in localStorage, shared by its tabs), with the text it put on the clipboard, and uses it
+  when that same text is pasted; text from elsewhere is pasted as text, as in Chromium
+  (`src/gui/clipboard.ts`).
+- Pasting: Firefox and Safari ask the user (a "Paste" button by the pointer) before a page reads the
+  clipboard, unless the content came from the page (to check by hand in Phase 13 step 8; the tests turn
+  Firefox's prompt off).
+- Tab: Safari's moves only between text fields, unless its "Press Tab to highlight each item" setting is
+  on; Option+Tab reaches every control. The app follows the setting.
+- F11 (Java's copy, which the grid still takes in Chromium) is the browser's full screen in Firefox; Ctrl/Cmd+C
+  copies in each.

@@ -13,7 +13,7 @@ import { RectangularTableCellSelection } from "../../gui-logic/stf/gui/grid/Rect
 import { EntireTableSelection } from "../../gui-logic/table-gui/gui/table/EntireTableSelection.js";
 import { type EngineClient, ignoreClosed } from "../engine/EngineClient.js";
 import type { CellContent, ColumnRecipe, EngineAlert, TableDisplayMode, TableInfo } from "../engine/protocol.js";
-import { writeClipboard } from "../clipboard.js";
+import { readClipboardText, writeClipboard } from "../clipboard.js";
 import { TranslationUtility } from "../../engine/utility/utility/TranslationUtility.js";
 import { Log } from "../../engine/utility/log/Log.js";
 import { showAlert } from "../alerts.js";
@@ -383,7 +383,7 @@ export class GridTableDisplay extends GridArea implements EntireTableSelection.S
         let text: string;
         try
         {
-            text = await navigator.clipboard.readText();
+            text = await readClipboardText();
         }
         catch (e)
         {

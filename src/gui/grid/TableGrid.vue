@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { capturePointer } from "../pointer.js";
 // The table canvas (Java: VirtualGrid's node, with VirtualGridLineSupplier's grid lines), on one
 // native scroll container (docs/gui-spec/grid.md).  The ported VirtualGrid (src/gui-logic) holds the
 // layout, column widths and selection, and moves the selection with the keyboard; this shows it and
@@ -559,7 +560,7 @@ function startTableDrag(e: PointerEvent): void
         pointer: null,
     };
     const target = scroller.value!;
-    target.setPointerCapture(e.pointerId);
+    capturePointer(target, e.pointerId);
     const start = { x: e.clientX, y: e.clientY };
     const move = (ev: PointerEvent): void =>
     {
@@ -660,7 +661,7 @@ function barPointerDown(e: PointerEvent): void
     const column = columnToResize(e);
     if (column === null)
         return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    capturePointer((e.currentTarget as HTMLElement), e.pointerId);
     resizing = { column, startX: e.clientX, originalWidth: props.grid.getColumnWidth(column) };
     e.preventDefault();
 }

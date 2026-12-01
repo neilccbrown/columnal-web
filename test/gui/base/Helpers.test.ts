@@ -121,14 +121,24 @@ describe("comboUtil", () =>
 
 describe("clipboard", () =>
 {
-    it("returns what is copied, by F11 or another action", async () =>
+    it("returns what is copied, by Ctrl/Cmd+C or another action", async () =>
     {
         render(defineComponent(() => () => h("button", {
             onClick: () => void navigator.clipboard.writeText("from the button"),
-            onKeydown: (e: KeyboardEvent) => { if (e.key === "F11") void navigator.clipboard.writeText("from F11"); },
+            // (Preventing the default, as the grid does: WebKit's own Copy would follow)
+            onKeydown: (e: KeyboardEvent) =>
+            {
+                if (e.key === "c" && (e.ctrlKey || e.metaKey))
+                {
+                    e.preventDefault();
+                    void navigator.clipboard.writeText("from Ctrl/Cmd+C");
+                }
+            },
         }, "Copy")));
         await userEvent.click(page.getByRole("button"));
-        expect(await copyToClipboard()).toBe("from F11");
+        // (WebKit, as Safari on a Mac, doesn't focus a button that is clicked)
+        (page.getByRole("button").element() as HTMLElement).focus();
+        expect(await copyToClipboard()).toBe("from Ctrl/Cmd+C");
         expect(await copyToClipboard(() => userEvent.click(page.getByRole("button")))).toBe("from the button");
     });
 });

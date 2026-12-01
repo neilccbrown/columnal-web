@@ -10,6 +10,7 @@ import { keyboardMoveToTableCell } from "../base/scrollTo.js";
 import { renderEngineGrid } from "../fixtures/engineGrid.js";
 import { KINDS_FIXTURE } from "../fixtures/kindsFixture.js";
 import { numberColumnFile } from "../fixtures/wideTable.js";
+import { TAB } from "../base/keyboard.js";
 
 // A data table K with a number column N, and a Calculate D (beside it) that doubles N:
 const DEPENDENT_FIXTURE = `COLUMNAL
@@ -89,7 +90,7 @@ describe("Editing cells", () =>
             const pos = await keyboardMoveToTableCell(grid.grid, display("K"), 1, 0);
             await userEvent.keyboard("{Enter}");
             await selectAll();
-            await userEvent.keyboard("7{Tab}");
+            await userEvent.keyboard("7" + TAB);
             await vi.waitUntil(() => text("K", 1, 0) === "7");
             expect(grid.grid.getSelection()?.isExactly(pos)).toBe(true);
 
@@ -163,7 +164,7 @@ describe("Editing cells", () =>
             const e = grid.displays().find(d => d.info.id === "E")!;
             // E's Div column (after its copies of K's four) is an error in each row:
             const pos = await keyboardMoveToTableCell(grid.grid, e, 0, 4);
-            for (const [key, rows] of [["{Escape}", 0], ["{Tab}", 0], ["{Enter}", 1]] as const)
+            for (const [key, rows] of [["{Escape}", 0], [TAB, 0], ["{Enter}", 1]] as const)
             {
                 await userEvent.keyboard("{Enter}");
                 await vi.waitUntil(() => grid.editor()?.isFocused() === true);

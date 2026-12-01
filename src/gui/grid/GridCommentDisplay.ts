@@ -7,7 +7,7 @@ import { Either } from "../../engine/utility-adt/utility/adt/Either.js";
 import type { CellSelection } from "../../gui-logic/stf/gui/grid/CellSelection.js";
 import { GridArea } from "../../gui-logic/stf/gui/grid/GridArea.js";
 import { RectangleBounds } from "../../gui-logic/stf/gui/grid/RectangleBounds.js";
-import { writeClipboard } from "../clipboard.js";
+import { readClipboardText, writeClipboard } from "../clipboard.js";
 import { type EngineClient, ignoreClosed } from "../engine/EngineClient.js";
 import type { CommentInfo } from "../engine/protocol.js";
 import { VersionCounter } from "../store/EngineStore.js";
@@ -116,7 +116,7 @@ class CommentSelection implements CellSelection
 
     public doPaste(): void
     {
-        void navigator.clipboard.readText().then(content =>
+        void readClipboardText().then(content =>
         {
             if (content !== "")
                 this.display.setContent(content);

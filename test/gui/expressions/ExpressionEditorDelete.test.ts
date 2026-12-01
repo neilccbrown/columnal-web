@@ -24,6 +24,7 @@ import { enterExpression, EntryBracketStatus } from "../base/enterExpression.js"
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { sleep } from "../base/util.js";
+import { readClipboardText } from "../../../src/gui/clipboard.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 
 let app: RenderedApp | null = null;
@@ -142,10 +143,10 @@ async function testCut(a: RenderedApp, original: string, deleteAfter: number, de
         // Test copy does same as cut:
         await navigator.clipboard.writeText("EMPTY");
         await userEvent.keyboard(shortcut("c"));
-        const copied = await navigator.clipboard.readText();
+        const copied = await readClipboardText();
         await navigator.clipboard.writeText("EMPTY");
         await userEvent.keyboard(shortcut("x"));
-        expect(await navigator.clipboard.readText()).toBe(copied);
+        expect(await readClipboardText()).toBe(copied);
     }
     expectSame(editor.save(false), expectedExp);
     await userEvent.click(document.querySelector(".cancel-button")!);

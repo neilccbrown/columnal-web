@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { capturePointer } from "../pointer.js";
 // Shows the documentation windows (docWindows.ts; Java: DocWindow): each a panel with its title, which
 // can be dragged by it and closed, showing a documentation page (400 by 300) whose examples are
 // inserted into the editor which opened it.
@@ -33,7 +34,7 @@ function startDrag(w: DocWindowShown, e: PointerEvent): void
     const start = position(w);
     const from = { x: e.clientX, y: e.clientY };
     const target = e.currentTarget as HTMLElement;
-    target.setPointerCapture(e.pointerId);
+    capturePointer(target, e.pointerId);
     const move = (m: PointerEvent): void =>
     {
         positions.set(w.id, { x: start.x + m.clientX - from.x, y: start.y + m.clientY - from.y });

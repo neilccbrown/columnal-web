@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { capturePointer } from "../pointer.js";
 // A comment on the grid (Java: GridCommentDisplay's floating DocumentTextField): its text in a field
 // over its cells, which can be edited, and resized by dragging its bottom right corner (when it isn't
 // focused).  (docs/gui-spec/comments.md)
@@ -97,7 +98,7 @@ function pointerDown(e: PointerEvent): void
     if (e.button === 0 && nearCorner(e))
     {
         resizing.value = true;
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        capturePointer((e.currentTarget as HTMLElement), e.pointerId);
         e.preventDefault();
         e.stopPropagation();
     }

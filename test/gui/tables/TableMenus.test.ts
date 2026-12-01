@@ -9,6 +9,7 @@ import { EntireTableSelection } from "../../../src/gui-logic/table-gui/gui/table
 import { isMac } from "../../../src/gui/shortcuts.js";
 import { copyToClipboard } from "../base/clipboard.js";
 import { push, write } from "../base/keyboard.js";
+import { selectAllCurrentTextField } from "../base/textField.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { sleep } from "../base/util.js";
 import { clickMenu, closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
@@ -284,8 +285,11 @@ test("editing a column's type converts its values, and a used table name can't b
 
     // Renaming T to C, which is used, shows the error and leaves it as T:
     const field = document.querySelector<HTMLInputElement>('[data-table="T"] .table-name-text-field')!;
-    await userEvent.click(field);
-    await userEvent.fill(field, "C");
+    // (Focused rather than clicked: Vitest's locator for the field, made from the element, finds nothing
+    // in WebKit)
+    field.focus();
+    await selectAllCurrentTextField();
+    await write("C");
     await vi.waitUntil(() => field.classList.contains("has-error"));
     await push("Enter");
     await new Promise(resolve => setTimeout(resolve, 300));

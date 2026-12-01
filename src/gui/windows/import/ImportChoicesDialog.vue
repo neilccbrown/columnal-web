@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { capturePointer } from "../../pointer.js";
 // Java: ImportChoicesDialog (importers): the import's choices at the top (ImporterGUI's rows); the
 // original data on the left and a preview of the imported table on the right, which scroll together;
 // below, "Undo area", "Reset area" and the area's description.  The area of the original to import (its
@@ -216,7 +217,7 @@ function pointerDown(e: PointerEvent): void
     dragging = true;
     try
     {
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        capturePointer((e.currentTarget as HTMLElement), e.pointerId);
     }
     catch (_e)
     {

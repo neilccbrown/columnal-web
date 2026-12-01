@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T">
+import { capturePointer } from "../pointer.js";
 // Rebuild of xyz.columnal.utility.gui.FancyList (utility-gui): a list whose items can be selected,
 // deleted with a little cross to the right (or Delete/Backspace), which slides them out, reordered by
 // dragging, and added to with an Add button at the end (docs/gui-spec/fancy-list.md).  The cell slot
@@ -187,7 +188,7 @@ function pointerDown(index: number | null, e: PointerEvent): void
     container.value?.focus({ preventScroll: true });
     e.preventDefault();
     const target = container.value!;
-    target.setPointerCapture(e.pointerId);
+    capturePointer(target, e.pointerId);
     let dragging = false;
     const move = (ev: PointerEvent): void =>
     {

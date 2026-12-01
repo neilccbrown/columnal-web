@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-vue";
 import { defineComponent, h, ref } from "vue";
 import FancyList from "../../../src/gui/components/FancyList.vue";
+import { TAB } from "../base/keyboard.js";
 
 function renderList(initial: string[])
 {
@@ -32,7 +33,7 @@ describe("FancyList", () =>
         await userEvent.click(page.getByRole("button", { name: "Add" }));
         expect(items.value).toEqual(["a", "b", "new"]);
         await userEvent.fill(page.getByRole("textbox", { name: "Edit b" }), "bee");
-        await userEvent.keyboard("{Tab}");
+        await userEvent.keyboard(TAB);
         expect(items.value).toEqual(["a", "bee", "new"]);
     });
 

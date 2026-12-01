@@ -83,13 +83,21 @@ describe("grid selection", () =>
         const title = document.querySelector('[data-table="T"] .table-title')!;
         const init = { bubbles: true, pointerId: 1, button: 0, buttons: 1 };
         const start = { clientX: view.left + vg.sumColumnWidths(0, 1) + 60, clientY: view.top + 34 };
+        // The pointer is moved too: WebKit sends a move from where it is when the grid scrolls under it
+        const gridBox = (gridLocator().element() as HTMLElement).getBoundingClientRect();
+        const moveTo = async (clientX: number, clientY: number): Promise<void> =>
+        {
+            await userEvent.hover(gridLocator(), { position: { x: clientX - gridBox.left, y: clientY - gridBox.top } });
+            scroller.dispatchEvent(new PointerEvent("pointermove", { ...init, clientX, clientY }));
+        };
+        await moveTo(start.clientX, start.clientY);
         title.dispatchEvent(new PointerEvent("pointerdown", { ...init, ...start }));
         // Within 5 px of the bottom edge: 500 px/s
-        scroller.dispatchEvent(new PointerEvent("pointermove", { ...init, clientX: start.clientX, clientY: view.top + scroller.clientHeight - 2 }));
+        await moveTo(start.clientX, view.top + scroller.clientHeight - 2);
         await vi.waitUntil(() => scroller.scrollTop >= 100, { timeout: 2000 });
         const scrolled = scroller.scrollTop;
         // Away from the edges, it stops:
-        scroller.dispatchEvent(new PointerEvent("pointermove", { ...init, clientX: start.clientX, clientY: view.top + 200 }));
+        await moveTo(start.clientX, view.top + 200);
         await new Promise(resolve => setTimeout(resolve, 300));
         expect(scroller.scrollTop).toBeLessThan(scrolled + 60);
         const stopped = scroller.scrollTop;

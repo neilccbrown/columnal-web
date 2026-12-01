@@ -151,7 +151,12 @@ describe("Importing other files", () =>
         // (Outlined in red)
         const overlay = links[1]!.querySelector(".overlay")!;
         expect(frame.contentWindow!.getComputedStyle(overlay).borderTopColor).toBe("rgb(255, 0, 0)");
-        links[1]!.querySelector("td")!.click();
+        // (Clicked where it shows: the layer over the frame takes the pointer)
+        const cell = links[1]!.querySelector("td")!.getBoundingClientRect();
+        const frameBox = frame.getBoundingClientRect();
+        const layer = document.querySelector<HTMLElement>(".pick-html-table-layer")!;
+        const layerBox = layer.getBoundingClientRect();
+        await userEvent.click(layer, { position: { x: frameBox.left + cell.left + 5 - layerBox.left, y: frameBox.top + cell.top + 5 - layerBox.top } });
         await vi.waitUntil(() => cells(".import-dest-grid").length === 2, { timeout: 5000 });
         expect(document.querySelector(".pick-html-table-frame")).toBeNull();
         expect(texts(".import-choice-label")).toEqual(["Remove leading/trailing spaces from values"]);

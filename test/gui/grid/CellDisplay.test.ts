@@ -37,7 +37,7 @@ describe("cell display", () =>
         expect(cell("E", 1, 4).classList.contains("has-error")).toBe(true);
     });
 
-    it("copies the selected cells with Ctrl/Cmd+C, and an entire table with F11", async () =>
+    it("copies the selected cells with Ctrl/Cmd+C, and an entire table", async () =>
     {
         const { grid } = await renderEngineGrid(KINDS_FIXTURE, 1400);
         const vg = grid.grid;

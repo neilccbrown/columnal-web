@@ -2,8 +2,77 @@
 // clipboard, and read it from there).
 // The engine gives the content as a map from MIME type to text: "text/plain", and Columnal's own
 // format ("application/records"), which a web page can only write as a "web " custom format, where the
-// browser supports them.
+// browser supports them (Chromium; not Firefox or Safari).  Where it doesn't, the page keeps Columnal's
+// content itself, with the text it put on the clipboard, and uses it when that text is pasted.
 import { Log } from "../engine/utility/log/Log.js";
+
+const RECORDS = "application/records";
+
+// How the clipboard's text is read: replaced by the GUI tests in WebKit, which refuses the clipboard's reads
+// in the test's frame (test/gui/setup.ts)
+let textReader = (): Promise<string> => navigator.clipboard.readText();
+
+/** The clipboard's text (Java: Clipboard.getSystemClipboard().getString()). */
+export function readClipboardText(): Promise<string>
+{
+    return textReader();
+}
+
+/** For the GUI tests: how the clipboard's text is read. */
+export function _test_setClipboardTextReader(reader: () => Promise<string>): void
+{
+    textReader = reader;
+}
+
+// Columnal's content that couldn't go on the clipboard, with the text that did: kept in localStorage, so
+// that other tabs can paste it, and in memory where localStorage can't be used.
+interface Kept
+{
+    readonly text: string;
+    readonly records: string;
+}
+const KEPT_KEY = "columnal-clipboard";
+let keptHere: Kept | null = null;
+// (Line endings may change on the clipboard)
+const sameText = (a: string, b: string): boolean => a.replace(/\r\n/g, "\n") === b.replace(/\r\n/g, "\n");
+
+function keep(kept: Kept | null): void
+{
+    keptHere = kept;
+    try
+    {
+        if (kept === null)
+            localStorage.removeItem(KEPT_KEY);
+        else
+            localStorage.setItem(KEPT_KEY, JSON.stringify(kept));
+    }
+    catch
+    {
+        // (Too big, or no storage: it is kept in this tab)
+    }
+}
+
+/** Columnal's content kept by the page with the given text, if that text is what it put on the clipboard. */
+function keptRecordsFor(text: string): string | null
+{
+    const k = kept();
+    return k !== null && sameText(k.text, text) ? k.records : null;
+}
+
+function kept(): Kept | null
+{
+    try
+    {
+        const stored = localStorage.getItem(KEPT_KEY);
+        if (stored !== null)
+            return JSON.parse(stored) as Kept;
+    }
+    catch
+    {
+        // (No storage)
+    }
+    return keptHere;
+}
 
 export async function writeClipboard(content: Readonly<Record<string, string>>): Promise<void>
 {
@@ -11,15 +80,21 @@ export async function writeClipboard(content: Readonly<Record<string, string>>):
     for (const [type, text] of Object.entries(content))
     {
         const webType = type === "text/plain" ? type : "web " + type;
-        if (typeof ClipboardItem !== "undefined" && ClipboardItem.supports(webType))
+        // (ClipboardItem.supports is in Chromium 121, Firefox 127 and Safari 17.4 on)
+        if (typeof ClipboardItem !== "undefined" && typeof ClipboardItem.supports === "function" && ClipboardItem.supports(webType))
             items[webType] = new Blob([text], { type: webType === "text/plain" ? type : webType });
     }
+    const text = content["text/plain"];
+    const records = content[RECORDS];
+    keep(text !== undefined && records !== undefined && items["web " + RECORDS] === undefined ? { text, records } : null);
     try
     {
-        if (Object.keys(items).length > 0)
+        // Only text: writeText (WebKit refuses the page's reads of a ClipboardItem it wrote, though not of
+        // writeText's text)
+        if (Object.keys(items).some(type => type !== "text/plain"))
             await navigator.clipboard.write([new ClipboardItem(items)]);
-        else if (content["text/plain"] !== undefined)
-            await navigator.clipboard.writeText(content["text/plain"]);
+        else if (text !== undefined)
+            await navigator.clipboard.writeText(text);
     }
     catch (e)
     {
@@ -40,15 +115,25 @@ export async function readClipboard(): Promise<{ readonly records: string | null
     {
         for (const item of await navigator.clipboard.read())
         {
-            if (records === null && item.types.includes("web application/records"))
-                records = await (await item.getType("web application/records")).text();
+            if (records === null && item.types.includes("web " + RECORDS))
+                records = await (await item.getType("web " + RECORDS)).text();
             if (text === null && item.types.includes("text/plain"))
                 text = await (await item.getType("text/plain")).text();
         }
     }
     catch (e)
     {
-        Log.log("Pasting from the clipboard", e);
+        // (Firefox allows only readText without a gesture, as in the tests)
+        try
+        {
+            text = await readClipboardText();
+        }
+        catch
+        {
+            Log.log("Pasting from the clipboard", e);
+        }
     }
+    if (records === null && text !== null)
+        records = keptRecordsFor(text);
     return { records, text };
 }

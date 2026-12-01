@@ -1,5 +1,13 @@
 // Typing, as TestFX's write and push did.
-import { userEvent } from "vitest/browser";
+import { server, userEvent } from "vitest/browser";
+
+/**
+ * Tab, as the tests press it.  Safari's Tab (as WebKit's) moves only between text fields, skipping
+ * checkboxes, buttons and links, unless its "Press Tab to highlight each item" setting is on; Option+Tab
+ * moves to each item.  The app follows Safari's setting (decided in Phase 13), so in WebKit the tests
+ * press Option+Tab, as a Safari user with the setting off would to reach the next item.
+ */
+export const TAB = server.browser === "webkit" ? "{Alt>}{Tab}{/Alt}" : "{Tab}";
 
 const focusEditable = (): boolean =>
 {
@@ -39,5 +47,5 @@ export async function write(text: string): Promise<void>
 /** Presses a key, by its KeyboardEvent.key name (e.g. "Delete", "Tab"). */
 export async function push(key: string): Promise<void>
 {
-    await userEvent.keyboard(`{${key}}`);
+    await userEvent.keyboard(key === "Tab" ? TAB : `{${key}}`);
 }

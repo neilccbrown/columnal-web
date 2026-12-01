@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { capturePointer } from "../../pointer.js";
 // Rebuild of xyz.columnal.utility.gui.LightDialog (utility-gui): a modal dialog with a minimal look (no
 // title bar, a drop shadow), over the dimmed window, moved by dragging its background, and resized by
 // its edges if resizable (docs/gui-spec/light-dialog.md).  With buttonsToSide, the buttons are down the
@@ -115,7 +116,8 @@ function setOpen(value: boolean): void
         press("cancel");
 }
 
-const INTERACTIVE = "input, button, select, textarea, a, [tabindex], [contenteditable], [role=combobox], [role=listbox]";
+// (data-dialog-control marks anything else that takes the pointer itself, e.g. the HTML table picker's layer)
+const INTERACTIVE = "input, button, select, textarea, a, [tabindex], [contenteditable], [role=combobox], [role=listbox], [data-dialog-control]";
 
 // Whether the target is a control (or in one), which is pressed rather than the dialog's background:
 function inControl(target: EventTarget | null): boolean
@@ -174,7 +176,7 @@ function pointerDown(e: PointerEvent): void
         return;
     const target = content.value;
     const start = target.getBoundingClientRect();
-    target.setPointerCapture(e.pointerId);
+    capturePointer(target, e.pointerId);
     // A minimum size, as JavaFX has the content's:
     const MIN_WIDTH = 150, MIN_HEIGHT = 100;
     const move = (ev: PointerEvent): void =>

@@ -5,6 +5,7 @@
 // (here fetch, so a site must allow it), giving the file and the importer picked.
 import { shallowRef, useTemplateRef, watch } from "vue";
 import { ImporterManager } from "../../../engine/importers/importers/manager/ImporterManager.js";
+import { readClipboardText } from "../../clipboard.js";
 import LightDialog from "../../components/dialogs/LightDialog.vue";
 import ErrorLabel from "../../components/dialogs/ErrorLabel.vue";
 import type { ImporterInfo } from "../../engine/protocol.js";
@@ -52,7 +53,7 @@ watch(open, isOpen =>
     if (!isOpen)
         return;
     // Java: setOnShowing: the clipboard's text, if it parses as a URL
-    void navigator.clipboard.readText().then(content =>
+    void readClipboardText().then(content =>
     {
         try
         {

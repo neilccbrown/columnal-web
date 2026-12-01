@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { capturePointer } from "../pointer.js";
 // Java: GuidanceWindow (utility-gui): a small window, always on top, near the top right of the page, whose
 // background pulses, showing a step of guidance (Guidance), with Close (and a button to go on, for a step
 // with one).  What the step names is outlined in blue.  When the step's condition is satisfied it moves on
@@ -63,7 +64,7 @@ function pointerDown(e: PointerEvent): void
     if (e.target instanceof HTMLButtonElement)
         return;
     drag = { x: e.clientX - position.value.x, y: e.clientY - position.value.y };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    capturePointer((e.currentTarget as HTMLElement), e.pointerId);
 }
 function pointerMove(e: PointerEvent): void
 {

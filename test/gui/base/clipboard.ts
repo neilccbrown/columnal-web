@@ -1,24 +1,54 @@
 // Port of the Java GUI tests' ClipboardTrait (tests-gui-base): copies, and returns what was copied.
 import { expect } from "vitest";
-import { userEvent } from "vitest/browser";
-import { ClipboardUtils } from "../../../src/engine/importers/importers/ClipboardUtils.js";
+import { commands, server, userEvent } from "vitest/browser";
+import { isMac } from "../../../src/gui/shortcuts.js";
+import { _test_setClipboardTextReader, readClipboard, readClipboardText } from "../../../src/gui/clipboard.js";
 import { sleep } from "./util.js";
 
+declare module "vitest/browser"
+{
+    interface BrowserCommands
+    {
+        // (vitest.browser.config.ts)
+        readClipboardText(): Promise<string>;
+        fileChoosersOpened(): Promise<number>;
+    }
+}
+
 /**
- * Runs the copy action (by default F11, which the grid also copies on), and waits for the clipboard to
- * change; the result is guaranteed to be a new clipboard entry.
+ * Reading the clipboard in the tests, as the app does: WebKit refuses the clipboard's reads in the test's
+ * frame (even with the permission, which the page itself has), so there the app and the tests read it
+ * through the page (vitest.browser.config.ts's command, installed by test/gui/setup.ts).
  */
-export async function copyToClipboard(doCopyAction: () => Promise<void> = () => userEvent.keyboard("{F11}")): Promise<string>
+export function useClipboardReaderForBrowser(): void
+{
+    if (server.browser === "webkit")
+        _test_setClipboardTextReader(() => commands.readClipboardText());
+}
+
+/**
+ * Runs the copy action (by default Ctrl/Cmd+C; Java's tests pressed F11, which the grid also copies on in
+ * Chromium, but Firefox keeps F11 for full screen), and waits for the clipboard to change; the result is
+ * guaranteed to be a new clipboard entry.
+ */
+export async function copyToClipboard(doCopyAction: () => Promise<void> = () => userEvent.keyboard(isMac() ? "{Meta>}c{/Meta}" : "{Control>}c{/Control}")): Promise<string>
 {
     const BLANK_CLIPBOARD = "@TEST";
     // Clear clipboard to give a blank slate to compare against:
     await navigator.clipboard.writeText(BLANK_CLIPBOARD);
     await doCopyAction();
-    let r = await navigator.clipboard.readText();
+    // (Firefox now and then refuses a read, e.g. just after a menu closes: that is taken as not copied yet)
+    const read = (): Promise<string> => readClipboardText().catch((e: unknown) =>
+    {
+        if (e instanceof DOMException && e.name === "NotAllowedError")
+            return BLANK_CLIPBOARD;
+        throw e;
+    });
+    let r = await read();
     for (let count = 80; r === BLANK_CLIPBOARD && count >= 0; count--)
     {
         await sleep(100);
-        r = await navigator.clipboard.readText();
+        r = await read();
     }
     expect(r).not.toBe(BLANK_CLIPBOARD);
     return r;
@@ -27,10 +57,6 @@ export async function copyToClipboard(doCopyAction: () => Promise<void> = () => 
 /** Java: the clipboard's application/records content (written by the page as a "web " format). */
 export async function recordsOnClipboard(): Promise<string | null>
 {
-    for (const item of await navigator.clipboard.read())
-    {
-        if (item.types.includes("web " + ClipboardUtils.DATA_FORMAT))
-            return (await item.getType("web " + ClipboardUtils.DATA_FORMAT)).text();
-    }
-    return null;
+    // (As the app reads it: in browsers without "web " formats, the page keeps it)
+    return (await readClipboard()).records;
 }

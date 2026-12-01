@@ -6,7 +6,10 @@
 // PORT-NOTE: the page parses the file and reads the table picked here (HTMLImporter.prepareForPicking and
 // readTable), as the engine's Web Worker has no DOM.  The page is shown in a sandboxed iframe (no
 // scripts, which Java's WebView ran), with htmlimport.css's rules inline (Java linked the stylesheet);
-// clicking its other links does nothing (Java's WebView followed them).
+// clicking its other links does nothing (Java's WebView followed them).  WebKit runs no event listeners
+// at all in a frame without scripts (not even this page's), so a transparent layer over the frame takes
+// the pointer: it picks the table under a click, marks the one under the pointer (Java: :hover), and
+// scrolls the frame by the wheel.
 import { shallowRef, useTemplateRef } from "vue";
 import { HTMLImporter } from "../../../engine/importers/importers/HTMLImporter.js";
 import { JavaFile } from "../../../engine/java/JavaFile.js";
@@ -25,7 +28,7 @@ const IMPORT_STYLES = `
 a.gui_import { display: block; position: relative; }
 a.gui_import > table { display: block; width: 100%; height: auto; }
 a.gui_import > .overlay { position: absolute; top: 0; bottom: 0; left: 0; right: 0; height: 100%; width: 100%; border: 3px solid red; transition: .5s ease; background-color: rgba(255, 64, 64, 0.3); color: white; }
-a.gui_import:hover > .overlay { background-color: rgba(255, 64, 64, 0.8); }
+a.gui_import.hover > .overlay { background-color: rgba(255, 64, 64, 0.8); }
 `;
 
 const { doc, tables } = HTMLImporter.prepareForPicking(new JavaFile(props.fileName, props.bytes), new URL(props.source));
@@ -37,32 +40,54 @@ const html = "<!DOCTYPE html>" + doc.documentElement.outerHTML;
 
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const loaded = shallowRef(false);
+const overLink = shallowRef(false);
 
-// Java: enableGUIImportLinks: a link to "gui_import:id<n>" picks table n
-function frameLoaded(): void
+const PREFIX = "gui_import:id";
+
+// The table's link (Java: enableGUIImportLinks: "gui_import:id<n>" for table n) at a point of this page
+function linkAt(clientX: number, clientY: number): Element | null
 {
-    const frameDoc = frame.value?.contentDocument;
-    if (frameDoc === null || frameDoc === undefined || loaded.value)
+    const f = frame.value;
+    const frameDoc = f?.contentDocument;
+    if (f === null || f === undefined || frameDoc === null || frameDoc === undefined)
+        return null;
+    const box = f.getBoundingClientRect();
+    // (The frame's elements are of its own window, so not instanceof this one's Element)
+    const a = frameDoc.elementFromPoint(clientX - box.left, clientY - box.top)?.closest("a") ?? null;
+    return a !== null && (a.getAttribute("href") ?? "").startsWith(PREFIX) ? a : null;
+}
+
+function pick(e: MouseEvent): void
+{
+    const a = linkAt(e.clientX, e.clientY);
+    if (a === null)
         return;
-    loaded.value = true;
-    frameDoc.addEventListener("click", e =>
+    const table = tables[Number.parseInt(a.getAttribute("href")!.substring(PREFIX.length), 10)];
+    if (table === undefined)
+        return;
+    const read = HTMLImporter.readTable(table);
+    open.value = false;
+    emit("chosen", { vals: read.getFirst(), columnNames: read.getSecond() });
+}
+
+// The table under the pointer is marked (Java: :hover), with the pointer cursor
+function hover(e: PointerEvent | null): void
+{
+    const a = e === null ? null : linkAt(e.clientX, e.clientY);
+    for (const link of frame.value?.contentDocument?.querySelectorAll("a.gui_import.hover") ?? [])
     {
-        // (The frame's elements are of its own window, so not instanceof this one's Element)
-        const a = (e.target as Element | null)?.closest?.("a") ?? null;
-        if (a === null)
-            return;
-        e.preventDefault();
-        const href = a.getAttribute("href") ?? "";
-        const prefix = "gui_import:id";
-        if (!href.startsWith(prefix))
-            return;
-        const table = tables[Number.parseInt(href.substring(prefix.length), 10)];
-        if (table === undefined)
-            return;
-        const read = HTMLImporter.readTable(table);
-        open.value = false;
-        emit("chosen", { vals: read.getFirst(), columnNames: read.getSecond() });
-    });
+        if (link !== a)
+            link.classList.remove("hover");
+    }
+    a?.classList.add("hover");
+    overLink.value = a !== null;
+}
+
+function scroll(e: WheelEvent): void
+{
+    // (A line, if the wheel gives lines, as 16 pixels)
+    const scale = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+    frame.value?.contentDocument?.scrollingElement?.scrollBy(e.deltaX * scale, e.deltaY * scale);
 }
 
 defineExpose({ _test_loaded: () => loaded.value, _test_frame: () => frame.value });
@@ -86,7 +111,16 @@ defineExpose({ _test_loaded: () => loaded.value, _test_frame: () => frame.value 
           sandbox="allow-same-origin"
           :srcdoc="html"
           :title="t('import.html.picktable.title')"
-          @load="frameLoaded"
+          @load="loaded = true"
+        />
+        <div
+          class="pick-html-table-layer"
+          data-dialog-control
+          :class="{ 'over-link': overLink }"
+          @click="pick"
+          @pointermove="hover"
+          @pointerleave="hover(null)"
+          @wheel.prevent="scroll"
         />
       </div>
     </div>
@@ -108,6 +142,14 @@ defineExpose({ _test_loaded: () => loaded.value, _test_frame: () => frame.value 
     flex: 1;
     margin-top: 10px;
     border: 1px solid var(--control-border);
+    position: relative;
+}
+.pick-html-table-layer {
+    position: absolute;
+    inset: 0;
+}
+.pick-html-table-layer.over-link {
+    cursor: pointer;
 }
 .pick-html-table-frame {
     width: 100%;

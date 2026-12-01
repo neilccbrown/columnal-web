@@ -65,7 +65,10 @@ dialogs, for the engine), `src/engine/importers/importers/gui/ImporterGUI.ts` (t
 - An HTML file: "Choose HTML table to import" — "Click any red-bordered table to import it", above the page,
   in which each table that can be imported (one with no tables inside it) has a red overlay (redder while
   hovered); clicking one imports it (the import dialog). Cancel only. The page is in a sandboxed frame,
-  without scripts (Java's WebView ran them), and its other links do nothing (Java's followed them).
+  without scripts (Java's WebView ran them), and its other links do nothing (Java's followed them). A
+  transparent layer over the frame takes the pointer (WebKit runs no listeners in a frame without
+  scripts): it picks the table under a click, marks the one under the pointer (with a pointer cursor),
+  and scrolls the frame by the wheel. Text in the page can't be selected (Java's could).
 - An R file with several tables: "Choose tables to import" and the tables, all selected at first (a click
   selects one; Ctrl/Cmd+click toggles one; Shift+click selects a range); OK is disabled while none is
   selected. They are imported side by side, a column apart. One table is imported straight away.

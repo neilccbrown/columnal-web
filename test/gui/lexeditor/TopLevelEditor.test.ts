@@ -2,7 +2,7 @@
 // fixes, completions, the clipboard and input methods.
 /// <reference types="@vitest/browser-playwright" />
 import { describe, expect, test } from "vitest";
-import { cdp, userEvent } from "vitest/browser";
+import { cdp, server, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-vue";
 import { defineComponent, h, ref } from "vue";
 import type { StyledShowable } from "../../../src/engine/utility-error/styled/StyledShowable.js";
@@ -15,6 +15,7 @@ import { isMac } from "../../../src/gui/shortcuts.js";
 import { copyToClipboard } from "../base/clipboard.js";
 import { sleep } from "../base/util.js";
 import { testExpressionLexer, testTypeManager } from "../fixtures/lexers.js";
+import { TAB } from "../base/keyboard.js";
 
 type Api = TopLevelEditorApi<StyledShowable>;
 
@@ -196,7 +197,8 @@ describe("TopLevelEditor", () =>
         expect(selected()).toBe("abs(price)");
     });
 
-    test("dragging selects", async () =>
+    // (Through CDP, which only Chromium has; in Firefox and Safari, checked by hand)
+    test.skipIf(server.browser !== "chromium")("dragging selects", async () =>
     {
         const m = await expressionEditor("abs(price)");
         await focus(m.root);
@@ -337,7 +339,8 @@ describe("TopLevelEditor", () =>
         expect(m.editor._test_getRawText()).toBe("12+3");
     });
 
-    test("an input method's composition", async () =>
+    // (Through CDP, which only Chromium has; in Firefox and Safari, checked by hand)
+    test.skipIf(server.browser !== "chromium")("an input method's composition", async () =>
     {
         const m = await expressionEditor();
         await focus(m.root);
@@ -367,7 +370,7 @@ describe("TopLevelEditor", () =>
         // Enter never adds a line:
         expect(m.editor._test_getRawText()).toBe("Texxt");
         // Tab moves the focus on (Java's did nothing in these editors):
-        await keys("{Escape}{Tab}");
+        await keys("{Escape}" + TAB);
         expect(document.activeElement?.classList.contains("next-field")).toBe(true);
         expect(m.editor._test_getRawText()).toBe("Texxt");
     });

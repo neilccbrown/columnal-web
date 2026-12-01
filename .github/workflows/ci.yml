@@ -21,12 +21,29 @@ jobs:
       - run: npm run depcheck
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:gui
+
+  # The GUI tests, in each supported browser (decided in Phase 13): Chrome, Firefox and Safari
+  gui:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      # (Each browser's results, whatever the others')
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:gui -- --browser.name=${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: gui-test-failures
+          name: gui-test-failures-${{ matrix.browser }}
           path: .vitest/
           # (.vitest is hidden, which upload-artifact otherwise leaves out)
           include-hidden-files: true

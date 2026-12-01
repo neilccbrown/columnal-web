@@ -14,7 +14,7 @@ import { InvalidImmediateValueException } from "../../../src/engine/utility-erro
 import { StyledString } from "../../../src/engine/utility-error/styled/StyledString.js";
 import type { Value } from "../../../src/engine/utility/utility/Value.js";
 import { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBounds.js";
-import { writeClipboard } from "../../../src/gui/clipboard.js";
+import { readClipboard, writeClipboard } from "../../../src/gui/clipboard.js";
 import { TBasicUtil } from "../../engine/tests-basic/fixtures/data/TBasicUtil.js";
 import { engineHost, type RenderedApp } from "../fixtures/app.js";
 import { clickOnItemInBounds } from "./clickTableLocation.js";
@@ -53,7 +53,7 @@ export async function createDataTable(app: RenderedApp, targetPos: CellPosition,
     });
     expect(copied).toBe(true);
     // (Java's write was synchronous; here the page's write is waited for)
-    await vi.waitUntil(async () => (await navigator.clipboard.read()).some(item => item.types.includes("web " + ClipboardUtils.DATA_FORMAT)), { timeout: 5000 });
+    await vi.waitUntil(async () => (await readClipboard()).records !== null, { timeout: 5000 });
 
     // Now all columns should be in place, select table and hit paste:
     const before = new Set(mgr.getAllTables().map(t => t.getId().getRaw()));

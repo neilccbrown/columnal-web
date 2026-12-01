@@ -1530,6 +1530,58 @@ Steps (each a checkpoint with the project owner):
    keyboard shortcuts (CONVENTIONS.md "GUI"), fonts and the grid's layout. Record in `docs/gui-spec/`
    anything that differs by browser on purpose. Playwright's WebKit is not Safari, so the owner checks
    Safari itself at step 8.
+   - The GUI tests' browsers: `vitest.browser.config.ts` has the three as `instances`, each with its own
+     clipboard set-up (Chromium's and WebKit's permissions, Firefox's testing preferences, which stop it
+     asking before a paste); `--browser.name=firefox` (or `webkit`, `chromium`) runs one, and
+     `npm run test:gui` runs all three. CI runs them as three jobs (`gui`, a matrix by browser) after the
+     checks, engine tests and build (`check`).
+   - Clipboard (app): Firefox and Safari have no "web " custom formats, so Columnal's own content didn't
+     reach the clipboard, and copying between tables there gave only text. `src/gui/clipboard.ts` now
+     keeps that content itself (in localStorage, for other tabs, and in memory), with the text it put on
+     the clipboard, and uses it when that text is pasted. A read refused (Firefox without a gesture) falls
+     back to `readText`. `ClipboardItem.supports` is checked for (it is recent in Firefox and Safari).
+     Text alone is written with `writeText` (WebKit then refuses the page's reads of a `ClipboardItem` it
+     wrote, though not of `writeText`'s text). The app's reads of the clipboard's text all go through
+     `readClipboardText`.
+   - WebKit in the tests: it refuses clipboard reads in Vitest's test frame, even with the permission (the
+     page itself can read). So in WebKit the app's reader is replaced (`_test_setClipboardTextReader`,
+     from `test/gui/setup.ts`) by a Vitest command that reads the clipboard in the page
+     (`vitest.browser.config.ts`). Each test file's frame is also clicked first, as Firefox gives a frame
+     the keyboard only when it is clicked (`EnterType` once lost its typing).
+   - HTML import picker (app; a Safari bug): WebKit runs no event listeners (not even this page's) in
+     the picker's sandboxed frame, which has no scripts, so clicking a table did nothing. A transparent
+     layer over the frame now takes the pointer: a click picks the table under it (`elementFromPoint`
+     in the frame), the one under the pointer is marked (in place of `:hover`), and the wheel scrolls
+     the frame. `LightDialog` leaves presses on `[data-dialog-control]` (the layer) to them rather than
+     dragging the dialog.
+   - More tests: in WebKit, as Safari on a Mac, a clicked button isn't focused (`Helpers`); WebKit sends
+     a pointer move from the real pointer when the grid scrolls under it, so nudge scrolling's test moves
+     the real pointer too; `DocumentTextField` clicks and drags a pixel right of a caret position, not on
+     the boundary, which WebKit can take as the position before; `TableMenus` focuses the table name
+     field rather than clicking it (Vitest's locator made from the element finds nothing in WebKit).
+     `testPos14` and `testBracket3` failed once each in WebKit and passed when rerun (to watch).
+   - No file pickers (from the owner: they appeared on the desktop): Firefox and WebKit show the system's
+     file picker even when headless, when a test's click reaches a file input (the import tests' Import
+     from file). `test/gui/setup.ts` cancels clicks on file inputs, and has Playwright intercept any
+     picker asked for anyway, failing the test file if there is one (`fileChoosersOpened`).
+   - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during
+     the user's gesture (Playwright's WebKit allows it), and the grid's copy writes once the engine
+     answers. If it is refused, the remedy is to write during the gesture with a `ClipboardItem` whose
+     contents are promises. Also the "Paste" prompt Firefox and Safari show before a page reads the
+     clipboard.
+   - Pointer capture (app): Firefox and Safari throw from `setPointerCapture` for a pointer that isn't
+     active (already released, or a synthetic event's); `src/gui/pointer.ts`'s `capturePointer` ignores
+     that, at each of the 8 places that capture.
+   - Tests: copying is by Ctrl/Cmd+C rather than F11 (Firefox keeps F11 for full screen; CONVENTIONS.md
+     already dropped it, though the grid still copies on it); `createDataTable` and `recordsOnClipboard`
+     read the clipboard as the app does; `copyToClipboard` takes a read Firefox refuses as not copied yet;
+     `scrollXYBy` checks each scroll from where it started (Firefox's scroll positions are whole pixels,
+     so Java's check from the start adds up the rounding); TopLevelEditor's two CDP tests (dragging, an
+     input method) run only in Chromium.
+   - Safari's Tab (WebKit's): it moves only between text fields, skipping checkboxes, buttons and links,
+     unless Safari's "Press Tab to highlight each item" is on; Option+Tab reaches each. Decided by the
+     owner: the app follows Safari's setting (its controls get no `tabindex` to make Tab reach them), and
+     the tests press Option+Tab in WebKit (`TAB` in `test/gui/base/keyboard.ts`).
 3. The GUI carry-overs: the import dialog's scrolling when dragging near the grid's edge, and its movable
    split (`importing.md`); the blur over the grid behind the new-table dialog (Phase 9).
 4. Performance. Profile large tables (loading, scrolling, editing, re-running transformations), and the

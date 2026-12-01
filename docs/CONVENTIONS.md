@@ -423,6 +423,12 @@ install and before `dev`, `build`, `test` and `typecheck`.
   (Ctrl/Cmd+Q) is dropped, as closing the tab does it; New project (Ctrl/Cmd+N), Close project (Ctrl/Cmd+W)
   and Task Manager (Shift+Esc) become Alt+Shift+N, Alt+Shift+W and Alt+Shift+Esc; the grid's F11 (copy) is
   dropped, leaving Ctrl/Cmd+C. Open, Save as, Undo and Find keep their Java shortcuts.
+- Tab follows each browser's own setting (decided in Phase 13): Safari's Tab moves only between text fields
+  unless its "Press Tab to highlight each item" is on (Option+Tab reaches each item), and the app doesn't
+  override that with `tabindex`. GUI tests press Tab through `push("Tab")` or `TAB`
+  (`test/gui/base/keyboard.ts`), which is Option+Tab in WebKit.
+- Capture a pointer with `capturePointer` (`src/gui/pointer.ts`), not `setPointerCapture`, which Firefox and
+  Safari throw from for a pointer that isn't active.
 - The engine runs in a Web Worker (`src/gui/engine/`): the GUI asks it things with
   `EngineClient.request(method, ...)` (the methods are `EngineApi`'s, in `protocol.ts`) and follows its
   events (e.g. `EngineTablesStore`). Only plain data crosses, never engine objects. Editors that need engine

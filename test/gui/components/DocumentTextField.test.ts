@@ -120,7 +120,9 @@ describe("TestDocumentTextField", () =>
         for (let i = 0; i < 5; i++)
         {
             const target = s.length === 0 ? 0 : editPositions[r.nextInt(editPositions.length)]!;
-            await clickAt(field, field._test_getClickPosFor(target));
+            // (A pixel right of the position: see the drags below)
+            const click = field._test_getClickPosFor(target);
+            await clickAt(field, { x: click.x + 1, y: click.y });
             expect(field.getCaretPosition()).toBe(target);
             // Prevent it counting as multi click:
             await sleep(600);
@@ -135,9 +137,11 @@ describe("TestDocumentTextField", () =>
             const box = element.getBoundingClientRect();
             const aClick = field._test_getClickPosFor(aPos);
             const bClick = field._test_getClickPosFor(bPos);
+            // (A pixel right of each position, in the next character's left half, or past the end, which
+            // is that position in every browser: exactly on it, WebKit can take the one before)
             await userEvent.dragAndDrop(element, element, {
-                sourcePosition: { x: aClick.x - box.left, y: aClick.y - box.top },
-                targetPosition: { x: bClick.x - box.left, y: bClick.y - box.top },
+                sourcePosition: { x: aClick.x + 1 - box.left, y: aClick.y - box.top },
+                targetPosition: { x: bClick.x + 1 - box.left, y: bClick.y - box.top },
             });
             expect(field.getAnchorPosition(), `Selecting ${aPos} to ${bPos}`).toBe(aPos);
             expect(field.getCaretPosition(), `Selecting ${aPos} to ${bPos}`).toBe(bPos);

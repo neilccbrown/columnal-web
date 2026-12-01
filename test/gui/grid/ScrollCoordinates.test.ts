@@ -192,31 +192,36 @@ test("scrollXYBy", () => checkProperty([new GenScrollAmounts(), new GenScrollAmo
 
     // We check with and without delay to try with/without smooth scrolling and jumping (Java's scroll
     // time was 300 ms; the browser's scrolling here is immediate):
+    // (Each scroll is checked from where it started, rather than from ORIGINAL_SCROLL as Java did:
+    // Firefox's scroll positions are whole pixels, so each scroll and scroll back can be out by up to a
+    // pixel, which adds up over the steps)
+    expectClose(scrollXPos(), ORIGINAL_SCROLL);
+    expectClose(scrollYPos(), ORIGINAL_SCROLL);
     for (const delay of [0, 300])
     {
-        expectClose(scrollXPos(), ORIGINAL_SCROLL);
         // Test that scroll and scroll back works:
         for (const amount of scrollX.amounts)
         {
+            const start = scrollXPos();
             requestScrollBy(amount, 0.0);
             await new Promise(resolve => setTimeout(resolve, delay));
-            expectClose(scrollXPos(), ORIGINAL_SCROLL - amount, "Scrolling " + amount);
+            expectClose(scrollXPos(), start - amount, "Scrolling " + amount);
             requestScrollBy(-amount, 0.0);
             await new Promise(resolve => setTimeout(resolve, delay));
-            expectClose(scrollXPos(), ORIGINAL_SCROLL, "Scrolling " + (-amount));
+            expectClose(scrollXPos(), start, "Scrolling " + (-amount));
         }
 
-        expectClose(scrollYPos(), ORIGINAL_SCROLL);
         // Test that scroll and scroll back works.  (As Java has it: the Y amounts scroll sideways,
         // and the Y position is checked after scrolling back)
         for (const amount of scrollY.amounts)
         {
+            const startX = scrollXPos(), startY = scrollYPos();
             requestScrollBy(amount, 0.0);
             await new Promise(resolve => setTimeout(resolve, delay));
-            expectClose(scrollXPos(), ORIGINAL_SCROLL - amount);
+            expectClose(scrollXPos(), startX - amount);
             requestScrollBy(-amount, 0.0);
             await new Promise(resolve => setTimeout(resolve, delay));
-            expectClose(scrollYPos(), ORIGINAL_SCROLL);
+            expectClose(scrollYPos(), startY);
         }
     }
 }, { trials: 5 }), 120_000);

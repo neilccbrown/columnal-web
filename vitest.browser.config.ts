@@ -25,11 +25,37 @@ export default defineConfig({
         setupFiles: ["test/gui/setup.ts"],
         browser: {
             enabled: true,
-            // (The clipboard permissions are for test/gui/base/clipboard.ts)
-            provider: playwright({ contextOptions: { permissions: ["clipboard-read", "clipboard-write"] } }),
             headless: true,
-            instances: [{ browser: "chromium" }],
+            // The supported browsers (decided in Phase 13): Chrome, Firefox and Safari.  Pick one with
+            // --browser.name=chromium (or firefox, or webkit).  Each lets the page use the clipboard
+            // (for the app, and test/gui/base/clipboard.ts) in its own way: Chromium and WebKit by
+            // permissions (WebKit has no "clipboard-write", which it allows anyway), Firefox by its
+            // testing preference, which stops it asking the user before a paste.
+            instances: [
+                { browser: "chromium", provider: playwright({ contextOptions: { permissions: ["clipboard-read", "clipboard-write"] } }) },
+                { browser: "firefox", provider: playwright({ launchOptions: { firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true, "dom.events.asyncClipboard.readText": true, "dom.events.asyncClipboard.clipboardItem": true } } }) },
+                { browser: "webkit", provider: playwright({ contextOptions: { permissions: ["clipboard-read"] } }) },
+            ],
             viewport: { width: 1280, height: 800 },
+            // WebKit refuses the clipboard's reads in the test's frame (even with the permission, which the
+            // page itself has): the tests read it from the page instead (test/gui/base/clipboard.ts)
+            commands: {
+                readClipboardText: (ctx: { page: { evaluate(f: () => Promise<string>): Promise<string> } }): Promise<string> => ctx.page.evaluate(() => navigator.clipboard.readText()),
+                // The file pickers the page has asked for since the last call.  Once the page has a listener,
+                // Playwright intercepts its pickers, so none reaches the desktop (test/gui/setup.ts)
+                fileChoosersOpened: (ctx: { page: object }): number =>
+                {
+                    const page = ctx.page as { on(event: "filechooser", f: () => void): void, __choosers?: number };
+                    if (page.__choosers === undefined)
+                    {
+                        page.__choosers = 0;
+                        page.on("filechooser", () => { page.__choosers! += 1; });
+                    }
+                    const opened = page.__choosers;
+                    page.__choosers = 0;
+                    return opened;
+                },
+            },
         },
         testTimeout: 60_000,
         // One file at a time: files run in parallel share the browser's keyboard focus, so one file's

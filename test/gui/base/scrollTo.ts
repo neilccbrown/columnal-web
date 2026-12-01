@@ -104,7 +104,8 @@ export async function keyboardMoveToTableCell(virtualGrid: VirtualGrid, display:
 {
     const target = display.getPosition().offsetByRowCols(GridTableDisplay.HEADER_ROWS + row, column);
     await keyboardMoveTo(virtualGrid, target);
-    // (Java's cells were there by now; here wait for the cell's content to arrive)
-    await vi.waitUntil(() => display.getCell(row, column) !== null);
+    // (Java's cells were there by now; here wait for the cell's content to arrive: up to 5 s, as CI's
+    // macOS machines have taken more than the second waitUntil allows)
+    await vi.waitUntil(() => display.getCell(row, column) !== null, { timeout: 5000 });
     return target;
 }

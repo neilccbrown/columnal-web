@@ -1623,6 +1623,10 @@ Steps (each a checkpoint with the project owner):
      moved to where the first row would be, as for a table with none), and `propManualEdit`'s click on
      the context menu's Copy values waiting out the test's 15 minutes (as Firefox's once did; the menu
      had gone): it now gives the click 10 s and opens the menu again, up to 3 times.
+     The next: all passed but `testKeyboardMovement` in one WebKit job, the selection not in view even
+     after 5 s; it passes locally with CI's seed (2119422951), and the screenshot comes after the grid
+     has gone, so the test now reports what it saw (the selection's and view's places, the scroll):
+     watched.
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
    - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during

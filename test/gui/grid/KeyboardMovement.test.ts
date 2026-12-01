@@ -1,7 +1,7 @@
 // Port of TestKeyboardMovement (tests-gui-grid): moving the selection with the keyboard is consistent
 // (right always selects more to the right, etc.) and reversible, keeps the selection in view, and gets
 // to any cell.  (The logic is also tested without the GUI in test/gui-logic/stf/Grid.test.ts.)
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import type { JavaRandom } from "../../../src/engine/java/JavaRandom.js";
 import { CellPosition } from "../../../src/engine/data/data/CellPosition.js";
@@ -32,8 +32,18 @@ async function checkSelectionOnScreen(prefix: string, scroller: HTMLElement): Pr
         const sel = document.querySelector("[data-testid=selection]")?.getBoundingClientRect();
         return sel !== undefined && sel.left < view.right && sel.right > view.left && sel.top < view.bottom && sel.bottom > view.top;
     };
-    // (Up to 5 s: on CI's macOS machines the smooth scroll has taken more than 2)
-    await expect.poll(inView, { message: prefix, timeout: 5000 }).toBe(true);
+    // (Up to 5 s: on CI's macOS machines the smooth scroll has taken more than 2.  Should it not arrive, what
+    // was seen: CI's WebKit has failed here where no local run has, and its screenshot is taken after the
+    // grid has gone)
+    const rect = (r: DOMRect | undefined): string => r === undefined ? "none" : `(${Math.round(r.left)}, ${Math.round(r.top)}) to (${Math.round(r.right)}, ${Math.round(r.bottom)})`;
+    try
+    {
+        await vi.waitUntil(inView, { timeout: 5000 });
+    }
+    catch
+    {
+        expect.fail(`${prefix}: selection not in view: selection ${rect(document.querySelector("[data-testid=selection]")?.getBoundingClientRect())} (${document.querySelectorAll("[data-testid=selection]").length} of them), view ${rect(view)}, scrolled to (${scroller.scrollLeft}, ${scroller.scrollTop}) of (${scroller.scrollWidth}, ${scroller.scrollHeight})`);
+    }
 }
 
 test("testKeyboardMovement", async () =>

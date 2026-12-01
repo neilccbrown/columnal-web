@@ -22,17 +22,21 @@ import { CompositeGenerator, propertyTest } from "../../../support/quickcheck.js
 /**
  * Created by neil on 30/11/2016.
  */
+// Each property's 200 trials take about 20 seconds on a laptop, but over a minute on CI's machines (JUnit
+// had no timeout):
+const SLOW_TIMEOUT = 180_000;
+
 describe("PropLoadSaveExpression", () =>
 {
     propertyTest("testLoadSaveNonsense", [new GenNonsenseExpression()], (expression: Expression) =>
     {
         testLoadSave(expression);
-    }, { trials: 200 });
+    }, { trials: 200, timeout: SLOW_TIMEOUT });
 
     propertyTest("testEditNonsense", [new GenNonsenseExpression()], (expression: Expression) =>
     {
         testNoOpEdit(expression);
-    }, { trials: 200, seed: -303310519735882501n });
+    }, { trials: 200, seed: -303310519735882501n, timeout: SLOW_TIMEOUT });
 
     test("testUnit", () =>
     {
@@ -53,7 +57,7 @@ describe("PropLoadSaveExpression", () =>
     {
         // (Java also failed with the expression if it ran out of memory)
         testLoadSave(expressionValue.expression);
-    }, { trials: 200 });
+    }, { trials: 200, timeout: SLOW_TIMEOUT });
 });
 
 function testNoOpEditSrc(src: string): void

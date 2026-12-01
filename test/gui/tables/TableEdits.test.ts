@@ -30,7 +30,7 @@ import { Either } from "../../../src/engine/utility-adt/utility/adt/Either.js";
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
 import { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBounds.js";
 import type { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGrid.js";
-import type { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
+import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
 import { checkProperty } from "../../support/quickcheck.js";
 import { GenRandom } from "../../engine/tests-basic/fixtures/gen/GenRandom.js";
 import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
@@ -357,7 +357,14 @@ test("testDeleteColumn", async () =>
         // Scroll to it
         const d = display(s.app, picked.getFirst().getRaw());
         document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
-        await keyboardMoveToTableCell(grid, d, 0, d.info.columnNames.indexOf(picked.getSecond().getRaw()));
+        // (To where its first row is: a table with no rows, such as a Filter's that keeps none, or with an
+        // error, whose length throws, has no cell there to wait for)
+        const columnIndex = d.info.columnNames.indexOf(picked.getSecond().getRaw());
+        const length = ((): number => { try { return manager.getSingleTableOrThrow(picked.getFirst()).getData().getLength(); } catch { return 0; } })();
+        if (length === 0)
+            await keyboardMoveTo(grid, d.getPosition().offsetByRowCols(GridTableDisplay.HEADER_ROWS, columnIndex));
+        else
+            await keyboardMoveToTableCell(grid, d, 0, columnIndex);
         await push("ArrowUp");
         await push("ArrowUp");
         // (Java's checks found the header where it would be once the smooth scrolling ends)

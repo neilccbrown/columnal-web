@@ -1610,7 +1610,14 @@ Steps (each a checkpoint with the project owner):
      range as a fraction (8789.73) and settles a scroll there at 8788 (tolerance now 2 px); and the R
      tests' closing, which waits for the last save and so for R starting or running, over a hook's 30 s
      (now R's 2 minutes). The next run: one failure, `testKeyboardMovement` in WebKit, the smooth scroll to
-     the selection taking more than its 2 s (now 5).
+     the selection taking more than its 2 s (now 5). And the next, another wait of the default second
+     (`FilterAndCheck`'s column highlight).
+   - Waits (decided by the owner): `vi.waitUntil` (752 in the GUI tests, about 500 with the default) and
+     `expect.poll` now give up after 5 s, not Vitest's 1 s (`test/gui/setup.ts`, and
+     `vitest.browser.config.ts` for `expect.poll`), rather than raising each as CI finds it. They poll
+     a condition (an element, the focus, the editor's text) and return as soon as it holds, so a passing
+     test is no slower; only a failure takes longer to report. `Helpers.test.ts` checks the defaults.
+     The better route, waiting for the change's cause, is step 3's carry-over.
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
    - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during
@@ -1633,6 +1640,14 @@ Steps (each a checkpoint with the project owner):
      the tests press Option+Tab in WebKit (`TAB` in `test/gui/base/keyboard.ts`).
 3. The GUI carry-overs: the import dialog's scrolling when dragging near the grid's edge, and its movable
    split (`importing.md`); the blur over the grid behind the new-table dialog (Phase 9).
+   From step 2 (agreed with the owner), the GUI tests waiting for a change's cause rather than polling
+   for its effect against a deadline: a helper that waits for the engine to be idle and then for the
+   page to have redrawn (Vue's `nextTick`, and a frame where the grid lays out), so the test then checks
+   once, however slow the machine. First in place of `settled()`'s sleep of 200 ms after the engine's
+   idle (`test/gui/transformations/fixtures.ts`) and the GUI tests' 112 fixed sleeps (several from
+   Java), which cost time on every run and can be too short on a slow machine; then in the waits that
+   follow an engine request. Changes with no such signal (focus moving, a pointer's highlight, smooth
+   scrolling, R starting) need a hook in the app or the test helpers, or keep their polling.
 4. Performance. Profile large tables (loading, scrolling, editing, re-running transformations), and the
    file loading in §6's open question; measurements to the owner, then the fixes they choose.
 5. Accessibility audit: keyboard reach of every control, focus order and visibility, roles and labels

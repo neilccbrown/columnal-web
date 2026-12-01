@@ -183,3 +183,15 @@ function headerArrow(id: string): HTMLElement | undefined
         return undefined;
     return [...document.querySelectorAll<HTMLElement>(".expand-arrow.expand-right-header")].find(b => Math.abs(b.getBoundingClientRect().left - table.right) < 3 && b.getBoundingClientRect().top < table.top + 60);
 }
+
+describe("waiting", () =>
+{
+    // (test/gui/setup.ts, and vitest.browser.config.ts for expect.poll)
+    it("waits up to 5 s by default, not Vitest's 1 s", async () =>
+    {
+        const start = Date.now();
+        await vi.waitUntil(() => Date.now() - start > 1500);
+        const polled = Date.now();
+        await expect.poll(() => Date.now() - polled > 1500).toBe(true);
+    });
+});

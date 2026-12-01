@@ -63,6 +63,8 @@ export default defineConfig({
             },
         },
         testTimeout: 60_000,
+        // (As vi.waitUntil's, in test/gui/setup.ts: CI's machines have taken more than the default second)
+        expect: { poll: { timeout: 5000 } },
         // One file at a time: files run in parallel share the browser's keyboard focus, so one file's
         // typing can land in another's field.
         fileParallelism: false,

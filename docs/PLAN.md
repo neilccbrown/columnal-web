@@ -1617,7 +1617,12 @@ Steps (each a checkpoint with the project owner):
      `vitest.browser.config.ts` for `expect.poll`), rather than raising each as CI finds it. They poll
      a condition (an element, the focus, the editor's text) and return as soon as it holds, so a passing
      test is no slower; only a failure takes longer to report. `Helpers.test.ts` checks the defaults.
-     The better route, waiting for the change's cause, is step 3's carry-over.
+     The better route, waiting for the change's cause, is step 3's carry-over. With them, Chromium and
+     Firefox passed; WebKit's jobs (re-run, after GitHub found no macOS machine for them) failed on
+     `testDeleteColumn` picking a table the grid shows an error for, which it loads no rows of (now
+     moved to where the first row would be, as for a table with none), and `propManualEdit`'s click on
+     the context menu's Copy values waiting out the test's 15 minutes (as Firefox's once did; the menu
+     had gone): it now gives the click 10 s and opens the menu again, up to 3 times.
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
    - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during

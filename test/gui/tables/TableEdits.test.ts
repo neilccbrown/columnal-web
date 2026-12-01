@@ -357,11 +357,11 @@ test("testDeleteColumn", async () =>
         // Scroll to it
         const d = display(s.app, picked.getFirst().getRaw());
         document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
-        // (To where its first row is: a table with no rows, such as a Filter's that keeps none, or with an
-        // error, whose length throws, has no cell there to wait for)
+        // (To where its first row is: a table with no rows, such as a Filter's that keeps none, or one the
+        // grid shows an error for, whose rows it doesn't load, has no cell there to wait for)
         const columnIndex = d.info.columnNames.indexOf(picked.getSecond().getRaw());
         const length = ((): number => { try { return manager.getSingleTableOrThrow(picked.getFirst()).getData().getLength(); } catch { return 0; } })();
-        if (length === 0)
+        if (length === 0 || d.info.error !== null || d.info.check !== null)
             await keyboardMoveTo(grid, d.getPosition().offsetByRowCols(GridTableDisplay.HEADER_ROWS, columnIndex));
         else
             await keyboardMoveToTableCell(grid, d, 0, columnIndex);

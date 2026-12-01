@@ -108,11 +108,26 @@ async function copyValues(a: RenderedApp, tableId: TableId): Promise<ClipboardUt
     await keyboardMoveTo(grid.grid, display.getPosition());
     await copyToClipboard(async () =>
     {
-        // (By an event: the table may be at the top, under its hat; Java found the title's node itself)
-        const title = document.querySelector<HTMLElement>(`[data-table="${CSS.escape(tableId.getRaw())}"] .table-display-table-title`)!;
-        const box = title.getBoundingClientRect();
-        title.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: box.left + 2, clientY: box.top + 5 }));
-        await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-tableDisplay-menu-copyValues")));
+        // (By an event: the table may be at the top, under its hat; Java found the title's node itself.
+        // Up to 3 tries: on CI, WebKit and Firefox have each once waited on the menu item's click until the
+        // test's 15 minutes ran out, the menu having gone)
+        for (let attempt = 1; ; attempt++)
+        {
+            const title = document.querySelector<HTMLElement>(`[data-table="${CSS.escape(tableId.getRaw())}"] .table-display-table-title`)!;
+            const box = title.getBoundingClientRect();
+            title.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: box.left + 2, clientY: box.top + 5 }));
+            try
+            {
+                await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-tableDisplay-menu-copyValues")), { timeout: 10_000 });
+                return;
+            }
+            catch (e)
+            {
+                if (attempt === 3)
+                    throw e;
+                await push("Escape");
+            }
+        }
     });
     return ClipboardUtils.loadValuesFromClipboard(engineHost(a).tableManager.getTypeManager(), await recordsOnClipboard());
 }

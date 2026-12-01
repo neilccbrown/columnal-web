@@ -12,7 +12,7 @@ import { TypeLexer } from "../../../src/gui-logic/lex-editor/gui/lexeditor/TypeL
 import TopLevelEditor from "../../../src/gui/lexeditor/TopLevelEditor.vue";
 import type { TopLevelEditorApi } from "../../../src/gui/lexeditor/TopLevelEditorApi.js";
 import { isMac } from "../../../src/gui/shortcuts.js";
-import { copyToClipboard } from "../base/clipboard.js";
+import { copyToClipboard, setClipboardText } from "../base/clipboard.js";
 import { sleep } from "../base/util.js";
 import { testExpressionLexer, testTypeManager } from "../fixtures/lexers.js";
 import { TAB } from "../base/keyboard.js";
@@ -317,7 +317,7 @@ describe("TopLevelEditor", () =>
         expect(await copyToClipboard(() => userEvent.keyboard(shortcut("x")))).toBe("1+2");
         await settle();
         expect(m.editor._test_getRawText()).toBe("");
-        await navigator.clipboard.writeText("3*(4");
+        await setClipboardText("3*(4");
         await keys(shortcut("v"));
         expect(m.editor._test_getRawText()).toBe("3*(4");
         expect(cm(m.editor).doc).toBe(m.editor._test_getContent().getDisplay().toPlain());

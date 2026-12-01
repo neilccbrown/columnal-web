@@ -1582,6 +1582,12 @@ Steps (each a checkpoint with the project owner):
      let the browser put typed text in the page and CodeMirror read it back, and WebKit's change was read
      as other text ("." typed after the 1 of "1 + (1 " came back as a space before it, so "1.5" became
      15). Typed text is now taken from `beforeinput`, as Java's KEY_TYPED, before the page changes.
+     The next run: Firefox down to 1 failure (`propManualEdit`, a click waited on for its whole 15
+     minutes; watched); Chromium's job failed installing the browser's packages (network: now tried up
+     to 3 times); WebKit's page closed again at `KeyboardMovement`, after 47 of 75 files (the first run's
+     closed after it too), and refused the test frame's clipboard writes (now through the page, as its
+     reads are: `setClipboardText`). Each browser's run is now split in two jobs (`--shard`), each half
+     in its own browser and taking under half an hour.
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
    - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during

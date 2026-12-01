@@ -10,7 +10,7 @@ import { Calculate } from "../../../src/engine/transformations/transformations/C
 import { DataTypeUtility } from "../../../src/engine/types/data/datatype/DataTypeUtility.js";
 import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
 import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
-import { copyToClipboard } from "../base/clipboard.js";
+import { copyToClipboard, setClipboardText } from "../base/clipboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { engineHost, type RenderedApp } from "../fixtures/app.js";
 import { at, closeStarted, settled, start, table, tableId } from "../transformations/fixtures.js";
@@ -36,7 +36,7 @@ test("a cell's menu's Copy copies it, Cut copies it then clears it, and Paste st
     expect(await copyToClipboard(() => cellMenuItem(a, "T", 0, 1, "id-copy"))).toBe("\"x\"");
     expect(await copyToClipboard(() => cellMenuItem(a, "T", 0, 0, "id-cut"))).toBe("2");
     await vi.waitUntil(() => value(a, "T", 0, "A") === "0", { timeout: 5000 });
-    await navigator.clipboard.writeText("7");
+    await setClipboardText("7");
     await cellMenuItem(a, "T", 1, 0, "id-paste");
     await vi.waitUntil(() => value(a, "T", 1, "A") === "7", { timeout: 5000 });
     await settled(a);

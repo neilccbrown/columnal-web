@@ -23,6 +23,7 @@ import { triggerTableHeaderContextMenu } from "../base/clickOnTableHeader.js";
 import { enterExpression, EntryBracketStatus } from "../base/enterExpression.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
+import { setClipboardText } from "../base/clipboard.js";
 import { sleep } from "../base/util.js";
 import { readClipboardText } from "../../../src/gui/clipboard.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
@@ -141,10 +142,10 @@ async function testCut(a: RenderedApp, original: string, deleteAfter: number, de
     else
     {
         // Test copy does same as cut:
-        await navigator.clipboard.writeText("EMPTY");
+        await setClipboardText("EMPTY");
         await userEvent.keyboard(shortcut("c"));
         const copied = await readClipboardText();
-        await navigator.clipboard.writeText("EMPTY");
+        await setClipboardText("EMPTY");
         await userEvent.keyboard(shortcut("x"));
         expect(await readClipboardText()).toBe(copied);
     }
@@ -192,7 +193,7 @@ function testBackspaceRetype(original: string, deleteBefore: number, deleteCount
             await write(retype);
         else
         {
-            await navigator.clipboard.writeText(retype);
+            await setClipboardText(retype);
             await userEvent.keyboard(shortcut("v"));
         }
         expectSame(editor.save(false), originalExp);
@@ -207,7 +208,7 @@ function testPaste(original: string, caretPos: number, paste: string, expected: 
         const a = await setupWindow();
         const editor = await enter(a, parse(original), r);
         await positionCaret(editor, caretPos);
-        await navigator.clipboard.writeText(paste);
+        await setClipboardText(paste);
         await userEvent.keyboard(shortcut("v"));
         expectSame(editor.save(false), parse(expected));
         await cancel();

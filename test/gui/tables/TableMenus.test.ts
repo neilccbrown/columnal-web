@@ -7,7 +7,7 @@ import { CellPosition } from "../../../src/engine/data/data/CellPosition.js";
 import { ImmediateDataSource } from "../../../src/engine/data/data/DataSources.js";
 import { EntireTableSelection } from "../../../src/gui-logic/table-gui/gui/table/EntireTableSelection.js";
 import { isMac } from "../../../src/gui/shortcuts.js";
-import { copyToClipboard } from "../base/clipboard.js";
+import { copyToClipboard, setClipboardText } from "../base/clipboard.js";
 import { push, write } from "../base/keyboard.js";
 import { selectAllCurrentTextField } from "../base/textField.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
@@ -112,7 +112,7 @@ test("pasting copied values into an empty cell makes a data table of them there,
     const target = new CellPosition(CellPosition.row(20), CellPosition.col(2));
     const tables = (): number => engineHost(a).tableManager.getAllTables().length;
     // Plain text goes to the text import dialog (test/gui/importing), cancelled here:
-    await navigator.clipboard.writeText("1, 2");
+    await setClipboardText("1, 2");
     await keyboardMoveTo(grid(a).grid, target);
     await userEvent.keyboard("{ControlOrMeta>}v{/ControlOrMeta}");
     await vi.waitUntil(() => document.querySelector(".guess-format-content") !== null, { timeout: 5000 });

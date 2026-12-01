@@ -44,6 +44,8 @@ export default defineConfig({
             // page itself has): the tests read it from the page instead (test/gui/base/clipboard.ts)
             commands: {
                 readClipboardText: (ctx: { page: { evaluate(f: () => Promise<string>): Promise<string> } }): Promise<string> => ctx.page.evaluate(() => navigator.clipboard.readText()),
+                // (And its writes, which CI's WebKit refused too)
+                writeClipboardText: (ctx: { page: { evaluate(f: (text: string) => Promise<void>, text: string): Promise<void> } }, text: string): Promise<void> => ctx.page.evaluate(t => navigator.clipboard.writeText(t), text),
                 // The file pickers the page has asked for since the last call.  Once the page has a listener,
                 // Playwright intercepts its pickers, so none reaches the desktop (test/gui/setup.ts)
                 fileChoosersOpened: (ctx: { page: object }): number =>

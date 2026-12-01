@@ -4,6 +4,7 @@ import { userEvent } from "vitest/browser";
 import { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBounds.js";
 import { clickOnItemInBounds } from "../base/clickTableLocation.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
+import { setClipboardText } from "../base/clipboard.js";
 import { sleep } from "../base/util.js";
 import { closeStarted, start } from "../transformations/fixtures.js";
 import { cells, description, drag, importFile, newTables, ok, PEOPLE, ROW, tableValues, TARGET, texts, WIDTH } from "./fixtures.js";
@@ -77,7 +78,7 @@ test("a file's importer is found by its extension, whatever its case", async () 
 test("a link's table is named after the link's file", async () =>
 {
     const a = await start();
-    await navigator.clipboard.writeText(new URL("resources/people.csv", import.meta.url).href);
+    await setClipboardText(new URL("resources/people.csv", import.meta.url).href);
     const grid = a.mainWindow()!.grid()!.grid;
     await keyboardMoveTo(grid, TARGET);
     await clickOnItemInBounds("[data-testid=grid]", grid, new RectangleBounds(TARGET, TARGET));

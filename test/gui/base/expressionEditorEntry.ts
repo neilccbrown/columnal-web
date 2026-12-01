@@ -21,7 +21,7 @@ import { TBasicUtil } from "../../engine/tests-basic/fixtures/data/TBasicUtil.js
 import type { ExpressionValue } from "../../engine/tests-functions/fixtures/gen/ExpressionValue.js";
 import { engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { clickOnItemInBounds } from "./clickTableLocation.js";
-import { recordsOnClipboard } from "./clipboard.js";
+import { recordsOnClipboard, setClipboardText } from "./clipboard.js";
 import { doubleOk } from "./doubleOk.js";
 import { enterExpression, EntryBracketStatus } from "./enterExpression.js";
 import { push, write } from "./keyboard.js";
@@ -94,7 +94,7 @@ export async function testEntryImpl(expressionValue: ExpressionValue, r: JavaRan
 
     // Now check values match:
     const calculate = engineHost(a).tableManager.getAllTables().find(t => t instanceof Calculate)!;
-    await navigator.clipboard.writeText("");
+    await setClipboardText("");
     await userEvent.click(document.querySelector<HTMLElement>(`[data-table="${calculate.getId().getRaw()}"] .table-title`)!, { button: "right", position: { x: 2, y: 5 } });
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-tableDisplay-menu-copyValues")));
     await sleep(1000);

@@ -22,7 +22,9 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # The GUI tests, in each supported browser (decided in Phase 13): Chrome, Firefox and Safari
+  # The GUI tests, in each supported browser (decided in Phase 13): Chrome, Firefox and Safari.  Each
+  # browser's are split in two (each half in its own browser, so in under half an hour, and with less
+  # left over from earlier files: CI's WebKit closed its page part way through a whole run)
   gui:
     needs: check
     runs-on: ${{ matrix.os }}
@@ -30,6 +32,8 @@ jobs:
       # (Each browser's results, whatever the others')
       fail-fast: false
       matrix:
+        browser: [chromium, firefox, webkit]
+        shard: [1, 2]
         include:
           - browser: chromium
             os: ubuntu-latest
@@ -45,12 +49,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:gui -- --browser.name=${{ matrix.browser }}
+      # (Up to three tries: its downloads of the browser's system packages have timed out)
+      - run: for try in 1 2 3; do npx playwright install --with-deps ${{ matrix.browser }} && exit 0; sleep 30; done; exit 1
+      - run: npm run test:gui -- --browser.name=${{ matrix.browser }} --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: gui-test-failures-${{ matrix.browser }}
+          name: gui-test-failures-${{ matrix.browser }}-${{ matrix.shard }}
           path: .vitest/
           # (.vitest is hidden, which upload-artifact otherwise leaves out)
           include-hidden-files: true

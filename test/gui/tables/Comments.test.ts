@@ -5,7 +5,7 @@ import { userEvent } from "vitest/browser";
 import { CellPosition } from "../../../src/engine/data/data/CellPosition.js";
 import { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGrid.js";
 import { isMac } from "../../../src/gui/shortcuts.js";
-import { copyToClipboard } from "../base/clipboard.js";
+import { copyToClipboard, setClipboardText } from "../base/clipboard.js";
 import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { closeApp, renderApp, shownProject, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
@@ -110,7 +110,7 @@ test("a comment is resized by dragging its bottom right corner; pasted into, and
 
     // Pasting into a selected comment sets its text (Java: CommentSelection.doPaste), which shows, and
     // copying it copies the text:
-    await navigator.clipboard.writeText("Pasted note");
+    await setClipboardText("Pasted note");
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     await keyboardMoveTo(grid(a), pos(12, 2));
     await userEvent.keyboard(isMac() ? "{Meta>}v{/Meta}" : "{Control>}v{/Control}");

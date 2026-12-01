@@ -8,6 +8,7 @@ import { clickOnItemInBounds } from "../base/clickTableLocation.js";
 import { selectGivenComboBoxItem } from "../base/comboUtil.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { sleep } from "../base/util.js";
+import { setClipboardText } from "../base/clipboard.js";
 import type { RenderedApp } from "../fixtures/app.js";
 import { closeStarted, start } from "../transformations/fixtures.js";
 import { cells, description, dialogShowing, drag, importFile, newTables, ok, PEOPLE, ROW, tableValues, TARGET, texts, WIDTH } from "./fixtures.js";
@@ -255,7 +256,7 @@ describe("Import URL", () =>
     {
         const a = await start();
         const url = new URL("resources/people.csv", import.meta.url).href;
-        await navigator.clipboard.writeText(url);
+        await setClipboardText(url);
         const field = await importURL(a);
         await vi.waitUntil(() => field.value === url, { timeout: 5000 });
         expect(selectedImporter()).toBe("Text files [CSV] (*.txt, *.csv)");
@@ -270,7 +271,7 @@ describe("Import URL", () =>
     test("not the clipboard's text if it isn't a URL; typed, the importer follows the extension; the errors", async () =>
     {
         const a = await start();
-        await navigator.clipboard.writeText("not a link");
+        await setClipboardText("not a link");
         const field = await importURL(a);
         await sleep(300);
         expect(field.value).toBe("");
@@ -293,7 +294,7 @@ describe("Pasting text into an empty cell", () =>
     {
         const a = await start();
         const grid = a.mainWindow()!.grid()!.grid;
-        await navigator.clipboard.writeText(PEOPLE);
+        await setClipboardText(PEOPLE);
         await keyboardMoveTo(grid, TARGET);
         await userEvent.keyboard("{ControlOrMeta>}v{/ControlOrMeta}");
         await vi.waitUntil(() => cells(".import-dest-grid").length === 3, { timeout: 5000 });

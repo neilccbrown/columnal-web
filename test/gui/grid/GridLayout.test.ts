@@ -13,7 +13,8 @@ const WINDOW_HEIGHT = 600;
 async function renderGrid(file: string)
 {
     const rendered = await renderEngineGrid(file, WINDOW_WIDTH, WINDOW_HEIGHT);
-    await vi.waitUntil(() => document.querySelector(".cell.stf-cell-number:not(.loading)") !== null);
+    // (Up to 10 s: CI's machines can take more than the second waitUntil allows to load 400 columns)
+    await vi.waitUntil(() => document.querySelector(".cell.stf-cell-number:not(.loading)") !== null, { timeout: 10_000 });
     return rendered;
 }
 

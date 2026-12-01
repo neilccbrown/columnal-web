@@ -11,6 +11,7 @@ declare module "vitest/browser"
     {
         // (vitest.browser.config.ts)
         readClipboardText(): Promise<string>;
+        writeClipboardText(text: string): Promise<void>;
         fileChoosersOpened(): Promise<number>;
     }
 }
@@ -27,6 +28,18 @@ export function useClipboardReaderForBrowser(): void
 }
 
 /**
+ * Puts text on the clipboard, for a test (not as the app would).  WebKit on CI's macOS also refused the
+ * test frame's writes, so there it is written through the page, as reads are.
+ */
+export async function setClipboardText(text: string): Promise<void>
+{
+    if (server.browser === "webkit")
+        await commands.writeClipboardText(text);
+    else
+        await navigator.clipboard.writeText(text);
+}
+
+/**
  * Runs the copy action (by default Ctrl/Cmd+C; Java's tests pressed F11, which the grid also copies on in
  * Chromium, but Firefox keeps F11 for full screen), and waits for the clipboard to change; the result is
  * guaranteed to be a new clipboard entry.
@@ -35,7 +48,7 @@ export async function copyToClipboard(doCopyAction: () => Promise<void> = () => 
 {
     const BLANK_CLIPBOARD = "@TEST";
     // Clear clipboard to give a blank slate to compare against:
-    await navigator.clipboard.writeText(BLANK_CLIPBOARD);
+    await setClipboardText(BLANK_CLIPBOARD);
     await doCopyAction();
     // (Firefox now and then refuses a read, e.g. just after a menu closes: that is taken as not copied yet)
     const read = (): Promise<string> => readClipboardText().catch((e: unknown) =>

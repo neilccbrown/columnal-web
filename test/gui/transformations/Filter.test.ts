@@ -20,7 +20,7 @@ import { GenImmediateData } from "../../engine/tests-tables/fixtures/gen/GenImme
 import { TTableUtil } from "../../engine/tests-tables/fixtures/TTableUtil.js";
 import { checkProperty } from "../../support/quickcheck.js";
 import { clickOnItemInBounds } from "../base/clickTableLocation.js";
-import { recordsOnClipboard } from "../base/clipboard.js";
+import { recordsOnClipboard, setClipboardText } from "../base/clipboard.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
@@ -82,7 +82,7 @@ test("propNumberFilter", () => checkProperty([new GenImmediateData({ numTables: 
     // Now check output values by getting them from clipboard:
     await sleep(500);
     const filterTitle = await vi.waitUntil(() => document.querySelector<HTMLElement>(".table-display-table-title.transformation-table-title"));
-    await navigator.clipboard.writeText("");
+    await setClipboardText("");
     await userEvent.click(filterTitle, { button: "right", position: { x: 2, y: 5 } });
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-tableDisplay-menu-copyValues")));
     await sleep(1000);

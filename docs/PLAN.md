@@ -1564,6 +1564,26 @@ Steps (each a checkpoint with the project owner):
      file picker even when headless, when a test's click reaches a file input (the import tests' Import
      from file). `test/gui/setup.ts` cancels clicks on file inputs, and has Playwright intercept any
      picker asked for anyway, failing the test file if there is one (`fileChoosersOpened`).
+   - CI (from the owner): the GUI tests run there as a job per browser, WebKit on macOS (as Safari) and
+     Chromium and Firefox on Linux; fixes are iterated on CI's results. Its first runs found:
+     `PropLoadSaveExpression`'s property tests taking over a minute on CI (now 3 minutes allowed);
+     `testAggregate`'s Java test bug (it took the first source column's first calculation, which can be
+     missing; approved by the owner, fixed in its own commit); and, in Firefox on Linux only, text
+     appearing in the expression editor ("7777777777", "SOURCESOURCE", a table's name) and completion
+     lists left open over what the tests click (OK, lower lines). That was Linux's middle-click paste:
+     the tests middle-click to dismiss popups (as Java's did), up to 10 times, and Firefox pasted the
+     last selected text each time, whatever the page did with the events; it is turned off for the tests
+     (`middlemouse.paste`, `clipboard.autocopy`). (Suspected first: Playwright gives navigation keys the
+     number pad's key codes, Home being 36 as is Numpad7; `test/gui/base/Keys.test.ts` checks that each
+     key the tests press reaches the page as pressed.) Also: C's add-column arrows in `CalculatePath`
+     show after C does (the test now waits for them); the popup check missing a popup a pixel from the
+     click (it now looks 3 px around, and middle-clicks inside the popup); the nudge test's timing. And
+     a bug of the port's, in WebKit (`testBracket3`, every time once looked into): the expression editor
+     let the browser put typed text in the page and CodeMirror read it back, and WebKit's change was read
+     as other text ("." typed after the 1 of "1 + (1 " came back as a space before it, so "1.5" became
+     15). Typed text is now taken from `beforeinput`, as Java's KEY_TYPED, before the page changes.
+     WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
+     s, a copy's read timing out, the page's connection closing) — watched.
    - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during
      the user's gesture (Playwright's WebKit allows it), and the grid's copy writes once the engine
      answers. If it is refused, the remedy is to write during the gesture with a `ClipboardItem` whose

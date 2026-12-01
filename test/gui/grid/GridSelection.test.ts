@@ -95,11 +95,10 @@ describe("grid selection", () =>
         // Within 5 px of the bottom edge: 500 px/s
         await moveTo(start.clientX, view.top + scroller.clientHeight - 2);
         await vi.waitUntil(() => scroller.scrollTop >= 100, { timeout: 2000 });
-        const scrolled = scroller.scrollTop;
-        // Away from the edges, it stops:
+        // Away from the edges, it stops (once the move has arrived: on a slow machine, the move itself
+        // can take longer than scrolling a long way):
         await moveTo(start.clientX, view.top + 200);
-        await new Promise(resolve => setTimeout(resolve, 300));
-        expect(scroller.scrollTop).toBeLessThan(scrolled + 60);
+        await new Promise(resolve => setTimeout(resolve, 100));
         const stopped = scroller.scrollTop;
         await new Promise(resolve => setTimeout(resolve, 300));
         expect(scroller.scrollTop).toBe(stopped);

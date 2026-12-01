@@ -607,12 +607,22 @@ onMounted(() =>
                         return handled;
                     },
                     mousedown: (e) => mousePressed(e),
-                    // Enter never adds a line:
                     beforeinput: (e) =>
                     {
+                        // Enter never adds a line:
                         if (e.inputType === "insertParagraph" || e.inputType === "insertLineBreak")
                         {
                             e.preventDefault();
+                            return true;
+                        }
+                        // Typed text (Java: the KEY_TYPED handler), before the browser changes the page:
+                        // WebKit's change can be read back from the page as other text (in "1 + (1 ",
+                        // a "." typed after the 1 was read as a space before it, and lost)
+                        if (e.inputType === "insertText" && e.data !== null && !(view?.composing ?? false))
+                        {
+                            e.preventDefault();
+                            for (const c of e.data)
+                                display.keyTyped(c);
                             return true;
                         }
                         return false;
@@ -654,7 +664,8 @@ onMounted(() =>
                         setTimeout(reconcile);
                     },
                 }),
-                // Java: EditorDisplay's KEY_TYPED handler
+                // Java: EditorDisplay's KEY_TYPED handler, for text the browser put in the page (e.g. by
+                // an input method; typed text is taken in beforeinput)
                 EditorView.inputHandler.of((v, _from, _to, text) =>
                 {
                     if (v.composing)

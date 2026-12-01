@@ -55,12 +55,15 @@ async function start(withCalc: boolean = false): Promise<RenderedApp>
     const a = app = await renderApp([{ name: "P", content }], 0);
     await waitForLoaded();
     await vi.waitUntil(() => document.querySelectorAll(".table").length === (withCalc ? 2 : 1));
+    // (C's add-column arrows show once its columns have loaded, which can be after its table shows)
+    if (withCalc)
+        await vi.waitUntil(() => calcArrow() !== undefined && calcArrow()!.getBoundingClientRect().left >= document.querySelector('.table[data-table="C"]')!.getBoundingClientRect().right - 1);
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     return a;
 }
 
 // C's add-column arrows are the rightmost (the arrows aren't in their table's element)
-const calcArrow = (): HTMLElement => [...document.querySelectorAll<HTMLElement>(".expand-arrow.expand-right")].sort((x, y) => y.getBoundingClientRect().left - x.getBoundingClientRect().left)[0]!;
+const calcArrow = (): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>(".expand-arrow.expand-right")].sort((x, y) => y.getBoundingClientRect().left - x.getBoundingClientRect().left)[0];
 
 const tables = (a: RenderedApp): string[] => engineHost(a).tableManager.getAllTables().map(t => t.getId().getRaw());
 
@@ -163,7 +166,7 @@ describe("The Calculate path", () =>
     test("a Calculate's add-column arrow adds a column, and its header edits one", async () =>
     {
         const a = await start(true);
-        await userEvent.click(calcArrow());
+        await userEvent.click(calcArrow()!);
         await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true);
         await write("E");
         await push("Tab");
@@ -184,7 +187,7 @@ describe("The Calculate path", () =>
     test("the fix moving an expression to a new Calculate closes the dialog and makes it", async () =>
     {
         const a = await start(true);
-        await userEvent.click(calcArrow());
+        await userEvent.click(calcArrow()!);
         await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true);
         await write("E");
         await push("Tab");
@@ -204,7 +207,7 @@ describe("The Calculate path", () =>
     test("a unit declared by a fix in the column dialog reaches the project", async () =>
     {
         const a = await start(true);
-        await userEvent.click(calcArrow());
+        await userEvent.click(calcArrow()!);
         await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true);
         await write("E");
         await push("Tab");

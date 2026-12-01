@@ -30,10 +30,13 @@ export default defineConfig({
             // --browser.name=chromium (or firefox, or webkit).  Each lets the page use the clipboard
             // (for the app, and test/gui/base/clipboard.ts) in its own way: Chromium and WebKit by
             // permissions (WebKit has no "clipboard-write", which it allows anyway), Firefox by its
-            // testing preference, which stops it asking the user before a paste.
+            // testing preference, which stops it asking the user before a paste.  Firefox on Linux also
+            // pastes the last selected text on a middle click (which the tests use to dismiss popups, as
+            // Java's did), whatever the page does with the click's events: that, and its keeping the
+            // selected text to paste, are turned off.
             instances: [
                 { browser: "chromium", provider: playwright({ contextOptions: { permissions: ["clipboard-read", "clipboard-write"] } }) },
-                { browser: "firefox", provider: playwright({ launchOptions: { firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true, "dom.events.asyncClipboard.readText": true, "dom.events.asyncClipboard.clipboardItem": true } } }) },
+                { browser: "firefox", provider: playwright({ launchOptions: { firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true, "dom.events.asyncClipboard.readText": true, "dom.events.asyncClipboard.clipboardItem": true, "middlemouse.paste": false, "clipboard.autocopy": false } } }) },
                 { browser: "webkit", provider: playwright({ contextOptions: { permissions: ["clipboard-read"] } }) },
             ],
             viewport: { width: 1280, height: 800 },

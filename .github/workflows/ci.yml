@@ -25,12 +25,19 @@ jobs:
   # The GUI tests, in each supported browser (decided in Phase 13): Chrome, Firefox and Safari
   gui:
     needs: check
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       # (Each browser's results, whatever the others')
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        include:
+          - browser: chromium
+            os: ubuntu-latest
+          - browser: firefox
+            os: ubuntu-latest
+          # WebKit on macOS, as Safari is (decided by the project owner in Phase 13)
+          - browser: webkit
+            os: macos-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -1626,7 +1626,13 @@ Steps (each a checkpoint with the project owner):
      The next: all passed but `testKeyboardMovement` in one WebKit job, the selection not in view even
      after 5 s; it passes locally with CI's seed (2119422951), and the screenshot comes after the grid
      has gone, so the test now reports what it saw (the selection's and view's places, the scroll):
-     watched.
+     watched. The next: `testKeyboardMovement` passed; WebKit failed instead on a bug of the port's,
+     `ProjectSession.load` showing "Error loading P: Engine closed before answering load" when its window
+     closed while the project loaded (as a test's app, or a window replaced, can; saving already took
+     that as nothing to report; now loading does too, with a test), whose dialog then blocked
+     `propTestInsertRow`'s clicks; on `propTestDeleteRow` (the row not deleted within 5 s: watched); and
+     on a cell menu's Copy not reaching the clipboard (`tables/BugFixes`): likely the Safari clipboard
+     write below, made after the engine's answer, outside the click.
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
    - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during

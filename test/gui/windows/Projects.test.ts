@@ -6,6 +6,8 @@ import type { EngineHost } from "../../../src/gui/engine/EngineHost.js";
 import { EngineClient } from "../../../src/gui/engine/EngineClient.js";
 import { InPageTransport } from "../../../src/gui/engine/transports.js";
 import { acquireProjectLock } from "../../../src/gui/project/projectLock.js";
+import { ProjectSession } from "../../../src/gui/project/ProjectSession.js";
+import { ProjectStore } from "../../../src/gui/project/ProjectStore.js";
 import { isMac } from "../../../src/gui/shortcuts.js";
 import { clickMenu, closeApp, renderApp, shownProject, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { GRID_FIXTURE } from "../fixtures/gridFixture.js";
@@ -237,5 +239,31 @@ describe("Projects", () =>
         await vi.waitUntil(() => document.querySelector(".initial-window") !== null);
         expect(document.querySelector("[role=dialog]")?.textContent).toContain("no longer exists");
         expect(shownProject()).toBeNull();
+    });
+
+    // (A test's app closed, or a window replaced, while its project was still loading: on CI, the next
+    // app showed "Error loading P: Engine closed before answering load")
+    test("a project whose window closes while it loads shows no error", async () =>
+    {
+        const store = await ProjectStore.open("columnal-test-" + crypto.randomUUID());
+        try
+        {
+            const id = await store.create("P", GRID_FIXTURE);
+            // (An engine that never answers, closed while the load waits)
+            const transport = { send: (): void => {}, onReceive: null, close: (): void => {} };
+            const client = new EngineClient(transport);
+            const errors: string[] = [];
+            const session = new ProjectSession(store, id, client, null as never, (title, message) => errors.push(title + ": " + message));
+            const loading = session.load();
+            await vi.waitUntil(() => (client as unknown as { waiting: Map<unknown, unknown> }).waiting.size > 0);
+            client.close();
+            expect(await loading).toBe(true);
+            expect(errors).toEqual([]);
+            await session.close();
+        }
+        finally
+        {
+            store.close();
+        }
     });
 });

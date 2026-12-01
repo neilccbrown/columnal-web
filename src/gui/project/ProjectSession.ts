@@ -78,6 +78,9 @@ export class ProjectSession
             }
             catch (e)
             {
+                // (The window closed while the project was loading, as saving's does: nothing to show)
+                if (e instanceof EngineClosedError)
+                    return true;
                 this.showError(t("error.loading", project.name), t("error.loading.file", project.name, e instanceof Error ? e.message : String(e)));
                 this.banner.value = "readOnly";
                 return true;

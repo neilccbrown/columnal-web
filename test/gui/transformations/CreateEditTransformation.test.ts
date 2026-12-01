@@ -96,6 +96,13 @@ test("testAggregate", () => checkProperty([new GenRandom()], async (r: JavaRando
 
     // Then add source column for aggregate calculations (summing etc):
     const aggColumns = makeSourceAndCalculations(mgr.getTypeManager(), splitType.getType(), distinctSplitValues, replicationCounts, genTypeAndValueGen, r);
+    // PORT-NOTE: Java test bug, fixed: Java entered the first source column's first calculation, which
+    // fails when that column has none (each is random, and a column neither number nor text may have
+    // none); here it is the first calculation of any column (the loop below skips the same one).  With
+    // no calculations at all, there is nothing to check.
+    const first = aggColumns.flatMap(c => c.calculations)[0];
+    if (first === undefined)
+        return;
     for (const aggColumn of aggColumns)
         columns.splice(r.nextInt(columns.length + 1), 0, aggColumn.sourceColumn);
 
@@ -134,7 +141,6 @@ test("testAggregate", () => checkProperty([new GenRandom()], async (r: JavaRando
     await write("Src Data");
     await push("Enter");
     await vi.waitUntil(() => document.activeElement?.closest(".column-name-text-field") !== null, { timeout: 5000 });
-    const first = aggColumns[0]!.calculations[0]!;
     await write(first.columnName.getRaw());
     await push("Tab");
     await enterExpression(mgr.getTypeManager(), first.expression, EntryBracketStatus.SURROUNDED_BY_KEYWORDS, r);

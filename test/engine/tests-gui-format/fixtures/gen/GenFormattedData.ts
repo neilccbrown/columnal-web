@@ -1,6 +1,6 @@
 // Port of test.gen.GenFormattedData (tests-gui-format testFixtures).
 import { BlankColumnType, CleanDateColumnType, NumericColumnType, TextColumnType } from "../../../../../src/engine/data/data/columntype/ColumnTypes.js";
-import { javaReplace, NumberFormatException } from "../../../../../src/engine/java/JavaString.js";
+import { javaReplace, javaTrim, NumberFormatException } from "../../../../../src/engine/java/JavaString.js";
 import { parseBigDecimal, decimalFromBigInt } from "../../../../../src/engine/java/JavaBigDecimal.js";
 import { isWhitespace } from "../../../../../src/engine/java/JavaCharacter.js";
 import { escapeHtml4 } from "../../../../../src/engine/java/StringEscapeUtils.js";
@@ -33,6 +33,9 @@ function zeroPad(n: number, width: number): string
     const digits = String(Math.abs(n)).padStart(n < 0 ? width - 1 : width, "0");
     return (n < 0 ? "-" : "") + digits;
 }
+
+// The words GuessFormat takes as booleans (its BOOLEAN_SETS)
+const BOOLEAN_WORDS: readonly string[] = ["t", "f", "true", "false", "y", "n", "yes", "no"];
 
 // Java's String.isBlank(): empty, or only whitespace (Character.isWhitespace)
 function isBlank(s: string): boolean
@@ -138,6 +141,13 @@ export class GenFormattedData extends Generator<GenFormattedData.FormatAndData>
                                 throw e;
                             // Won't parse, that's fine then
                         }
+
+                        // PORT-NOTE: Java test bug, fixed: nor one of the words GuessFormat takes as a
+                        // boolean (in any case, trimmed), or a column of it in every row (columnsWithSingleValue)
+                        // is guessed, rightly, as a boolean column.  (Java's could fail on seed -1297788002,
+                        // with a column of "t"s.)
+                        if (BOOLEAN_WORDS.includes(javaTrim(str).toLowerCase()))
+                            str = "oh no string was a boolean";
 
                     }
                     data.push(DataTypeUtility.value(str));

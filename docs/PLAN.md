@@ -1637,6 +1637,11 @@ Steps (each a checkpoint with the project owner):
      is the engine's answer (`writeClipboardLater`, tested in each browser in `test/gui/Clipboard.test.ts`).
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
+   - Result: CI run 47070201815 (commit 55dc847, 2026-12-03) passed every job, the Node tests and the
+     GUI tests in Chromium, Firefox and WebKit, in 27 minutes. Watched since: `propTestInsertRow`
+     (failed once locally in Chromium among many files, then passed 6 times alone), `propTestDeleteRow`,
+     `testKeyboardMovement` (now reports what it saw), and GitHub's shortage of macOS machines (cancelled
+     WebKit jobs are re-run; `macos-15-intel` if it persists).
    - For the owner to check in Safari (step 8): copying from the grid (its write is now begun during the
      gesture, as Safari requires, with a `ClipboardItem` whose contents are promises: CI's WebKit refused
      the write made after the engine's answer). Also the "Paste" prompt Firefox and Safari show before a

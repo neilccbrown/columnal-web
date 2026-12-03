@@ -1631,15 +1631,16 @@ Steps (each a checkpoint with the project owner):
      closed while the project loaded (as a test's app, or a window replaced, can; saving already took
      that as nothing to report; now loading does too, with a test), whose dialog then blocked
      `propTestInsertRow`'s clicks; on `propTestDeleteRow` (the row not deleted within 5 s: watched); and
-     on a cell menu's Copy not reaching the clipboard (`tables/BugFixes`): likely the Safari clipboard
-     write below, made after the engine's answer, outside the click.
+     on a cell menu's Copy not reaching the clipboard (`tables/BugFixes`): the Safari clipboard write
+     below, made after the engine's answer, outside the click. Fixed now (decided by the owner): the
+     grid's copies begin the write during the key press or click, with a `ClipboardItem` whose content
+     is the engine's answer (`writeClipboardLater`, tested in each browser in `test/gui/Clipboard.test.ts`).
      WebKit on macOS: 56 minutes, with failures that pass locally (a click in the setup hanging for 30
      s, a copy's read timing out, the page's connection closing) — watched.
-   - For the owner to check in Safari (step 8): Safari may refuse a clipboard write that isn't made during
-     the user's gesture (Playwright's WebKit allows it), and the grid's copy writes once the engine
-     answers. If it is refused, the remedy is to write during the gesture with a `ClipboardItem` whose
-     contents are promises. Also the "Paste" prompt Firefox and Safari show before a page reads the
-     clipboard.
+   - For the owner to check in Safari (step 8): copying from the grid (its write is now begun during the
+     gesture, as Safari requires, with a `ClipboardItem` whose contents are promises: CI's WebKit refused
+     the write made after the engine's answer). Also the "Paste" prompt Firefox and Safari show before a
+     page reads the clipboard.
    - Pointer capture (app): Firefox and Safari throw from `setPointerCapture` for a pointer that isn't
      active (already released, or a synthetic event's); `src/gui/pointer.ts`'s `capturePointer` ignores
      that, at each of the 8 places that capture.

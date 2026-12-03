@@ -13,7 +13,7 @@ import { RectangularTableCellSelection } from "../../gui-logic/stf/gui/grid/Rect
 import { EntireTableSelection } from "../../gui-logic/table-gui/gui/table/EntireTableSelection.js";
 import { type EngineClient, ignoreClosed } from "../engine/EngineClient.js";
 import type { CellContent, ColumnRecipe, EngineAlert, TableDisplayMode, TableInfo } from "../engine/protocol.js";
-import { readClipboardText, writeClipboard } from "../clipboard.js";
+import { readClipboardText, writeClipboardLater } from "../clipboard.js";
 import { TranslationUtility } from "../../engine/utility/utility/TranslationUtility.js";
 import { Log } from "../../engine/utility/log/Log.js";
 import { showAlert } from "../alerts.js";
@@ -305,9 +305,8 @@ export class GridTableDisplay extends GridArea implements EntireTableSelection.S
             lastRowIncl: Math.min(this.getBottomRightIncl().rowIndex, bounds.bottomRightIncl.rowIndex) - dataTop,
         };
         const info = this.info;
-        const content = await this.client.request("copy", info.id, info.version, firstColumn, lastColumnIncl, rows);
-        if (content !== null)
-            await writeClipboard(content);
+        // (The clipboard's write is begun now, during the key press or click, for Safari)
+        await writeClipboardLater(this.client.request("copy", info.id, info.version, firstColumn, lastColumnIncl, rows));
     }
 
     /** From GridTable: the data rows on the page, and how the data cells on it are shown. */
@@ -569,14 +568,14 @@ export class GridTableDisplay extends GridArea implements EntireTableSelection.S
     /** Java: the table menu's "Copy values", all the table's columns. */
     public copyAllValues(): void
     {
-        void this.client.request("copyAllValues", this.info.id, this.info.version).then(result =>
+        // (The clipboard's write is begun now, during the click, for Safari; an alert instead leaves the
+        // clipboard as it was)
+        const result = this.client.request("copyAllValues", this.info.id, this.info.version);
+        void writeClipboardLater(result.then(r => r === null || "alert" in r ? null : r.content)).catch(ignoreClosed);
+        void result.then(r =>
         {
-            if (result === null)
-                return;
-            if ("alert" in result)
-                showAlert(result.alert);
-            else
-                void writeClipboard(result.content);
+            if (r !== null && "alert" in r)
+                showAlert(r.alert);
         }).catch(ignoreClosed);
     }
 

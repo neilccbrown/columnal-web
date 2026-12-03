@@ -103,6 +103,64 @@ export async function writeClipboard(content: Readonly<Record<string, string>>):
 }
 
 /**
+ * Puts content on the clipboard that isn't ready yet (the engine's copy), for a click or key press: it is
+ * to be called during the event, as Safari only lets a page write to the clipboard then, and the write is
+ * begun at once, with the content filled in when it comes.  (Writing once the engine had answered, as
+ * Java could, Safari refused on a slow machine.)  Content of null (nothing to copy) leaves the clipboard
+ * as it was.  The content must have text, and Columnal's own format (as the engine's copies do).
+ */
+export async function writeClipboardLater(content: Promise<Readonly<Record<string, string>> | null>): Promise<void>
+{
+    // (ClipboardItem.supports is in Chromium 121, Firefox 127 and Safari 17.4 on; without it, written
+    // when the content comes)
+    if (typeof ClipboardItem === "undefined" || typeof ClipboardItem.supports !== "function")
+    {
+        const c = await content;
+        if (c !== null)
+            await writeClipboard(c);
+        return;
+    }
+    const recordsOnClipboard = ClipboardItem.supports("web " + RECORDS);
+    // (A blob of each format, once the content has come: with none to copy, or the engine's failure,
+    // they fail, and so does the write, leaving the clipboard as it was)
+    let got = false;
+    const ready = content.then(c =>
+    {
+        if (c === null)
+            throw new Error("Nothing to copy");
+        got = true;
+        keep(recordsOnClipboard ? null : { text: c["text/plain"]!, records: c[RECORDS]! });
+        return c;
+    });
+    const blob = (type: string, webType: string): Promise<Blob> =>
+    {
+        const b = ready.then(c => new Blob([c[type]!], { type: webType }));
+        // (The browser waits for it; this only stops its failure counting as unhandled)
+        b.catch(() => {});
+        return b;
+    };
+    const items: Record<string, Promise<Blob>> = { "text/plain": blob("text/plain", "text/plain") };
+    if (recordsOnClipboard)
+        items["web " + RECORDS] = blob(RECORDS, "web " + RECORDS);
+    // (Begun now, before anything is waited for)
+    const written = navigator.clipboard.write([new ClipboardItem(items)]);
+    let engineFailure: unknown = null;
+    const c = await content.catch((e: unknown) => { engineFailure = e; return null; });
+    try
+    {
+        await written;
+    }
+    catch (e)
+    {
+        if (got)
+            Log.log("Copying to the clipboard", e);
+    }
+    // (The engine's failure, for the caller, as its own request would have given it)
+    if (c === null && engineFailure !== null)
+        throw engineFailure;
+}
+
+/**
  * Java: what View's pasteIntoEmpty reads from the clipboard: its Columnal content (the "web " format,
  * as ClipboardUtils.loadValuesFromClipboard reads it), and its text; each null if there is none (or it
  * can't be read).

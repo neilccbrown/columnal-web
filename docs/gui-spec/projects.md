@@ -131,7 +131,10 @@ Chrome, Firefox and Safari are supported (decided in Phase 13). What differs bet
   (in any tab) keeps the values' types. Firefox and Safari have no custom formats, so the page keeps that
   content itself (in localStorage, shared by its tabs), with the text it put on the clipboard, and uses it
   when that same text is pasted; text from elsewhere is pasted as text, as in Chromium
-  (`src/gui/clipboard.ts`).
+  (`src/gui/clipboard.ts`). Safari only lets a page write to the clipboard during a click or key press,
+  so the grid's copies (Ctrl/Cmd+C, a cell's Copy and Cut, a table's Copy values) begin the write then,
+  and the engine's content fills it in when it comes (`writeClipboardLater`; Java wrote once it had the
+  content, which Safari refused on a slow machine).
 - Pasting: Firefox and Safari ask the user (a "Paste" button by the pointer) before a page reads the
   clipboard, unless the content came from the page (to check by hand in Phase 13 step 8; the tests turn
   Firefox's prompt off).

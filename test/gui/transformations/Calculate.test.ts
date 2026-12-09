@@ -33,8 +33,8 @@ import { clickAt, clickOnItemInBounds, withItemInBounds } from "../base/clickTab
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -148,13 +148,12 @@ test("testCalculate", () => checkProperty([new GenRandom()], async (r: JavaRando
     // Now try deleting a column:
     await showContextMenuOn(grid, getName(colList[0]!), new RectangleBounds(calcPos, calcPos.offsetByRowCols(3, 3)));
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-virtGrid-column-delete")));
-    await sleep(300);
+    await settled();
     expect(getCalculate(a).getCalculatedColumns().has(new ColumnId(getName(colList[0]!)))).toBe(false);
 
     // Delete on from original:
     await showContextMenuOn(grid, getName(colList[2]!), new RectangleBounds(CellPosition.ORIGIN, CellPosition.ORIGIN.offsetByRowCols(2, 4)));
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-virtGrid-column-delete")));
-    await sleep(300);
     await vi.waitUntil(() => !getCalculate(a).getData().getColumnIds().some(c => c.equals(new ColumnId(getName(colList[2]!)))));
 
     // Now we rename column to either overlap another column, or be totally new, then we swap it back:
@@ -183,7 +182,6 @@ test("testCalculate", () => checkProperty([new GenRandom()], async (r: JavaRando
 
 async function enterInfo(a: RenderedApp, r: JavaRandom, columnNameToReplace: string): Promise<void>
 {
-    await sleep(300);
     // (Once the engine has given what the dialog needs)
     await vi.waitUntil(() => document.querySelector(".expression-editor") !== null, { timeout: 5000 });
     await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true);
@@ -208,7 +206,7 @@ async function enterInfo(a: RenderedApp, r: JavaRandom, columnNameToReplace: str
 
     await userEvent.keyboard(shortcut("a"));
     await push("Delete");
-    await sleep(200);
+    await settled();
 
     // Copy existing column:
     const clickedExistingForExpression = r.nextBoolean();
@@ -221,7 +219,6 @@ async function enterInfo(a: RenderedApp, r: JavaRandom, columnNameToReplace: str
     await userEvent.click(document.querySelector(".ok-button")!);
     await vi.waitUntil(() => document.querySelector(".expression-editor") === null).catch(() => {});
     expect(document.querySelector(".expression-editor"), "Exp Editor should be hidden, after: " + clickedExistingForName + " and " + clickedExistingForExpression).toBeNull();
-    await sleep(500);
     const expression = await vi.waitUntil(() => getCalculate(a).getCalculatedColumns().get(new ColumnId(columnNameToReplace))).catch(() => undefined);
     expect(expression).toBeDefined();
     const allowed = [IdentExpression.column(new TableId("Table1"), new ColumnId(columnNameToReplace)), IdentExpression.column(new ColumnId(columnNameToReplace))];

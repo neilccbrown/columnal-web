@@ -42,7 +42,9 @@ dialogs, for the engine), `src/engine/importers/importers/gui/ImporterGUI.ts` (t
   first option, while the choice stayed; fixed.) A text file's: "Encoding", "Column separator", "Column quote" (one character). An HTML table's:
   "Remove leading/trailing spaces from values" (checked), and for a page from Wikipedia, "Remove Wikipedia
   footnotes". Excel and R files have none.
-- Below, "Original data" → "Imported preview", and the two side by side, scrolling together: the original
+- Below, "Original data" → "Imported preview", and the two side by side, scrolling together, with a divider
+  between them (Java: a `SplitPane`), in the middle at first, which can be dragged (each side keeps at least
+  5% of the width), or moved by the arrow keys once focused (a separator): the original
   (its column names, its rows, numbered), and the preview of the table (its column names and types, its
   rows, numbered); 100 px columns, 24 px rows. The area of the original to import is outlined in black; the
   preview is placed beside it, its rows level with the area's (its names and types in the two rows above).
@@ -52,7 +54,10 @@ dialogs, for the engine), `src/engine/importers/importers/gui/ImporterGUI.ts` (t
   shows which edges (corners too) a drag moves, to the grid line nearest the mouse; elsewhere, a drag makes
   a new area from the cell pressed to the cell whose top left corner is nearest the mouse. It is kept within
   the data (Java only kept it below the column names, so its left edge could go onto the row numbers;
-  fixed). When the mouse is released, the preview is remade for it.
+  fixed). When the mouse is released, the preview is remade for it. While dragging, the pointer near the
+  original's edge (or past it) scrolls it that way (Java: the grid's nudge scrolling: within 5 px, 500 px a
+  second; within 30 px, 100), and the area follows the pointer as the original scrolls under it (Java's
+  waited for the mouse to move).
 - Below: "Undo area" (back to the area before the last change; the 31 most recent are kept), "Reset area"
   (the area guessed; disabled until the original has loaded), and the area, as "Rows ↕ 2-4 of 4.  Columns ↔
   1-2 of 2." Each remakes the preview. (Java's didn't, so OK then imported the old area; and a newly
@@ -77,6 +82,4 @@ dialogs, for the engine), `src/engine/importers/importers/gui/ImporterGUI.ts` (t
 
 - The engine (in a Web Worker) has no DOM, so the page parses an HTML file, and reads the table picked,
   for the engine (`HTMLImporter.prepareForPicking` and `readTable`; `ImporterDialogs.pickHTMLTable`).
-- Not yet (Phase 13): dragging the area near the grid's edge doesn't scroll it (Java nudged it); the split between
-  the original and the preview can't be moved (Java's SplitPane).
 - A downloaded link must allow the page to read it (CORS); Java could download any.

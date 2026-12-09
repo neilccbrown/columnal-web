@@ -41,8 +41,8 @@ import { withItemInBounds } from "../base/clickTableLocation.js";
 import { write } from "../base/keyboard.js";
 import { selectGivenListViewItem } from "../base/listUtil.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -59,7 +59,7 @@ async function open(content: string, tables: number): Promise<RenderedApp>
     const a = app = await renderApp([{ name: "P", content }], 0);
     await waitForLoaded();
     await vi.waitUntil(() => document.querySelectorAll(".table").length === tables);
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     return a;
 }
@@ -131,7 +131,7 @@ async function testTypeTransform(from: DataType, to: DataType | null, expression
         await userEvent.click(document.querySelector(".ok-button")!);
         if (execAfterTypeSelection !== null)
         {
-            await sleep(500);
+            await settled();
             await execAfterTypeSelection();
         }
 

@@ -22,8 +22,8 @@ import { checkProperty } from "../../support/quickcheck.js";
 import { copyToClipboard } from "../base/clipboard.js";
 import { write } from "../base/keyboard.js";
 import { keyboardMoveToTableCell } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { renderEngineGrid } from "../fixtures/engineGrid.js";
+import { settled } from "../base/settled.js";
 
 const gen = (minTables: number, maxTables: number) => new GenImmediateData({ numTables: { minTables, maxTables } });
 
@@ -97,7 +97,7 @@ test("propCheckDataDelete", () => checkProperty([gen(2, 4), new GenRandom()], as
             const row = r.nextInt(tableLen);
             const pos = await keyboardMoveToTableCell(virtualGrid, displayOf(table), row, column);
             await userEvent.keyboard(r.nextBoolean() ? "{Backspace}" : "{Delete}");
-            await sleep(200);
+            await settled();
             const copiedFromTable = await copyToClipboard();
             const valueFromData = DataTypeUtility.valueToString(table.getData().getColumns()[column]!.getDefaultValue()!);
             expect(copiedFromTable, `Location ${pos.toString()} row : ${row} col: ${column}`).toEqual(valueFromData);
@@ -207,7 +207,7 @@ test("propCheckDataUndo", () => checkProperty([gen(2, 4), new GenRandom()], asyn
                 await userEvent.keyboard("{Enter}");
                 await userEvent.keyboard("{ArrowUp}");
             }
-            await sleep(200);
+            await settled();
             copiedFromTable = await copyToClipboard();
             valueFromData = DataTypeUtility.valueToString(col.getType().getCollapsed(row));
             expect(copiedFromTable, `Location ${pos.toString()} row : ${row} col: ${column} escape: ${escape}`).toEqual(valueFromData);

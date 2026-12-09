@@ -12,7 +12,6 @@ import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveToTableCell } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { engineHost, type RenderedApp } from "../fixtures/app.js";
 import { at, centre, closeStarted, columnHeader, columnId, hatPart, pickAt, settled, start, tableId } from "./fixtures.js";
 
@@ -45,7 +44,7 @@ describe("Editing a transformation's cell", () =>
         expect(document.querySelector(".alert-message")?.textContent).toContain("Transformation results cannot be directly edited.");
         expect([...document.querySelectorAll(".alert-header ~ * button, .light-dialog-buttons button")].map(b => b.textContent.trim())).toContain("Yes");
         await userEvent.click(document.querySelector(".cancel-button")!);
-        await settled(a);
+        await settled();
         expect(manualEdits(a)).toEqual([]);
         expect(display(a, "S").getCell(0, 0)?.text).toBe("1");
     });
@@ -98,14 +97,14 @@ describe("A Manual Edit's hat", () =>
         expect(document.querySelector<HTMLInputElement>(".manual-edit-column-field")!.disabled).toBe(true);
         await userEvent.click(document.querySelector(".ok-button")!);
         await vi.waitUntil(() => manualEdits(a)[0]?.getId().getRaw() === "Edit by row", { timeout: 5000 });
-        await settled(a);
+        await settled();
         await keyboardMoveToTableCell(a.mainWindow()!.grid()!.grid, display(a, "Edit by row"), 1, 0);
         await push("Enter");
         await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
         await write("7");
         await push("Enter");
         await vi.waitUntil(() => manualEdits(a)[0]?.getReplacementCount() === 2, { timeout: 5000 });
-        await settled(a);
+        await settled();
         return a;
     };
 
@@ -194,7 +193,7 @@ describe("Typing \"=\" in a data cell", () =>
         await vi.waitUntil(() => guidanceText() === null);
         // (Typing on, it doesn't show again)
         await write("1");
-        await sleep(300);
+        await settled();
         expect(guidanceText()).toBeNull();
     });
 });

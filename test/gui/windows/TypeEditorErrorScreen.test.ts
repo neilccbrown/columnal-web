@@ -14,6 +14,7 @@ import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { closeApp, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 // An expected error (the logic test, in test/gui-logic/, checks the messages): here only where it is
 interface ExpectedError
@@ -45,7 +46,9 @@ async function clickOk(): Promise<void>
     const ok = document.querySelector(".ok-button")!.getBoundingClientRect();
     await moveAndDismissPopupsAtPos({ x: ok.left + ok.width / 2, y: ok.top + ok.height / 2 });
     await userEvent.click(document.querySelector(".ok-button")!);
-    await new Promise(r => setTimeout(r, 300));
+    // (The page caught up, and 300 ms gone by: the double OK's dialog doesn't take a second press within
+    // 300 ms of the first, as a double click)
+    await Promise.all([settled(), new Promise(r => setTimeout(r, 300))]);
 }
 
 async function testError(expression: string, ...errors: ExpectedError[]): Promise<void>
@@ -65,7 +68,7 @@ async function testError(expression: string, ...errors: ExpectedError[]): Promis
     // Focus type editor:
     await push("Tab");
     await enterAndDeleteSmartBrackets(expression);
-    await new Promise(r => setTimeout(r, 200));
+    await settled();
 
     if (errors.length === 0)
     {
@@ -105,7 +108,7 @@ async function testError(expression: string, ...errors: ExpectedError[]): Promis
 
             // Should still show even if you click again:
             await userEvent.click(document.querySelector(".ok-button")!);
-            await new Promise(r => setTimeout(r, 300));
+            await settled();
             expect(document.querySelector(".type-editor"), "Type editor still showing").not.toBeNull();
         }
         await userEvent.click(document.querySelector(".cancel-button")!);

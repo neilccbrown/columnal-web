@@ -1669,6 +1669,61 @@ Steps (each a checkpoint with the project owner):
    Java), which cost time on every run and can be too short on a slow machine; then in the waits that
    follow an engine request. Changes with no such signal (focus moving, a pointer's highlight, smooth
    scrolling, R starting) need a hook in the app or the test helpers, or keep their polling.
+   - The blur (`MainWindow.vue`, `tables.md`): the grid is blurred (Java's `GaussianBlur` of radius 4) while
+     the new-table dialog shows. Java kept it through the dialogs that followed (the column dialog, picking
+     a transformation, picking a table by clicking the grid, importing), until the table was made; here
+     only the new-table dialog's, as a blurred grid is hard to pick from.
+   - The import dialog (`importing.md`): dragging the area near the original's edge (or past it) scrolls it
+     (the preview with it), and the area follows the pointer as the original scrolls under it (Java's
+     waited for the mouse to move). The grid's nudge scrolling is now one helper for both
+     (`src/gui/grid/nudgeScroll.ts`; the table drag's moves by as far as the grid actually scrolled, not
+     the speed's step, so it stays with the pointer at the scroll's end). The two grids are in a splitter
+     (Reka's), its divider in the middle at first, moved by dragging it or by the arrow keys.
+   - A bug of the port's, found by the new test of dragging with the mouse: a press in the original also
+     began a drag of the dialog (`LightDialog` took the pointer), so a real drag moved the dialog and left
+     the area as it was; the area's earlier tests sent their events straight to the pane, so missed it.
+     The pane is now marked as a control of its own (`data-dialog-control`).
+   - Waiting for causes (`docs/CONVENTIONS.md`): `test/gui/base/settled.ts`'s `settled()` (each running
+     engine idle with its events received, Vue's update, two frames; again while the page asked the
+     engine for more), `pageUpdated()`, and `allSaved(app)` (`test/gui/fixtures/app.ts`, also the project's
+     saves and undo: `ProjectSession._test_whenDone`). In the app, for the tests: the running engines
+     (`useEngine.ts`'s `_test_liveEngines`), a client's unanswered requests (`_test_waitingCount`), and the
+     grid's mark on its scroller while a smooth scroll it began is under way (until `scrollend`, which
+     each of the three browsers has). `settled()`'s sleep is gone, `keyboardMoveTo` waits for the scroll's
+     end rather than 300 ms and then 100 ms of no movement, and about 85 of the fixed sleeps are now
+     `settled()` (or `allSaved`, `pageUpdated`), or gone where a wait for the change followed. The 27 left
+     are timing that is tested: hover delays, clicks kept apart so as not to be a double click, the
+     dialogs' windows for what was focused or pressed lately (200 ms in Sort and Concatenate, 250 ms in
+     R's, 300 ms for the double OK), undo's grouping, scroll timing, the nudge, and one clipboard read that
+     gives no sign. Each says so. The 17 waits on the engine's idle alone are `settled()` too: after a key
+     press, the page can send its request a moment later, so idle could come first (`propManualEdit` once
+     missed its last edit so, once the sleeps after it were gone). Found by the first full runs: a list's
+     deleted item slides out for 200 ms before it goes (`FancyList`), which a click must wait for
+     (`TypeEdit`'s, `ManualEdit`'s), as the page's settling doesn't cover it.
+   - Two bugs of the port's, found when Firefox failed `ExpressionEditorResolution`'s tests (the column
+     dialog focused its name field after the test's Tab), both making the engine's idle answer too soon:
+     the in-page engine's messages (the GUI tests', `InPageTransport`) were each delivered by a timer, and
+     the browsers delay a timer set within a chain of timers, so the page's request could arrive after the
+     test's later idle; they now go through a `MessageChannel`, in order, as a worker's do (those sent by
+     then delivered together, so the engine's batching of rows requests sent together still sees them
+     all: `EngineClient.test.ts`, which failed in Firefox otherwise). And the engine answered idle
+     without waiting for the async requests before it (`rows`, `copy`, `copyAllValues`), though the
+     protocol says it does; it now waits (the app's one idle, after a Manual Edit's entries are set, has
+     the same need). That found a third: a copy whose values failed showed the error but never
+     answered (`ClipboardUtils.copyValuesToClipboard` completed nothing, as in Java, where nothing
+     waited), so idle would wait for ever (likely why Firefox's `propManualEdit`, which copies values,
+     timed out after 15 minutes once; not seen again in four runs of it); it
+     now completes with false (`Importers.test.ts`'s "copying fails"). `settled()` now fails after 30 s
+     without idle, naming the requests waiting; goes round again if the page sent a request during the
+     round, even one answered meanwhile; and `pageUpdated()` lets the timers already set run after each
+     frame (the dialogs focus their fields in a timer).
+   - Not done: the waits after an engine request that poll for its effect (`vi.waitUntil`) are left as
+     they are; each now follows `settled()` or checks something with no cause to wait for, and polling
+     costs nothing once the effect is there.
+   - Seen, not changed (from before this step): `testHorizScroll` (`DocumentTextField`) fails when the
+     generated text is a single wide character repeated (seed 420103858: `w`s, about 12.5 px each, so the
+     100 px field shows about 9 caret positions, and the test wants more than 10); rare, as most texts
+     have narrower characters.
 4. Performance. Profile large tables (loading, scrolling, editing, re-running transformations), and the
    file loading in §6's open question; measurements to the owner, then the fixes they choose.
 5. Accessibility audit: keyboard reach of every control, focus order and visibility, roles and labels

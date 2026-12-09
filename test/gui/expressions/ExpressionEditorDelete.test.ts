@@ -27,6 +27,7 @@ import { setClipboardText } from "../base/clipboard.js";
 import { sleep } from "../base/util.js";
 import { readClipboardText } from "../../../src/gui/clipboard.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -89,8 +90,8 @@ async function enter(a: RenderedApp, expression: Expression, r: JavaRandom): Pro
     await vi.waitUntil(() => document.activeElement?.classList.contains("text-field") === true);
     await write("Table1");
     await push("Enter");
-    await sleep(200);
     // (The dialog shows once the engine has made the Calculate)
+    await settled();
     await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true, { timeout: 5000 });
     await write("DestCol");
     // Focus expression editor:
@@ -115,7 +116,7 @@ async function testBackspace(a: RenderedApp, original: string, deleteBefore: num
     await positionCaret(editor, deleteBefore);
     for (let i = 0; i < deleteCount; i++)
         await push("Backspace");
-    await sleep(1000);
+    await settled();
     expectSame(editor.save(false), expectedExp);
     await cancel();
 }
@@ -159,7 +160,6 @@ async function deleteCalculate(a: RenderedApp): Promise<void>
     expect(tableCount(a)).toBe(2);
     await triggerTableHeaderContextMenu(a.mainWindow()!.grid()!.grid, targetPos);
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-tableDisplay-menu-delete")));
-    await sleep(300);
     await vi.waitUntil(() => tableCount(a) === 1);
 }
 
@@ -186,7 +186,7 @@ function testBackspaceRetype(original: string, deleteBefore: number, deleteCount
         const originalExp = parse(original);
         const editor = await enter(a, originalExp, r);
         await positionCaret(editor, deleteBefore);
-        await sleep(200);
+        await settled();
         for (let i = 0; i < deleteCount; i++)
             await push("Backspace");
         if (r.nextBoolean())

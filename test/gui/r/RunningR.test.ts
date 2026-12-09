@@ -27,7 +27,7 @@ const tableError = (id: string): HTMLElement | null => document.querySelector<HT
 async function rDone(a: RenderedApp): Promise<void>
 {
     await engineHost(a)._test_whenRDone();
-    await settled(a);
+    await settled();
 }
 
 // An R transformation at the given place, of the given tables

@@ -39,7 +39,7 @@ test("a cell's menu's Copy copies it, Cut copies it then clears it, and Paste st
     await setClipboardText("7");
     await cellMenuItem(a, "T", 1, 0, "id-paste");
     await vi.waitUntil(() => value(a, "T", 1, "A") === "7", { timeout: 5000 });
-    await settled(a);
+    await settled();
     expect(cell("T", 1, 0)?.textContent.trim()).toBe("7");
 });
 

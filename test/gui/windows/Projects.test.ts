@@ -9,8 +9,9 @@ import { acquireProjectLock } from "../../../src/gui/project/projectLock.js";
 import { ProjectSession } from "../../../src/gui/project/ProjectSession.js";
 import { ProjectStore } from "../../../src/gui/project/ProjectStore.js";
 import { isMac } from "../../../src/gui/shortcuts.js";
-import { clickMenu, closeApp, renderApp, shownProject, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { allSaved, clickMenu, closeApp, renderApp, type RenderedApp, shownProject, waitForLoaded } from "../fixtures/app.js";
 import { GRID_FIXTURE } from "../fixtures/gridFixture.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -78,7 +79,7 @@ describe("Projects", () =>
         // Nothing more to undo: nothing happens, and changes are still saved (Java bug, fixed: Java
         // stopped saving)
         await clickMenu("id-menu-edit", "id-menu-edit-undo");
-        await new Promise(r => setTimeout(r, 200));
+        await allSaved(a);
         expect(firstN(host)).toBe("1");
         await editFirstN(host, "5");
         await vi.waitUntil(async () => (await content(a, id)).includes("5 , \"a\""), SAVED);
@@ -137,7 +138,7 @@ describe("Projects", () =>
             await waitForLoaded();
             expect(document.querySelector(".banner-message.error")?.textContent).toContain("open in another tab");
             await editFirstN(a.transports[0]!.host, "7");
-            await new Promise(r => setTimeout(r, 200));
+            await allSaved(a);
             expect(await content(a, a.ids[0]!)).toBe(GRID_FIXTURE);
         }
         finally
@@ -224,7 +225,7 @@ describe("Projects", () =>
         await vi.waitUntil(() => document.querySelector(".project-list") !== null);
         // In the dialog, Alt+Shift+N (New project) does nothing:
         await userEvent.keyboard("{Alt>}{Shift>}N{/Shift}{/Alt}");
-        await new Promise(r => setTimeout(r, 200));
+        await settled();
         expect(a.openedInNewTab).toEqual([]);
         await userEvent.keyboard("{Escape}");
         await vi.waitUntil(() => document.querySelector(".project-list") === null);

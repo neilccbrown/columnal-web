@@ -3,7 +3,7 @@
 // selection with aria-selected, and where the arrow keys move the selection (as in a JavaFX ListView).
 import { expect } from "vitest";
 import { type Locator, userEvent } from "vitest/browser";
-import { sleep } from "./util.js";
+import { pageUpdated } from "./settled.js";
 
 export async function selectGivenListViewItem(list: Locator, findItem: (option: Element) => boolean): Promise<void>
 {
@@ -12,7 +12,7 @@ export async function selectGivenListViewItem(list: Locator, findItem: (option: 
     expect(index, "Not found item satisfying predicate").toBeGreaterThanOrEqual(0);
     await userEvent.click(list);
     await userEvent.keyboard("{ }");
-    await sleep(100);
+    await pageUpdated();
     // If nothing selected, selection will begin when you hit a key:
     const cur = (): number => options().findIndex(o => o.getAttribute("aria-selected") === "true");
     for (let i = 0; cur() < index && i < options().length; i++)

@@ -7,6 +7,7 @@ import AlertHost from "../../../src/gui/components/dialogs/AlertHost.vue";
 import { InPageTransport } from "../../../src/gui/engine/transports.js";
 import { provideEngine, type Engine } from "../../../src/gui/engine/useEngine.js";
 import EngineGrid from "../../../src/gui/grid/EngineGrid.vue";
+import { engineSettled } from "../base/settled.js";
 
 export async function renderEngineGrid(file: string, width = 810, height = 600)
 {
@@ -20,7 +21,7 @@ export async function renderEngineGrid(file: string, width = 810, height = 600)
     }));
     const loaded = engine!;
     await loaded.client.request("load", file);
-    await loaded.client.whenIdle();
+    await engineSettled(loaded.client);
     const grid = gridRef.value!;
     // Each table's length has arrived:
     await vi.waitUntil(() => grid.displays().length > 0 && grid.displays().every(d => d.info.error !== null || d.getBottomRightIncl().rowIndex > d.getPosition().rowIndex));

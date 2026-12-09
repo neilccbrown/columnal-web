@@ -11,6 +11,7 @@ import { renderEngineGrid } from "../fixtures/engineGrid.js";
 import { KINDS_FIXTURE } from "../fixtures/kindsFixture.js";
 import { numberColumnFile } from "../fixtures/wideTable.js";
 import { TAB } from "../base/keyboard.js";
+import { settled } from "../base/settled.js";
 
 // A data table K with a number column N, and a Calculate D (beside it) that doubles N:
 const DEPENDENT_FIXTURE = `COLUMNAL
@@ -97,7 +98,7 @@ describe("Editing cells", () =>
             await userEvent.keyboard("{Enter}8{Escape}");
             expect(grid.editor()).toBeNull();
             expect(grid.grid.getSelection()?.isExactly(pos)).toBe(true);
-            await new Promise(resolve => setTimeout(resolve, 200));
+            await settled();
             expect(text("K", 1, 0)).toBe("7");
 
             await userEvent.keyboard("{Enter}");
@@ -124,7 +125,7 @@ describe("Editing cells", () =>
             await keyboardMoveToTableCell(grid.grid, display("D"), 0, 0);
             await userEvent.keyboard("3{Enter}");
             await vi.waitUntil(() => grid.editor() === null);
-            await new Promise(resolve => setTimeout(resolve, 200));
+            await settled();
             expect(text("D", 0, 0)).toBe("1");
             expect(text("K", 0, 0)).toBe("1");
         }

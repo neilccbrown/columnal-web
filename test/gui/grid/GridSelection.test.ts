@@ -6,6 +6,7 @@ import { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGrid.js"
 import { EntireTableSelection } from "../../../src/gui-logic/table-gui/gui/table/EntireTableSelection.js";
 import { renderEngineGrid } from "../fixtures/engineGrid.js";
 import { GRID_FIXTURE } from "../fixtures/gridFixture.js";
+import { settled } from "../base/settled.js";
 
 const pos = (row: number, column: number) => new CellPosition(CellPosition.row(row), CellPosition.col(column));
 // A point in the grid (the canvas, unscrolled) at the middle of a cell:
@@ -70,7 +71,7 @@ describe("grid selection", () =>
         const from = { x: vg.sumColumnWidths(0, 1) + 60, y: 24 + 10 };
         await userEvent.dragAndDrop(gridLocator(), gridLocator(), { sourcePosition: from, targetPosition: { x: from.x - 20, y: from.y + 240 + 5 } });
         expect(t.getPosition().toString()).toBe(pos(11, 1).toString());
-        await engine.client.whenIdle();
+        await settled();
         expect(await engine.client.request("save", [])).toContain("POSITION 1 11");
         await vi.waitUntil(() => (document.querySelector('[data-table="T"]') as HTMLElement).style.top === `${11 * 24}px`);
     });

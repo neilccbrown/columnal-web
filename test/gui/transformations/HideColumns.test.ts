@@ -15,8 +15,8 @@ import { clickOnItemInBounds, withItemInBounds } from "../base/clickTableLocatio
 import { push, write } from "../base/keyboard.js";
 import { selectGivenListViewItem } from "../base/listUtil.js";
 import { keyboardMoveTo, scrollTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -44,7 +44,7 @@ test("testHideColumns", () => checkProperty([new GenImmediateData({ numTables: {
     const a = app = await renderApp([{ name: "P", content: TTableUtil.save(original.mgr) }], 0);
     await waitForLoaded();
     await vi.waitUntil(() => document.querySelectorAll(".table").length === 1);
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     const src = engineHost(a).tableManager.getAllTables()[0]!;
     const srcRS = src.getData();
@@ -74,7 +74,6 @@ test("testHideColumns", () => checkProperty([new GenImmediateData({ numTables: {
         await userEvent.click(document.querySelector(".add-button")!);
     }
     await userEvent.click(document.querySelector(".ok-button")!);
-    await sleep(500);
 
     await vi.waitUntil(() => getHide(a).getHiddenColumns().length === toHide.length, { timeout: 5000 }).catch(() => {});
     expect(new Set(getHide(a).getHiddenColumns().map(c => c.getRaw()))).toEqual(new Set(toHide.map(c => c.getRaw())));
@@ -90,7 +89,6 @@ test("testHideColumns", () => checkProperty([new GenImmediateData({ numTables: {
     await selectGivenListViewItem(page.elementLocator(await vi.waitUntil(() => document.querySelector(".hidden-columns-list-view"))), listItem(unHide));
     await userEvent.click(document.querySelector(".add-button")!);
     await userEvent.click(document.querySelector(".ok-button")!);
-    await sleep(500);
 
     await vi.waitUntil(() => getHide(a).getHiddenColumns().length === toHide.length, { timeout: 5000 }).catch(() => {});
     expect(new Set(getHide(a).getHiddenColumns().map(c => c.getRaw()))).toEqual(new Set(toHide.map(c => c.getRaw())));

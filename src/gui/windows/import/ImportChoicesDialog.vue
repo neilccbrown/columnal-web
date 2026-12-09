@@ -6,13 +6,14 @@ import { capturePointer } from "../../pointer.js";
 // trim) is outlined, and dragged to change (its edges or corners, or a new area from where the mouse
 // is pressed); the preview sits beside it, its rows level with the area's.  OK imports with the last
 // preview's format; Enter and Escape do nothing (docs/gui-spec/importing.md).
-import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from "vue";
-import { SelectContent, SelectItem, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport } from "reka-ui";
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from "vue";
+import { SelectContent, SelectItem, SelectItemText, SelectPortal, SelectRoot, SelectTrigger, SelectValue, SelectViewport, SplitterGroup, SplitterPanel, SplitterResizeHandle } from "reka-ui";
 import { ignoreClosed } from "../../engine/EngineClient.js";
 import type { ImportChoiceInfo, ImportPreview, ImportTrim } from "../../engine/protocol.js";
 import { useEngine } from "../../engine/useEngine.js";
 import HelpBox from "../../components/HelpBox.vue";
 import LightDialog from "../../components/dialogs/LightDialog.vue";
+import { NudgeScroll } from "../../grid/nudgeScroll.js";
 import { makeId } from "../../components/menus/menus.js";
 import { t } from "../../i18n.js";
 import ImportGrid, { type GridTable } from "./ImportGrid.vue";
@@ -174,14 +175,22 @@ let edges: Edges = { top: false, bottom: false, left: false, right: false };
 let pressed = { row: 0, column: 0 };
 let pendingTrim: ImportTrim | null = null;
 let dragging = false;
+// Where the pointer was last, while dragging (client coordinates):
+let lastPointer = { clientX: 0, clientY: 0 };
+const mousePane = useTemplateRef<HTMLElement>("mousePane");
+// Java: the source grid's nudge scrolling, while the area is dragged (SrcDataDisplay's mouse pane's
+// handlePossibleNudgeEvent and setNudgeScroll): the area follows the pointer, which stays still as the
+// original scrolls under it (Java's waited for the mouse to move)
+const nudge = new NudgeScroll(() => srcGrid.value?.pane() ?? null, () => dragTo(lastPointer));
+onBeforeUnmount(() => nudge.stop());
 
 // The area's box, in the canvas (Java: curBoundingBox):
 const areaBox = computed(() => ({ x: area.value.left * WIDTH, y: area.value.top * ROW, width: (area.value.right + 1 - area.value.left) * WIDTH, height: (area.value.bottom + 1 - area.value.top) * ROW }));
 
-// A pointer event's point in the canvas
-function canvasPoint(e: PointerEvent): { x: number, y: number }
+// A pointer's point in the canvas
+function canvasPoint(e: { readonly clientX: number, readonly clientY: number }): { x: number, y: number }
 {
-    const canvas = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const canvas = mousePane.value!.getBoundingClientRect();
     return { x: e.clientX - canvas.left, y: e.clientY - canvas.top };
 }
 
@@ -193,15 +202,23 @@ function nearestTopLeft(p: { x: number, y: number }): { row: number, column: num
 
 function pointerMove(e: PointerEvent): void
 {
-    const p = canvasPoint(e);
     if (!dragging)
     {
+        const p = canvasPoint(e);
         const at = edgesAt(areaBox.value, p.x, p.y);
         cursor.value = at.cursor;
         edges = at.edges;
         return;
     }
-    const next = dragged(area.value, edges, nearestTopLeft(p), pressed, srcRows.value, srcColumns.value);
+    lastPointer = { clientX: e.clientX, clientY: e.clientY };
+    nudge.update(e);
+    dragTo(e);
+}
+
+// The area dragged to the pointer
+function dragTo(e: { readonly clientX: number, readonly clientY: number }): void
+{
+    const next = dragged(area.value, edges, nearestTopLeft(canvasPoint(e)), pressed, srcRows.value, srcColumns.value);
     if (next === null)
         return;
     area.value = next;
@@ -215,6 +232,7 @@ function pointerDown(e: PointerEvent): void
         return;
     pendingTrim = null;
     dragging = true;
+    lastPointer = { clientX: e.clientX, clientY: e.clientY };
     try
     {
         capturePointer((e.currentTarget as HTMLElement), e.pointerId);
@@ -232,6 +250,7 @@ function pointerUp(e: PointerEvent): void
     if (!dragging)
         return;
     dragging = false;
+    nudge.stop();
     const p = canvasPoint(e);
     const at = edgesAt(areaBox.value, p.x, p.y);
     cursor.value = at.cursor;
@@ -377,41 +396,63 @@ defineExpose({
         /></svg>
         <label>{{ t("import.dest.grid.label") }}</label>
       </div>
-      <div class="import-split">
-        <ImportGrid
-          ref="srcGrid"
-          v-model:scroll="scroll"
-          class="import-src-grid"
-          :table="src"
-          :types="false"
-          :at="{ row: 1, column: 1 }"
-          :extent="extent"
+      <!-- Java: a SplitPane, its divider in the middle at first -->
+      <SplitterGroup
+        class="import-split"
+        direction="horizontal"
+      >
+        <SplitterPanel
+          class="import-split-panel"
+          :default-size="50"
+          :min-size="5"
         >
-          <div
-            class="import-mouse-pane"
-            data-dialog-control
-            :style="{ cursor, width: extent.columns * WIDTH + 'px', height: extent.rows * ROW + 'px' }"
-            @pointermove="pointerMove"
-            @pointerdown="pointerDown"
-            @pointerup="pointerUp"
+          <ImportGrid
+            ref="srcGrid"
+            v-model:scroll="scroll"
+            class="import-src-grid"
+            :table="src"
+            :types="false"
+            :at="{ row: 1, column: 1 }"
+            :extent="extent"
           >
+            <!-- (A control: a press drags the area, not the dialog) -->
             <div
-              v-if="src !== null"
-              class="prospective-import-rectangle"
-              :style="{ left: areaBox.x + 'px', top: areaBox.y + 'px', width: areaBox.width + 'px', height: areaBox.height + 'px' }"
-            />
-          </div>
-        </ImportGrid>
-        <ImportGrid
-          ref="destGrid"
-          v-model:scroll="scroll"
-          class="import-dest-grid"
-          :table="dest"
-          :types="true"
-          :at="destAt"
-          :extent="extent"
+              ref="mousePane"
+              class="import-mouse-pane"
+              data-dialog-control
+              :style="{ cursor, width: extent.columns * WIDTH + 'px', height: extent.rows * ROW + 'px' }"
+              @pointermove="pointerMove"
+              @pointerdown="pointerDown"
+              @pointerup="pointerUp"
+            >
+              <div
+                v-if="src !== null"
+                class="prospective-import-rectangle"
+                :style="{ left: areaBox.x + 'px', top: areaBox.y + 'px', width: areaBox.width + 'px', height: areaBox.height + 'px' }"
+              />
+            </div>
+          </ImportGrid>
+        </SplitterPanel>
+        <SplitterResizeHandle
+          class="import-split-divider"
+          :aria-label="t('import.split.divider')"
         />
-      </div>
+        <SplitterPanel
+          class="import-split-panel"
+          :default-size="50"
+          :min-size="5"
+        >
+          <ImportGrid
+            ref="destGrid"
+            v-model:scroll="scroll"
+            class="import-dest-grid"
+            :table="dest"
+            :types="true"
+            :at="destAt"
+            :extent="extent"
+          />
+        </SplitterPanel>
+      </SplitterGroup>
       <div class="import-undo-reset-panel">
         <button
           type="button"
@@ -489,14 +530,28 @@ defineExpose({
     stroke-width: 2;
 }
 .import-split {
-    display: flex;
     flex: 1;
     min-height: 0;
-    gap: 4px;
+}
+.import-split-panel {
+    display: flex;
 }
 .import-src-grid, .import-dest-grid {
     flex: 1;
     min-width: 0;
+}
+/* JavaFX's modena.css: .split-pane-divider, 0.25em either side, a border line each side */
+.import-split-divider {
+    flex: 0 0 6px;
+    box-sizing: border-box;
+    border-left: 1px solid #b5b5b5;
+    border-right: 1px solid #b5b5b5;
+    background: #ececec;
+    cursor: col-resize;
+}
+.import-split-divider:focus-visible {
+    outline: 2px solid var(--focus-color);
+    outline-offset: -2px;
 }
 .import-mouse-pane {
     position: absolute;

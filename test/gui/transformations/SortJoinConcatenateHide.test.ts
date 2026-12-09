@@ -37,6 +37,7 @@ describe("Sort", () =>
         await userEvent.click(panes()[0]!.querySelector(".sort-direction-button")!);
         expect(examples(panes()[0]!)).toEqual(["99", "1"]);
         // B, clicked in T (no field edited lately), is added at the end, ascending, with text's examples:
+        // (Not a wait for the page: a field edited in the last 200 ms takes what is picked)
         await sleep(300);
         await pickAt(columnHeader("T", "B"));
         await vi.waitUntil(() => panes().length === 2);
@@ -135,7 +136,7 @@ describe("Concatenate", () =>
         const a = await start();
         const pos = new CellPosition(CellPosition.row(8), CellPosition.col(1));
         a.mainWindow()!.grid()!.grid._test_keyboardMoveTo(pos);
-        await sleep(300);
+        await settled();
         await userEvent.keyboard("{Enter}");
         await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-new-transform")));
         await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-transform-concatenate")));
@@ -144,6 +145,7 @@ describe("Concatenate", () =>
         await write("T");
         await push("Enter");
         // Then U, clicked in the grid (no field edited lately), is added at the end:
+        // (Not a wait for the page: a field edited in the last 200 ms takes what is picked)
         await sleep(300);
         await pickAt(document.querySelector('[data-table="U"] .table-title')!.getBoundingClientRect());
         await vi.waitUntil(() => fields().length === 2 && fields()[1]!.value === "U");
@@ -152,7 +154,7 @@ describe("Concatenate", () =>
         await userEvent.click(document.querySelector(".id-fancylist-add")!);
         await vi.waitUntil(() => fields().length === 3 && document.activeElement === fields()[2]);
         await write(id.substring(0, 3));
-        await sleep(200);
+        await settled();
         expect([...document.querySelectorAll(".autocomplete .completion-cell-text")].map(e => e.textContent)).not.toContain(id);
         await moveAndDismissPopupsAtPos(centre(".ok-button"));
         // (A blank table isn't a valid name: deleted, it's fine)
@@ -190,7 +192,7 @@ describe("Concatenate", () =>
         // (Not renamed)
         expect(table<Concatenate>(a, "C").getId().getRaw()).toBe("C");
         await vi.waitUntil(() => hatPart("C", "without source column") !== undefined);
-        await settled(a);
+        await settled();
 
         await userEvent.click(hatPart("C", "T")!);
         const fields = await vi.waitUntil(() => { const f = [...document.querySelectorAll<HTMLInputElement>(".table-list-dialog .pick-table-field")]; return f.length === 2 ? f : null; }, { timeout: 5000 });
@@ -250,17 +252,17 @@ describe("Hide columns and Custom columns", () =>
         await vi.waitUntil(() => columnNames().join() === "B");
         expect(a.mainWindow()!.grid()!.displays().find(d => d.info.id === "T")!.info.display).toBe("CUSTOM");
         // Custom again starts with A hidden; cancelled, it stays:
-        await settled(a);
+        await settled();
         await menu(".id-tableDisplay-menu-show-custom");
         await vi.waitUntil(() => document.querySelectorAll(".hidden-columns-list-view [role=option]").length === 1, { timeout: 5000 });
         await userEvent.click(document.querySelector(".cancel-button")!);
-        await sleep(200);
+        await settled();
         expect(columnNames()).toEqual(["B"]);
         // All columns clears the list:
-        await settled(a);
+        await settled();
         await menu(".id-tableDisplay-menu-show-all");
         await vi.waitUntil(() => columnNames().join() === "A,B");
-        await settled(a);
+        await settled();
         await menu(".id-tableDisplay-menu-show-custom");
         await vi.waitUntil(() => document.querySelectorAll(".shown-columns-list-view [role=option]").length === 2, { timeout: 5000 });
         expect(document.querySelectorAll(".hidden-columns-list-view [role=option]").length).toBe(0);

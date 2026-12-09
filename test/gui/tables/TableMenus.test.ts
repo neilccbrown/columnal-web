@@ -11,9 +11,9 @@ import { copyToClipboard, setClipboardText } from "../base/clipboard.js";
 import { push, write } from "../base/keyboard.js";
 import { selectAllCurrentTextField } from "../base/textField.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { clickMenu, closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { GRID_FIXTURE } from "../fixtures/gridFixture.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -118,7 +118,7 @@ test("pasting copied values into an empty cell makes a data table of them there,
     await vi.waitUntil(() => document.querySelector(".guess-format-content") !== null, { timeout: 5000 });
     await userEvent.click(document.querySelector(".guess-format-content")!.closest("[role=dialog]")!.querySelector(".cancel-button")!);
     await vi.waitUntil(() => document.querySelector(".guess-format-content") === null);
-    await sleep(300);
+    await settled();
     expect(tables()).toBe(2);
 
     await copyToClipboard(async () =>
@@ -292,7 +292,7 @@ test("editing a column's type converts its values, and a used table name can't b
     await write("C");
     await vi.waitUntil(() => field.classList.contains("has-error"));
     await push("Enter");
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await settled();
     expect(engineHost(a).tableManager.getAllTables().map(t => t.getId().getRaw()).sort()).toEqual(["C", "T"]);
 });
 
@@ -336,7 +336,7 @@ test("editing a column starts from its own default value, which OK keeps", async
     await vi.waitUntil(() => (field as HTMLTextAreaElement).value.trim() === "7");
     await userEvent.click(document.querySelector(".ok-button")!);
     await vi.waitUntil(() => document.querySelector(".edit-column-content") === null);
-    await engineHost(a).idle();
+    await settled();
     const after = n().getAllTables().find(t => t.getId().getRaw() === "T")!;
     expect(after.getData().getColumns()[0]!.getDefaultValue()!.toString()).toBe("7");
 });

@@ -21,8 +21,8 @@ import { clickOnItemInBounds } from "../base/clickTableLocation.js";
 import { doubleOk } from "../base/doubleOk.js";
 import { getFocusOwner } from "../base/focusOwner.js";
 import { push } from "../base/keyboard.js";
-import { sleep } from "../base/util.js";
 import { closeApp, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -44,14 +44,15 @@ async function testLoadNameResolution(expressionSrc: string, expectedLoaded: str
     const a = app = await renderApp([{ name: "P", content }], 0);
     await waitForLoaded();
     await vi.waitUntil(() => document.querySelectorAll(".table").length === 2);
-    await sleep(1000);
+    await settled();
 
     const targetPos = new CellPosition(CellPosition.row(5), CellPosition.col(5));
     await clickOnItemInBounds(".table-display-column-title", a.mainWindow()!.grid()!.grid, new RectangleBounds(targetPos, targetPos));
-    await sleep(500);
+    // (Once the dialog has what it needs from the engine, and has focused its name field: Java slept 500 ms)
+    await settled();
     await vi.waitUntil(() => document.activeElement?.closest(".column-name-text-field, .errorable-text-field") !== null);
     await push("Tab");
-    await sleep(100);
+    await settled();
     const content2 = getEditorDisplay();
     expect(content2._test_getRawText()).toBe(expectedLoaded);
 

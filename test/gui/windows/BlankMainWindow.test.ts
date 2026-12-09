@@ -24,7 +24,7 @@ import { enterType } from "../base/enterType.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { clickMenu, closeApp, renderApp, shownProject, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { allSaved, clickMenu, closeApp, renderApp, type RenderedApp, shownProject, waitForLoaded } from "../fixtures/app.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -86,6 +86,22 @@ test("testCloseMenu", async () =>
     expect(shownProject()).toBeNull();
 });
 
+// Not in Java's tests: View.createTable blurs the grid while the new-table dialog shows
+test("the grid is blurred while the new-table dialog shows", async () =>
+{
+    app = await start();
+    const grid = document.querySelector<HTMLElement>(".main-grid")!;
+    expect(getComputedStyle(grid).filter).toBe("none");
+    grid.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
+    await keyboardMoveTo(app.mainWindow()!.grid()!.grid, NEW_TABLE_POS);
+    await userEvent.click(await vi.waitUntil(() => document.querySelector(".create-table-grid-button")));
+    await vi.waitUntil(() => document.querySelector(".id-new-data"));
+    expect(getComputedStyle(grid).filter).toMatch(/^blur\(/);
+    await push("Escape");
+    await vi.waitUntil(() => document.querySelector(".id-new-data") === null);
+    expect(getComputedStyle(grid).filter).toBe("none");
+});
+
 const shortcut = (key: string): string => isMac() ? `{Meta>}${key}{/Meta}` : `{Control>}${key}{/Control}`;
 
 function tableManager(a: RenderedApp): TableManager
@@ -93,10 +109,10 @@ function tableManager(a: RenderedApp): TableManager
     return a.transports.at(-1)!.host.tableManager;
 }
 
+// (The engine's work done, the page caught up, and the project saved)
 async function idle(a: RenderedApp): Promise<void>
 {
-    await a.mainWindow()!.engine.client.whenIdle();
-    await new Promise(r => setTimeout(r, 50));
+    await allSaved(a);
 }
 
 function count(selector: string): number
@@ -130,8 +146,6 @@ async function makeNewDataEntryTable(a: RenderedApp, targetPos: CellPosition, ta
 async function undo(a: RenderedApp): Promise<void>
 {
     await clickMenu("id-menu-edit", "id-menu-edit-undo");
-    await idle(a);
-    await new Promise(r => setTimeout(r, 300));
     await idle(a);
 }
 

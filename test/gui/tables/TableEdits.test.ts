@@ -42,6 +42,7 @@ import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo, keyboardMoveToTableCell, waitForScrollToStop } from "../base/scrollTo.js";
 import { selectAllCurrentTextField } from "../base/textField.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 /*
  * We glue together all combinations of two transforms, from:
@@ -319,7 +320,7 @@ test("testRenameColumn", async () =>
 
         // Renaming involves thread hopping, so wait for a bit:
         await vi.waitUntil(() => document.querySelector(".edit-column-content") === null);
-        await engineHost(s.app).idle();
+        await settled();
         // Fetch the sorted transformation and check the column names (checks rename, and propagation):
         await vi.waitUntil(() =>
         {
@@ -386,8 +387,7 @@ test("testDeleteColumn", async () =>
                 await push("Escape");
         }
 
-        await engineHost(s.app).idle();
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await settled();
         const table = engineHost(s.app).tableManager.getSingleTableOrThrow(picked.getFirst());
         const columnAfter = table.getData().getColumnOrNull(picked.getSecond());
         if (table instanceof ImmediateDataSource)

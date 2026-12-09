@@ -11,6 +11,8 @@ export interface Engine
 }
 
 const ENGINE: InjectionKey<Engine> = Symbol("engine");
+// The engines started and not yet stopped (for the GUI tests, which wait for them to be idle)
+const live = new Set<EngineClient>();
 
 /** Starts the engine for this component and its descendants, and stops it when it unmounts. */
 export function provideEngine(transport: EngineTransport): Engine
@@ -18,8 +20,10 @@ export function provideEngine(transport: EngineTransport): Engine
     const client = markRaw(new EngineClient(transport));
     const engine: Engine = { client, tables: markRaw(new EngineTablesStore(client)) };
     provide(ENGINE, engine);
+    live.add(client);
     onBeforeUnmount(() =>
     {
+        live.delete(client);
         engine.tables.stop();
         client.close();
     });
@@ -32,4 +36,10 @@ export function useEngine(): Engine
     if (engine === undefined)
         throw new Error("useEngine() outside App");
     return engine;
+}
+
+/** For the GUI tests: the engines started and not yet stopped. */
+export function _test_liveEngines(): readonly EngineClient[]
+{
+    return [...live];
 }

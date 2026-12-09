@@ -1,5 +1,6 @@
 // Typing, as TestFX's write and push did.
 import { server, userEvent } from "vitest/browser";
+import { pageUpdated } from "./settled.js";
 
 /**
  * Tab, as the tests press it.  Safari's Tab (as WebKit's) moves only between text fields, skipping
@@ -32,7 +33,7 @@ export async function write(text: string): Promise<void>
         {
             document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: first, bubbles: true, cancelable: true }));
             // (As userEvent's keyboard waits for the page after a key)
-            await new Promise(resolve => setTimeout(resolve, 50));
+            await pageUpdated();
             rest = run.slice(first.length);
         }
         if (rest === "")

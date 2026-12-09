@@ -31,6 +31,8 @@ export class ProjectSession
     private readonly undoManager = new UndoManager();
     // Saves are made one after another:
     private saving: Promise<void> = Promise.resolve();
+    // The last undo (for the GUI tests to wait for):
+    private undoing: Promise<void> = Promise.resolve();
 
     public constructor(
         private readonly store: ProjectStore,
@@ -56,6 +58,17 @@ export class ProjectSession
     public _test_getSaveCount(): number
     {
         return this.saveCount;
+    }
+
+    /** For the GUI tests: resolves once the saves and undo begun so far (and any they began) are done. */
+    public async _test_whenDone(): Promise<void>
+    {
+        for (let saving = this.saving, undoing = this.undoing; ; saving = this.saving, undoing = this.undoing)
+        {
+            await Promise.all([saving, undoing]).catch(() => {});
+            if (saving === this.saving && undoing === this.undoing)
+                return;
+        }
     }
 
     /**
@@ -163,7 +176,14 @@ export class ProjectSession
      * more was saved.)  Here nothing happens while read-only (Java's would then enable writing, even
      * after a loading error), as a tab with the project open in another mustn't write it.
      */
-    public async undo(): Promise<void>
+    public undo(): Promise<void>
+    {
+        const undoing = this.doUndo();
+        this.undoing = undoing;
+        return undoing;
+    }
+
+    private async doUndo(): Promise<void>
     {
         if (this.readOnly)
             return;

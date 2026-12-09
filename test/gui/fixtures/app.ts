@@ -11,6 +11,7 @@ import { EngineHost } from "../../../src/gui/engine/EngineHost.js";
 import { InPageTransport } from "../../../src/gui/engine/transports.js";
 import { projectHash } from "../../../src/gui/project/appContext.js";
 import { ProjectStore } from "../../../src/gui/project/ProjectStore.js";
+import { settled } from "../base/settled.js";
 
 type AppInstance = InstanceType<typeof App>;
 
@@ -87,6 +88,27 @@ export async function clickMenu(menuClass: string, itemClass: string): Promise<v
     await userEvent.click(document.querySelector(".menu-bar ." + menuClass)!);
     await vi.waitUntil(() => document.querySelector("." + itemClass) !== null);
     await userEvent.click(document.querySelector("." + itemClass)!);
+}
+
+/**
+ * Waits for the engine and the page to settle, and the project's saves (and undo) to finish, until no
+ * more saves begin: what is saved then is all a change will save.
+ */
+export async function allSaved(app: RenderedApp): Promise<void>
+{
+    const session = app.mainWindow()?.session() ?? null;
+    if (session === null)
+    {
+        await settled();
+        return;
+    }
+    let saves = -1;
+    for (let round = 0; round < 10 && session._test_getSaveCount() !== saves; round++)
+    {
+        saves = session._test_getSaveCount();
+        await settled();
+        await session._test_whenDone();
+    }
 }
 
 export async function closeApp(app: RenderedApp): Promise<void>

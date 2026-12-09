@@ -5,9 +5,9 @@ import { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBo
 import { clickOnItemInBounds } from "../base/clickTableLocation.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { setClipboardText } from "../base/clipboard.js";
-import { sleep } from "../base/util.js";
 import { closeStarted, start } from "../transformations/fixtures.js";
 import { cells, description, drag, importFile, newTables, ok, PEOPLE, ROW, tableValues, TARGET, texts, WIDTH } from "./fixtures.js";
+import { settled } from "../base/settled.js";
 
 afterEach(closeStarted);
 
@@ -85,7 +85,7 @@ test("a link's table is named after the link's file", async () =>
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-import-url")));
     const field = await vi.waitUntil(() => document.querySelector<HTMLInputElement>(".import-link-field"), { timeout: 5000 });
     await vi.waitUntil(() => field.value !== "", { timeout: 5000 });
-    await sleep(100);
+    await settled();
     await userEvent.click(document.querySelector(".import-link-contents")!.closest("[role=dialog]")!.querySelector(".ok-button")!);
     await vi.waitUntil(() => cells(".import-dest-grid").length === 3, { timeout: 5000 });
     await ok();

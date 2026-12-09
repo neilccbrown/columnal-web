@@ -35,6 +35,7 @@ import { withItemInBounds } from "../base/clickTableLocation.js";
 import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -80,8 +81,7 @@ test("propDelete", () => checkProperty([new GenTypeAndValueGen(), new GenTypeAnd
     await triggerTableHeaderContextMenu(grid.grid, position);
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-tableDisplay-menu-delete")));
     await vi.waitUntil(() => engineHost(a).tableManager.getSingleTableOrNull(tableIds[tableToDelete]!) === null);
-    await engineHost(a).idle();
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await settled();
 
     // Now check that the cells are gone for table and dependents:
     for (let i = tableToDelete; i < 3; i++)
@@ -110,7 +110,7 @@ test("propDelete", () => checkProperty([new GenTypeAndValueGen(), new GenTypeAnd
             addTransformation(manager, "T1", "T2", CellPosition.ORIGIN.offsetByRowCols(1, 7), r);
             break;
     }
-    await engineHost(a).idle();
+    await settled();
 
     // Check all cells are found this time, will throw if not:
     for (let i = tableToDelete; i < 3; i++)
@@ -146,10 +146,10 @@ async function changeValue(a: RenderedApp, colA: GenTypeAndValueGen.TypeAndValue
     await userEvent.keyboard(isMac() ? "{Meta>}a{/Meta}" : "{Control>}a{/Control}");
     await write(textToType(colType.getType(), newVal, r, true));
     await push("Enter");
-    await engineHost(a).idle();
+    await settled();
     await vi.waitUntil(() => allLoaded(a, tableLength));
     // (Java slept for 2 s here)
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await settled();
 
     checkAllMatch(colA.getType(), getDataViaGraphics(a, 0));
     checkAllMatch(colB.getType(), getDataViaGraphics(a, 1));

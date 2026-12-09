@@ -16,6 +16,7 @@ import { GridArea } from "../../../src/gui-logic/stf/gui/grid/GridArea.js";
 import { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGrid.js";
 import TableGrid from "../../../src/gui/grid/TableGrid.vue";
 import { checkProperty, Generator, type GenerationStatus, type SourceOfRandomness } from "../../support/quickcheck.js";
+import { settled } from "../base/settled.js";
 
 const ORIGINAL_SCROLL = 5001.0;
 // (The browser's scroll positions are whole, or nearly, pixels; Java's were exact.  WebKit reports the
@@ -185,7 +186,7 @@ test("scrollXYBy", () => checkProperty([new GenScrollAmounts(), new GenScrollAmo
     // Scroll to the middle to begin with so we don't get clamped:
     requestScrollBy(Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER);
     requestScrollBy(-ORIGINAL_SCROLL, -ORIGINAL_SCROLL);
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await settled();
 
     // Check window has sized properly:
     expect(scroller.clientHeight).toBeGreaterThanOrEqual(500.0);

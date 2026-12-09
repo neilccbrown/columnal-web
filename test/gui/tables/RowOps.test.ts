@@ -31,6 +31,7 @@ import { collapse, exportToCSVAndCheck } from "../base/checkCSV.js";
 import { clickAt } from "../base/clickTableLocation.js";
 import { keyboardMoveTo, keyboardMoveToTableCell } from "../base/scrollTo.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -103,7 +104,7 @@ test("propTestDeleteRow", () => checkProperty([new CompositeGenerator<Expression
     await triggerRowLabelContextMenu(a, srcId, randomRow);
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-virtGrid-row-delete")));
     await vi.waitUntil(() => engineHost(a).tableManager.getAllTables().find(t => t.getId().getRaw() === srcId)!.getData().getLength() === expressionValue.recordSet.getLength() - 1);
-    await engineHost(a).idle();
+    await settled();
     await scrollToRow(a, calculatedId, randomRow === 0 ? randomRow : randomRow - 1);
 
     // There's now several aspects to check:
@@ -193,7 +194,7 @@ test("propTestInsertRow", () => checkProperty([new GenImmediateData(), new GenRa
         await userEvent.click(arrow);
     }
     await vi.waitUntil(() => src().getData().getLength() === srcLength + 1);
-    await engineHost(a).idle();
+    await settled();
 
     // There's now several aspects to check:
     // - The row now has the default data in srcData.

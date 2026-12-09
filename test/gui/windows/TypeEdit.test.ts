@@ -18,7 +18,8 @@ import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { fileSection } from "../base/savedFile.js";
 import { selectAllCurrentTextField } from "../base/textField.js";
-import { clickMenu, closeApp, engineHost, renderApp, savedFile, shownProject, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { allSaved, clickMenu, closeApp, engineHost, renderApp, type RenderedApp, savedFile, shownProject, waitForLoaded } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -52,12 +53,10 @@ async function openTypesDialog(): Promise<void>
 // Java: clickOn(".close-button"), then reading the saved file's types
 async function closeAndGetSavedTypes(a: RenderedApp): Promise<TypeManager>
 {
-    const before = (await a.store.get(shownProject()!))?.content;
     await userEvent.click(document.querySelector(".close-button")!);
     await vi.waitUntil(() => document.querySelector(".types-list") === null);
     // (Saved after the dialog closes)
-    await vi.waitUntil(async () => (await a.store.get(shownProject()!))?.content !== before, { timeout: 3000 }).catch(() => {});
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await allSaved(a);
     const tmpTypes = new TypeManager(new UnitManager());
     tmpTypes.loadTypeDecls(fileSection((await a.store.get(shownProject()!))!.content, "TYPES"));
     return tmpTypes;
@@ -176,7 +175,8 @@ async function deleteExistingInnerValueTags(): Promise<void>
         if (node !== undefined)
         {
             await userEvent.click(node);
-            await new Promise(resolve => setTimeout(resolve, 800));
+            // (Java slept 800 ms: the item slides out, then goes)
+            await vi.waitUntil(() => document.querySelector(".fancy-list-cell.deleting") === null);
         }
     }
     expect(document.querySelector(".small-delete"), "Small delete").toBeNull();
@@ -236,7 +236,7 @@ test("testNoOpEditType", () => checkProperty([new GenTaggedTypeDefinition(), new
     await selectFirstType();
     await userEvent.click(document.querySelector(".id-types-edit")!);
     await vi.waitUntil(() => document.querySelector(".edit-type-dialog-content") !== null);
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await settled();
     await userEvent.click(document.querySelector(".ok-button")!);
     await vi.waitUntil(() => document.querySelector(".edit-type-dialog-content") === null);
 

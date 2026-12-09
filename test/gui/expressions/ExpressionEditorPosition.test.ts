@@ -35,6 +35,7 @@ import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { sleep } from "../base/util.js";
 import { closeApp, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -86,8 +87,8 @@ async function open(extraColumns: boolean): Promise<{ a: RenderedApp, columns: n
     await vi.waitUntil(() => document.activeElement?.classList.contains("text-field") === true);
     await write("Table1");
     await push("Enter");
-    await sleep(200);
     // (The dialog shows once the engine has made the Calculate)
+    await settled();
     await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true, { timeout: 5000 });
     await write("DestCol");
     // Focus expression editor:
@@ -176,6 +177,7 @@ async function testCaretPositionsAndDisplay(r: JavaRandom, internalContent: stri
             if (caretCentre === null)
                 continue;
             await moveAndDismissPopupsAtPos(caretCentre);
+            // (Not a wait for the page: apart from the clicks before, so as not to be a double click)
             await sleep(400);
             const point = { x: caretCentre.x + 1, y: caretCentre.y };
             await clickAt(document.elementFromPoint(point.x, point.y)!, point);

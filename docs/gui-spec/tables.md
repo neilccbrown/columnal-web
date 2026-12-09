@@ -41,6 +41,7 @@ The table's parts of the grid (step 5): Java `app/.../TableDisplay.java`, `Table
   exist. Data Entry has the focus. Comment makes a comment (`comments.md`); Transform picks the
   transformation, then its source table; Check picks its source table, then its type and expression
   (`transformations.md`); Import File... and Import URL... import a table there (`importing.md`).
+  While it shows, the grid behind is blurred (Java: a `GaussianBlur` of radius 4) as well as dimmed.
 - Data Entry opens the column dialog for a new table; OK makes the table at the cell, with that one column
   and no rows. An error doing so shows in an alert ("Error creating first column").
 
@@ -201,7 +202,10 @@ The table's parts of the grid (step 5): Java `app/.../TableDisplay.java`, `Table
   made on the main thread from the engine's (`typeInfo`) each time the column dialog opens. The column's
   type goes to the engine as its saved text, and the default value as its display text, which the engine
   recognises again.
-- Not done: the blur over the grid while the new-table dialog shows, and Java's tooltip arrow hovering.
+- The grid is blurred only while the new-table dialog shows; Java kept it blurred through the dialogs
+  that followed (the column dialog, picking a transformation, picking a table by clicking the grid,
+  importing), until the table was made or the choice cancelled.
+- Not done: Java's tooltip arrow hovering.
 - The guidance on making a Calculate (Java: `DataCellSupplier`'s `GuidanceWindow`), when a cell's text
   starts with "=" (`cell-editor.md`): a small panel near the top right of the window, 300 px wide, its
   background pulsing between grey and white, which can be dragged, with Close. Its steps: "Data tables

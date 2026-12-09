@@ -5,6 +5,7 @@ import { render } from "vitest-browser-vue";
 import { defineComponent, h, ref } from "vue";
 import FancyList from "../../../src/gui/components/FancyList.vue";
 import { TAB } from "../base/keyboard.js";
+import { pageUpdated } from "../base/settled.js";
 
 function renderList(initial: string[])
 {
@@ -66,7 +67,7 @@ describe("FancyList", () =>
         await expect.poll(() => items.value).toEqual(["b", "d"]);
         expect(document.querySelectorAll(".fancy-list-cell.selected").length).toBe(0);
         await userEvent.keyboard("{Delete}");
-        await new Promise(resolve => setTimeout(resolve, 300));
+        await pageUpdated();
         expect(items.value).toEqual(["b", "d"]);
     });
 
@@ -76,7 +77,7 @@ describe("FancyList", () =>
         await userEvent.click(cell("a"));
         await userEvent.click(page.getByRole("textbox", { name: "Edit b" }));
         await userEvent.keyboard("{Backspace}");
-        await new Promise(resolve => setTimeout(resolve, 300));
+        await pageUpdated();
         expect(items.value).toEqual(["a", "b"]);
     });
 

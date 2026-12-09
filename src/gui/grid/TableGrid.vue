@@ -31,6 +31,7 @@ import { GridTableDisplay } from "./GridTableDisplay.js";
 import { columnHeaderMenu, dataCellMenu, rowLabelMenu, tableHeaderMenu } from "./tableMenus.js";
 import ExplanationDisplay from "./ExplanationDisplay.vue";
 import { arrowPath, HIGHLIGHT, type GridHighlight } from "./highlights.js";
+import { NudgeScroll } from "./nudgeScroll.js";
 import type { Picked, PickingMode } from "./picking.js";
 import { VIEWPORT } from "./viewport.js";
 
@@ -520,8 +521,13 @@ interface TableDrag
     pointer: { x: number, y: number } | null;
 }
 const tableDrag = shallowRef<TableDrag | null>(null);
-let nudge: { x: number, y: number } = { x: 0, y: 0 };
-let nudgeTimer: ReturnType<typeof setInterval> | null = null;
+const nudge = new NudgeScroll(() => scroller.value, (dx, dy) =>
+{
+    const drag = tableDrag.value;
+    // (The table moves with the pointer, which stays still as the canvas scrolls under it)
+    if (drag !== null && drag.pointer !== null)
+        tableDrag.value = { ...drag, pointer: { x: drag.pointer.x + dx, y: drag.pointer.y + dy } };
+});
 
 // The drag's top left, and its snapped destination (Java: MoveDestinationFree and MoveDestinationSnapped):
 const dragOverlays = computed(() =>
@@ -571,13 +577,13 @@ function startTableDrag(e: PointerEvent): void
         if (drag.pointer === null && Math.abs(ev.clientX - start.x) < 5 && Math.abs(ev.clientY - start.y) < 5)
             return;
         tableDrag.value = { ...drag, pointer: canvasPoint(ev) };
-        updateNudge(ev);
+        nudge.update(ev);
     };
     const up = (): void =>
     {
         target.removeEventListener("pointermove", move);
         target.removeEventListener("pointerup", up);
-        stopNudge();
+        nudge.stop();
         const overlays = dragOverlays.value;
         const drag = tableDrag.value;
         tableDrag.value = null;
@@ -586,41 +592,6 @@ function startTableDrag(e: PointerEvent): void
     };
     target.addEventListener("pointermove", move);
     target.addEventListener("pointerup", up);
-}
-
-// Java: NudgeScrollSpeed.calculateNudge: within 5 px of an edge, 500 px/s; within 30 px, 100 px/s
-function nudgeSpeed(proximity: number): number
-{
-    return proximity < 5 ? 500 : proximity < 30 ? 100 : 0;
-}
-
-function updateNudge(e: PointerEvent): void
-{
-    const s = scroller.value!;
-    const r = s.getBoundingClientRect();
-    const left = e.clientX - r.left, right = r.left + s.clientWidth - e.clientX;
-    const top = e.clientY - r.top, bottom = r.top + s.clientHeight - e.clientY;
-    nudge = { x: nudgeSpeed(right) - nudgeSpeed(left), y: nudgeSpeed(bottom) - nudgeSpeed(top) };
-    if ((nudge.x !== 0 || nudge.y !== 0) && nudgeTimer === null)
-    {
-        nudgeTimer = setInterval(() =>
-        {
-            scroller.value?.scrollBy({ left: nudge.x / 10, top: nudge.y / 10, behavior: "instant" });
-            const drag = tableDrag.value;
-            // (The table moves with the pointer, which stays still as the canvas scrolls under it)
-            if (drag !== null && drag.pointer !== null)
-                tableDrag.value = { ...drag, pointer: { x: drag.pointer.x + nudge.x / 10, y: drag.pointer.y + nudge.y / 10 } };
-        }, 100);
-    }
-    else if (nudge.x === 0 && nudge.y === 0)
-        stopNudge();
-}
-
-function stopNudge(): void
-{
-    if (nudgeTimer !== null)
-        clearInterval(nudgeTimer);
-    nudgeTimer = null;
 }
 
 // --- The resizable column bar (Java: VirtualGrid.ResizableColumnBar) ----------------------------
@@ -858,7 +829,14 @@ function ensureVisible(target: CellPosition): void
         top = y1 - s.clientHeight;
     // Java: smoothScrollToEnsureVisible
     if (left !== s.scrollLeft || top !== s.scrollTop)
+    {
         s.scrollTo({ left, top, behavior: "smooth" });
+        // (Marked until it ends, for the GUI tests to wait for; not when it can't move, as it then has no
+        // end: the scroll range's end can be a fraction, which the scroll stops short of)
+        const reachable = { left: Math.max(0, Math.min(left, s.scrollWidth - s.clientWidth)), top: Math.max(0, Math.min(top, s.scrollHeight - s.clientHeight)) };
+        if (Math.abs(reachable.left - s.scrollLeft) >= 1 || Math.abs(reachable.top - s.scrollTop) >= 1)
+            s.dataset.smoothScrolling = "";
+    }
 }
 
 const display: VirtualGrid.Display = {
@@ -882,6 +860,12 @@ function onScroll(): void
     props.grid.setLogicalScrollRow(Math.floor(s.scrollTop / ROW));
 }
 
+function onScrollEnd(): void
+{
+    if (scroller.value !== null)
+        delete scroller.value.dataset.smoothScrolling;
+}
+
 let resizeObserver: ResizeObserver | null = null;
 onMounted(() =>
 {
@@ -900,7 +884,7 @@ onBeforeUnmount(() =>
 {
     clearHover();
     resizeObserver?.disconnect();
-    stopNudge();
+    nudge.stop();
     props.grid.setDisplay(null);
 });
 
@@ -1045,6 +1029,7 @@ defineExpose({
         tabindex="0"
         data-testid="grid"
         @scroll.passive="onScroll"
+        @scrollend.passive="onScrollEnd"
         @keydown="onKeyDown"
         @pointerdown="onPointerDown"
         @click="onClick"

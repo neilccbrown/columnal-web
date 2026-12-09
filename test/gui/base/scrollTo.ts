@@ -11,7 +11,8 @@ import type { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGri
 import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
 import { isMac } from "../../../src/gui/shortcuts.js";
 import { getFocusOwner } from "./focusOwner.js";
-import { describeElement, sleep } from "./util.js";
+import { settled } from "./settled.js";
+import { describeElement } from "./util.js";
 
 function enclosingScroll(target: Element): HTMLElement | null
 {
@@ -77,26 +78,26 @@ export async function keyboardMoveTo(virtualGrid: VirtualGrid, target: CellPosit
         for (let attempts = 0; (virtualGrid.getSelection()?.positionToEnsureInView().columnIndex ?? Number.MAX_SAFE_INTEGER) < target.columnIndex && attempts < maxAttempts; attempts++)
             await userEvent.keyboard("{ArrowRight}");
     }
-    // Wait for smooth scroll to finish (a long way takes longer than Java's 300 ms):
-    await sleep(300);
+    // Wait for smooth scroll to finish (Java slept 300 ms):
     await waitForScrollToStop();
     const selection = virtualGrid.getSelection();
     expect(selection !== null && (selection.isExactly(target) || selection.getActivateTarget().equals(target)),
         `Selected is ${String(selection)} aiming for ${target.toString()} focus owner is ${describeElement(getFocusOwner())}${bypassGUI ? " bypassed GUI" : " used GUI"}`).toBe(true);
 }
 
-/** Waits until the grid's scroll position stays the same for 100 ms. */
+/**
+ * Waits for the page to catch up, then for the grid's smooth scroll (to the selection) to end, if one is
+ * under way (the grid marks its scroller until the scroll's scrollend), and for the page to catch up with
+ * where it scrolled to (the rows in view).
+ */
 export async function waitForScrollToStop(): Promise<void>
 {
+    await settled();
     const scroller = document.querySelector<HTMLElement>("[data-testid=grid]");
-    if (scroller === null)
+    if (scroller === null || scroller.dataset.smoothScrolling === undefined)
         return;
-    let last = "";
-    for (let now = `${scroller.scrollLeft},${scroller.scrollTop}`; now !== last; now = `${scroller.scrollLeft},${scroller.scrollTop}`)
-    {
-        last = now;
-        await sleep(100);
-    }
+    await vi.waitUntil(() => scroller.dataset.smoothScrolling === undefined, { timeout: 10_000 });
+    await settled();
 }
 
 /** Moves to a data cell of a table (Java: keyboardMoveTo(virtualGrid, tableManager, tableId, row, col)), and returns its position. */

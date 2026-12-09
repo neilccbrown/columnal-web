@@ -13,7 +13,6 @@ import { Aggregate } from "../../../src/engine/transformations/transformations/A
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
-import { sleep } from "../base/util.js";
 import { engineHost, type RenderedApp } from "../fixtures/app.js";
 import { at, centre, closeStarted, columnHeader, columnId, hatPart, pickAt, settled, start, table, tableId } from "./fixtures.js";
 
@@ -28,7 +27,7 @@ const editorText = (): string => document.querySelector(".edit-column-expression
 async function newAggregate(a: RenderedApp): Promise<void>
 {
     a.mainWindow()!.grid()!.grid._test_keyboardMoveTo(new CellPosition(CellPosition.row(8), CellPosition.col(1)));
-    await sleep(300);
+    await settled();
     await userEvent.keyboard("{Enter}");
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-new-transform")));
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-transform-aggregate")));
@@ -158,7 +157,7 @@ describe("An Aggregate's split and columns", () =>
     test("a column's header edits it, with the split; the column menu adds one at the end", async () =>
     {
         const a = await withAggregate();
-        await settled(a);
+        await settled();
         await userEvent.click(await vi.waitUntil(() => [...document.querySelectorAll<HTMLElement>('[data-table="G"] .column-name')].find(e => e.textContent.trim() === "N")));
         await vi.waitUntil(() => editorText() === "group count", { timeout: 5000 });
         expect(document.querySelector<HTMLInputElement>(".column-name-text-field input, input.column-name-text-field")?.value).toBe("N");
@@ -171,7 +170,7 @@ describe("An Aggregate's split and columns", () =>
         await vi.waitUntil(() => table<Aggregate>(a, "G").getSplitBy().length === 1, { timeout: 5000 });
         expect(columns(table<Aggregate>(a, "G"))).toEqual([["N", "var\\\\group count"]]);
 
-        await settled(a);
+        await settled();
         await userEvent.click([...document.querySelectorAll<HTMLElement>('[data-table="G"] .column-name')].find(e => e.textContent.trim() === "N")!, { button: "right" });
         await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-virtGrid-column-addBefore")));
         await vi.waitUntil(() => document.querySelector(".split-by-pane") !== null, { timeout: 5000 });

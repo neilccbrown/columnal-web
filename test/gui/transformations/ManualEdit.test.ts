@@ -38,7 +38,6 @@ import { copyToClipboard, recordsOnClipboard } from "../base/clipboard.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo, keyboardMoveToTableCell, scrollTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { GenDataAndTransforms } from "./GenDataAndTransforms.js";
 
@@ -51,6 +50,7 @@ afterEach(async () =>
 });
 
 import ComparableValue = DataTypeUtility.ComparableValue;
+import { settled } from "../base/settled.js";
 type Replacements = Map<string, TreeMap<ComparableValue, ComparableEither<string, ComparableValue>>>;
 
 // Java: ValueMaker, whose source of randomness is made (once) from the first Random given
@@ -141,7 +141,7 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
     await waitForLoaded();
     const mgr = engineHost(a).tableManager;
     await vi.waitUntil(() => document.querySelectorAll(".table").length === mgr.getAllTables().length, { timeout: 10_000 });
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     const grid = a.mainWindow()!.grid()!;
     const display = (id: TableId): GridTableDisplay | undefined => grid.displays().find(d => d.info.id === id.getRaw());
@@ -259,7 +259,7 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
             await userEvent.click(document.querySelector(".yes-button")!);
             await vi.waitUntil(() => !alertShowing());
 
-            await a.mainWindow()!.engine.client.request("idle");
+            await settled();
             expect(display(srcTableId)!.getCell(row, col)).toEqual(oldContent);
             expect(cellPos).not.toBeNull();
             // Now fall through to fill in same details as creating directly...
@@ -300,7 +300,7 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
     const manualEditId = ManualEdit.suggestedName(findReplaceKeyColumn()?.getName() ?? null, replacementsSoFar);
     const findManualEdit = (): ManualEdit => mgr.getSingleTableOrThrow(manualEditId) as ManualEdit;
     await vi.waitUntil(() => mgr.getSingleTableOrNull(manualEditId) instanceof ManualEdit && display(manualEditId) !== undefined, { timeout: 5000 });
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
 
     // Add a sort transformation, sorting the edit transformation by a random column:
     const targetSortPos = mgr.getNextInsertPosition(manualEditId).offsetByRowCols(2, 0);
@@ -337,7 +337,7 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
 
         expect(alertShowing()).toBe(false);
         await keyboardMoveToTableCell(grid.grid, display(manualEditId)!, row, col);
-        await sleep(200);
+        await settled();
         expect(alertShowing()).toBe(false);
         await push("Enter");
         // If key has an error, we should get a dialog.
@@ -353,7 +353,7 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
             await userEvent.keyboard(isMac() ? "{Meta>}a{/Meta}" : "{Control>}a{/Control}");
             await write(toEnter.either(s => s, v => textToType(columnTypes[col]!.getDataType(), v.getValue(), r, true)));
             await push("Enter");
-            await a.mainWindow()!.engine.client.request("idle");
+            await settled();
         }
     }
 
@@ -363,7 +363,8 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
         // (Java clicked the link programmatically, as hats may overlap)
         (await vi.waitUntil(() => document.querySelector<HTMLElement>(`.table-hat[data-table="${CSS.escape(sortId.getRaw())}"] .edit-sort-by`), { timeout: 5000 })).click();
         await userEvent.click(await vi.waitUntil(() => document.querySelector(".sort-list-dialog .small-delete"), { timeout: 5000 }));
-        await sleep(500);
+        // (Java slept 500 ms: the item slides out, then goes)
+        await vi.waitUntil(() => document.querySelector(".fancy-list-cell.deleting") === null);
         await userEvent.click(document.querySelector(".sort-list-dialog .id-fancylist-add")!);
         sortEditByColumn = findSrc().getData().getColumnIds()[r.nextInt(numColumns)]!;
         await vi.waitUntil(() => document.activeElement?.classList.contains("sort-column-field") === true);
@@ -376,7 +377,7 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
     }
 
     // Now check output values by getting them from clipboard:
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
     expected = makeExpected(findSrc().getData(), findReplaceKeyColumn()?.getName() ?? null, replacementsSoFar, null);
     expect(replacementsText(actualReplacements(findManualEdit()))).toEqual(replacementsText(replacementsSoFar));
     checkEqual(expected, await copyValues(a, manualEditId));
@@ -465,7 +466,7 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
     // Check everything is up to date after deletions:
     await vi.waitUntil(() => replacementsText(actualReplacements(findManualEdit())).join() === replacementsText(replacementsSoFar).join(), { timeout: 5000 }).catch(() => {});
     expect(replacementsText(actualReplacements(findManualEdit()))).toEqual(replacementsText(replacementsSoFar));
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
     expected = makeExpected(findSrc().getData(), findReplaceKeyColumn()?.getName() ?? null, replacementsSoFar, null);
     checkEqual(expected, await copyValues(a, manualEditId));
     checkEqual(expected, getGraphicalContent(display(manualEditId)!, findManualEdit().getData()));

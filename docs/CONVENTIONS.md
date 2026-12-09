@@ -407,6 +407,16 @@ install and before `dev`, `build`, `test` and `typecheck`.
   `vitest.browser.config.ts`): when Vite found one mid-run it reloaded with two copies of Vue. The test
   files run one at a time (`fileParallelism: false`): files in parallel share the browser's keyboard
   focus, so one file's typing can land in another's field.
+- GUI tests wait for the cause of a change rather than for a time (from Phase 13): `settled()`
+  (`test/gui/base/settled.ts`) resolves once each running engine is idle, with its events received, Vue
+  has updated the page and two frames are drawn, again while the page asked the engine for more; then a
+  test checks once (also that something didn't happen). `pageUpdated()` is the page's part alone, and
+  `allSaved(app)` (`test/gui/fixtures/app.ts`) also waits for the project's saves and undo.
+  `keyboardMoveTo` waits for the grid's smooth scroll to end (the grid marks its scroller,
+  `data-smooth-scrolling`, until `scrollend`). Where a change has no such cause, poll for it (`vi.waitUntil`,
+  `expect.poll`; 5 s, `test/gui/setup.ts`). A fixed sleep is left only where the timing is what's tested
+  (a hover's delay, clicks apart so as not to be a double click, a dialog's window of 200 to 300 ms for
+  what was focused or pressed lately, undo's grouping), with a comment saying so.
 - The Java GUI tests' generic traits are helpers in `test/gui/base/` (one module per trait, e.g.
   `selectGivenComboBoxItem` in `comboUtil.ts`); the traits for tables, types and expressions join them in the
   phases that build those. The clipboard works in tests (the browser config grants the permissions).

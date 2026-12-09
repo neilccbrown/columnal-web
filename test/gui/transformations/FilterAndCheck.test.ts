@@ -32,8 +32,8 @@ import { clickOnItemInBounds } from "../base/clickTableLocation.js";
 import { selectGivenComboBoxItem } from "../base/comboUtil.js";
 import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { clickMenu, closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -69,8 +69,7 @@ async function start(more: (mgr: TableManager, parse: (src: string) => Expressio
     await vi.waitUntil(() => document.querySelectorAll(".table").length === count);
     // (Once the engine has done its work since loading, and the page has caught up: the tables' order on
     // the page can change meanwhile, which a click by element, made into a selector, wouldn't follow)
-    await a.mainWindow()!.engine.client.request("idle");
-    await sleep(200);
+    await settled();
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     return a;
 }
@@ -152,8 +151,7 @@ describe("Filter", () =>
         await vi.waitUntil(() => filters(a).some(f => f.getId().getRaw() === "Filt B" && saved(f.getFilterExpression()) === "column\\\\B > 10"), { timeout: 5000 });
 
         // One with a name of its own keeps it (once the page has the renamed Filter):
-        await a.mainWindow()!.engine.client.request("idle");
-        await sleep(200);
+        await settled();
         await userEvent.click(await vi.waitUntil(() => hatExpression("Mine", "A > 1")));
         await vi.waitUntil(() => editorFocused(), { timeout: 5000 });
         await selectAll();

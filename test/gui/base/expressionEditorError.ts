@@ -30,7 +30,7 @@ import { settle, waitForOneEditor } from "./editorDisplay.js";
 import { push, write } from "./keyboard.js";
 import { moveAndDismissPopupsAtPos } from "./popup.js";
 import { scrollTo } from "./scrollTo.js";
-import { sleep } from "./util.js";
+import { settled } from "./settled.js";
 
 export { e } from "../../gui-logic/lex-editor/EditorTestUtil.js";
 
@@ -84,8 +84,8 @@ export async function testError(expression: string, ...errors: ExpectedError[]):
     await vi.waitUntil(() => document.activeElement?.classList.contains("text-field") === true);
     await write("Table1");
     await push("Enter");
-    await sleep(200);
-    // (The dialog shows once the engine has made the Calculate)
+    // (The dialog shows once the engine has made the Calculate; Java slept 200 ms)
+    await settled();
     await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true, { timeout: 5000 });
     await write("DestCol");
     // Focus expression editor:
@@ -106,7 +106,7 @@ export async function testError(expression: string, ...errors: ExpectedError[]):
         // Clicking OK should be fine:
         await moveAndDismissPopupsAtPos(centre(document.querySelector(".ok-button")!));
         await userEvent.click(document.querySelector(".ok-button")!);
-        await sleep(300);
+        await settled();
         expect(showing(".expression-editor"), "Expression editor").toBe(false);
     }
     else
@@ -153,7 +153,7 @@ export async function testError(expression: string, ...errors: ExpectedError[]):
             // Click ok and check dialog remains and error shows up
             await moveAndDismissPopupsAtPos(centre(document.querySelector(".ok-button")!));
             await userEvent.click(document.querySelector(".ok-button")!);
-            await sleep(300);
+            await settled();
             // Make sure it's still showing:
             expect(showing(".expression-editor"), "Expression editor still showing").toBe(true);
             assertErrorShowing(true, null);

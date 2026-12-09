@@ -31,7 +31,7 @@ const theR = (a: RenderedApp): RTransformation => engineHost(a).tableManager.get
 async function openFromHat(a: RenderedApp, id: string): Promise<void>
 {
     await engineHost(a)._test_whenRDone();
-    await settled(a);
+    await settled();
     const part = await vi.waitUntil(() => [...document.querySelectorAll<HTMLElement>(`.table-hat[data-table="${id}"] .styled-text-clickable`)][0]);
     await userEvent.click(part);
     await vi.waitUntil(() => document.activeElement === expressionArea());
@@ -58,7 +58,7 @@ describe("the R transformation's dialog", () =>
         expect(theR(a).getId().getRaw()).toBe("Mine");
         expect(theR(a).getPackagesToLoad()).toEqual(["stats", "utils"]);
         await engineHost(a)._test_whenRDone();
-        await settled(a);
+        await settled();
         // (Saved as Java's: a line each, after the table's tag)
         expect(await a.mainWindow()!.engine.client.request("save", [])).toMatch(/@R nrow\(T\)\n\S* ?@R \+ ncol\(T\)/);
         // (R reads it as two expressions, as Java's R did, and gives the last: ncol(T))
@@ -77,7 +77,7 @@ describe("the R transformation's dialog", () =>
         expect([expressionArea().selectionStart, expressionArea().selectionEnd]).toEqual([0, 3]);
         expect(tableFields()).toEqual([]);
         await userEvent.click(document.querySelector(".cancel-button")!);
-        await settled(a);
+        await settled();
         expect(engineHost(a).tableManager.getAllTables().filter(t => t instanceof RTransformation).map(t => (t as RTransformation).getRExpression())).toEqual(["1+2"]);
 
         // One from T, edited:
@@ -127,12 +127,13 @@ describe("the R transformation's dialog", () =>
         // With the packages field focused (neither the expression nor a table field lately), neither a table
         // nor a column can be picked:
         await userEvent.click(document.querySelector(".r-package-field")!);
+        // (Not a wait for the page: the fields focused in the last 250 ms take what is picked)
         await sleep(300);
         const pane = document.querySelector<HTMLElement>("[data-testid=pick-pane]")!;
         for (const box of [document.querySelector('[data-table="U"] .table-title')!.getBoundingClientRect(), columnHeader("U", "A")])
         {
             pane.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: box.left + 5, clientY: box.top + 5 }));
-            await sleep(200);
+            await settled();
             expect(document.querySelector(".pick-table-overlay.pick-select")).toBeNull();
         }
         expect(tableFields().map(f => f.value)).toEqual(["T"]);
@@ -167,7 +168,7 @@ describe("a table's error's details", () =>
     {
         const a = await start(r("Bad", ["T"], [], "stop(\"Oh no\")"));
         await engineHost(a)._test_whenRDone();
-        await settled(a);
+        await settled();
         const error = document.querySelector<HTMLElement>('[data-table="Bad"] .table-error')!;
         await userEvent.click(error);
         const details = await vi.waitUntil(() => document.querySelector<HTMLElement>(".error-details"));

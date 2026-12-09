@@ -25,7 +25,6 @@ import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/T
 import { clickOnItemInBounds } from "../base/clickTableLocation.js";
 import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 
 let app: RenderedApp | null = null;
@@ -156,7 +155,6 @@ describe("The Calculate path", () =>
         pane.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: b.left + 5, clientY: b.top + 5 }));
         await vi.waitUntil(() => document.querySelector(".pick-table-overlay.pick-select") !== null);
         pane.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, button: 0 }));
-        await sleep(100);
         const editorText = (): string => document.querySelector(".expression-editor .cm-content")!.textContent.replaceAll(" ", "");
         await vi.waitUntil(() => editorText() === "A*2+B");
         // The column being edited, D, can't be picked:

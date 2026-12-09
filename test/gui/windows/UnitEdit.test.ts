@@ -17,7 +17,7 @@ import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { selectAllCurrentTextField } from "../base/textField.js";
 import { fileSection } from "../base/savedFile.js";
-import { clickMenu, closeApp, renderApp, savedFile, shownProject, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { allSaved, clickMenu, closeApp, renderApp, type RenderedApp, savedFile, shownProject, waitForLoaded } from "../fixtures/app.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -53,12 +53,10 @@ async function openUnitsDialog(): Promise<void>
 // Java: clickOn(".close-button"), then reading the saved file's units
 async function closeAndGetSavedUnits(a: RenderedApp): Promise<Units>
 {
-    const before = (await a.store.get(shownProject()!))?.content;
     await userEvent.click(document.querySelector(".close-button")!);
     await vi.waitUntil(() => document.querySelector(".user-unit-list") === null);
     // (Saved after the dialog closes)
-    await vi.waitUntil(async () => (await a.store.get(shownProject()!))?.content !== before, { timeout: 3000 }).catch(() => {});
-    await new Promise(resolve => setTimeout(resolve, 300));
+    await allSaved(a);
     const fileContent = (await a.store.get(shownProject()!))!.content;
     const tmpUnits = new UnitManager();
     tmpUnits.loadUserUnits(fileSection(fileContent, "UNITS"));

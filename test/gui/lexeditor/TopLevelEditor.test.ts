@@ -351,7 +351,6 @@ describe("TopLevelEditor", () =>
         await cdp().send("Input.imeSetComposition", { text: "ねこ", selectionStart: 2, selectionEnd: 2 });
         await settle();
         await cdp().send("Input.insertText", { text: "猫" });
-        await sleep(50);
         await settle();
         expect(m.editor._test_getRawText()).toBe("1+猫");
         expect(cm(m.editor)).toEqual({ doc: "1 + 猫", head: 5, anchor: 5 });

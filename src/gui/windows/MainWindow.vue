@@ -574,6 +574,7 @@ defineExpose({
       <EngineGrid
         ref="engineGrid"
         class="main-grid"
+        :class="{ 'main-grid-blurred': newTableOpen }"
         :manager="manager"
         :picking="picking"
         :explanation="explanation"
@@ -685,6 +686,11 @@ defineExpose({
     flex: 1;
     min-width: 0;
     height: 100%;
+}
+/* Java: View.createTable's GaussianBlur(4.0) over the grid (a kernel of radius 4, about three standard
+   deviations), while the new-table dialog shows (the dialog's overlay dims it, as Java's ColorAdjust did) */
+.main-grid-blurred {
+    filter: blur(1.33px);
 }
 /* mainview.scss: .status-bar */
 .status-bar {

@@ -19,8 +19,8 @@ import { TBasicUtil } from "../../engine/tests-basic/fixtures/data/TBasicUtil.js
 import { clickOnItemInBounds } from "../base/clickTableLocation.js";
 import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -47,13 +47,12 @@ test("testR", async () =>
     await RExecution.runRExpressionNow("unlink('/columnal-lib/digest', recursive = TRUE)\n1");
     const grid = a.mainWindow()!.grid()!.grid;
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
-    await sleep(500);
     const targetPos = engineHost(a).tableManager.getNextInsertPosition(null);
     await keyboardMoveTo(grid, targetPos);
     await clickOnItemInBounds("[data-testid=grid]", grid, new RectangleBounds(targetPos, targetPos));
-    await sleep(500);
+    await settled();
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-new-transform")));
-    await sleep(500);
+    await settled();
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-transform-runr")));
     // First run can take quite a while:
     // (Java waited for R to run the new transformation's "1+2"; here R runs meanwhile, and the dialog

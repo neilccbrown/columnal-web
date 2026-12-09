@@ -2,7 +2,7 @@
 // dismissed with a middle click, which the app's popups (e.g. ErrorableTextField's) hide on.
 // PORT-NOTE: popups are elements here (Reka's popper content, tooltips, menus, listboxes), not windows.
 import { page, userEvent } from "vitest/browser";
-import { sleep } from "./util.js";
+import { pageUpdated } from "./settled.js";
 
 const POPUPS = "[data-reka-popper-content-wrapper], [role=tooltip], [role=menu], [role=listbox]";
 
@@ -57,6 +57,6 @@ export async function moveAndDismissPopupsAtPos(p: { x: number, y: number }): Pr
     for (let attempts = 1, at = popupAt(p); at !== null && attempts < 10; attempts++, at = popupAt(p))
     {
         await middleClickAt(at);
-        await sleep(50);
+        await pageUpdated();
     }
 }

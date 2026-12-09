@@ -32,7 +32,7 @@ import { enterAndDeleteSmartBrackets } from "./enterType.js";
 import { getFocusOwner } from "./focusOwner.js";
 import { push, write } from "./keyboard.js";
 import { moveAndDismissPopupsAtPos } from "./popup.js";
-import { sleep } from "./util.js";
+import { settled } from "./settled.js";
 
 export { cssClassFor };
 
@@ -137,8 +137,8 @@ export async function testFix(original: string, fixFieldContent: string, fixClas
     await userEvent.keyboard(`{Shift>}{${key}}{/Shift}`);
     await settle();
     await afterClick();
-    // Check that popup vanishes pretty much straight away:
-    await sleep(200);
+    // Check that popup vanishes pretty much straight away (Java slept 200 ms):
+    await settled();
     expect(isShowingErrorPopup(), "Popup still showing").toBe(false);
     await doubleOk();
     const calculate = await vi.waitUntil(() =>

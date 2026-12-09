@@ -9,6 +9,7 @@ import { javaTrim } from "../../../src/engine/java/JavaString.js";
 import { sleep } from "../base/util.js";
 import { renderEngineGrid } from "../fixtures/engineGrid.js";
 import { numberColumnFile } from "../fixtures/wideTable.js";
+import { settled } from "../base/settled.js";
 
 const cellElement = (row: number): HTMLElement | null =>
     document.querySelector<HTMLElement>(`[data-table="Table1"] .row[data-row="${row}"] .cell[data-col="0"]:not(.loading)`);
@@ -59,7 +60,7 @@ async function testNumbers(actualValues: readonly string[], expectedGUI: readonl
         {
             // Click, then Enter, to edit:
             await userEvent.click(cellElement(i)!);
-            await sleep(200);
+            await settled();
             await userEvent.keyboard("{Enter}");
             await vi.waitUntil(() => grid.editor() !== null);
             expect(editorText(), "Row " + i).toEqual(actualValues[i]);
@@ -77,6 +78,7 @@ async function testNumbers(actualValues: readonly string[], expectedGUI: readonl
                 const actual = actualValues[i]!;
                 // Click twice to edit, so click once now:
                 await userEvent.click(cell);
+                // (Not a wait for the page: apart from the second click, so as not to be a double click)
                 await sleep(400);
                 const gui = expectedGUI[i]!;
                 const guiMinusEllipsis = javaTrim(gui.replaceAll("\u2026", "").replaceAll("-", "").replaceAll(". ", ""));
@@ -194,7 +196,7 @@ describe("TestNumberColumnDisplay", () =>
             {
                 // (Java's requestScrollBy(0, 1000) scrolls up)
                 scroller.scrollBy({ top: i % 4 === 0 ? -1000 : 1000, behavior: "instant" });
-                await new Promise(resolve => setTimeout(resolve, 1000));
+                await settled();
                 await nextTick();
                 checkNumericSorted(showing());
             }

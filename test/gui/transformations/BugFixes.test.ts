@@ -22,7 +22,6 @@ import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { selectGivenListViewItem } from "../base/listUtil.js";
 import { keyboardMoveToTableCell } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { engineHost, type RenderedApp } from "../fixtures/app.js";
 import { at, centre, closeStarted, columnHeader, columnId, hatPart, pickAt, settled, start, table, tableId } from "./fixtures.js";
 
@@ -118,7 +117,7 @@ test("choosing Whole table makes an Aggregate split by columns use the whole tab
 test("a column added to an Aggregate with its suggested name renames it after the split chosen", async () =>
 {
     const a = await withAggregate([]);
-    await settled(a);
+    await settled();
     await userEvent.click(header("Agg N", "N"), { button: "right" });
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-virtGrid-column-addBefore")));
     await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true, { timeout: 5000 });
@@ -207,7 +206,7 @@ test("clicking an entry's link goes to its cell even with no entry deleted", asy
     await userEvent.click(document.querySelector(".id-manual-edit-byrownum")!);
     await userEvent.click(document.querySelector(".ok-button")!);
     await vi.waitUntil(() => manualEdit(a)?.getId().getRaw() === "Edit by row", { timeout: 5000 });
-    await settled(a);
+    await settled();
     const grid = a.mainWindow()!.grid()!.grid;
     grid._test_keyboardMoveTo(new CellPosition(CellPosition.row(20), CellPosition.col(1)));
     (await vi.waitUntil(() => document.querySelector<HTMLElement>('.table-hat[data-table="Edit by row"] .manual-edit-entries'))).click();
@@ -227,10 +226,10 @@ test("a column clicked in another table with one of the names doesn't identify a
     const box = columnHeader("T", "B");
     const point = { clientX: box.left + 5, clientY: box.top + 5 };
     pane.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, ...point }));
-    await sleep(300);
+    await settled();
     expect(document.querySelector(".pick-table-overlay.pick-select")).toBeNull();
     pane.dispatchEvent(new MouseEvent("click", { bubbles: true, ...point, button: 0 }));
-    await sleep(300);
+    await settled();
     expect(document.querySelector<HTMLInputElement>(".manual-edit-column-field")!.value).toBe("");
     await pickAt(columnHeader("S", "B"));
     await vi.waitUntil(() => document.querySelector<HTMLInputElement>(".manual-edit-column-field")?.value === "B");
@@ -249,7 +248,7 @@ test("the guidance's step asking for an empty cell waits for an empty cell, not 
     await userEvent.click(document.querySelector(".id-guidance-show-me")!);
     await vi.waitUntil(() => guidanceText() === "To create a transformation, click on an empty cell.");
     await keyboardMoveToTableCell(grid, a.mainWindow()!.grid()!.displays().find(d => d.info.id === "T")!, 1, 0);
-    await sleep(300);
+    await settled();
     expect(guidanceText()).toBe("To create a transformation, click on an empty cell.");
     grid._test_keyboardMoveTo(new CellPosition(CellPosition.row(8), CellPosition.col(1)));
     await vi.waitUntil(() => guidanceText() === "Click the New... button.", { timeout: 5000 });

@@ -26,8 +26,8 @@ import { doubleOk } from "../base/doubleOk.js";
 import { c, checkCompletions, type CompletionCheck } from "../base/editorCompletion.js";
 import { settle, waitForOneEditor } from "../base/editorDisplay.js";
 import { push, write } from "../base/keyboard.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -81,8 +81,7 @@ async function loadExpression(expressionSrc: string): Promise<{ ed: Editing, mgr
 async function finish(): Promise<Expression>
 {
     await doubleOk();
-    await sleep(500);
-    await engineHost(app!).idle();
+    await settled();
     const calc = engineHost(app!).tableManager.getSingleTableOrThrow(new TableId("Calc")) as Calculate;
     const expression = calc.getCalculatedColumns().get(new ColumnId("My Calc")) ?? null;
     expect(expression, "My Calc's expression").not.toBeNull();

@@ -12,6 +12,7 @@ import { setClipboardText } from "../base/clipboard.js";
 import type { RenderedApp } from "../fixtures/app.js";
 import { closeStarted, start } from "../transformations/fixtures.js";
 import { cells, description, dialogShowing, drag, importFile, newTables, ok, PEOPLE, ROW, tableValues, TARGET, texts, WIDTH } from "./fixtures.js";
+import { settled } from "../base/settled.js";
 
 afterEach(closeStarted);
 
@@ -52,11 +53,11 @@ describe("Importing a text file", () =>
         (document.activeElement as HTMLElement | null)?.blur();
         await userEvent.keyboard("{Escape}");
         await userEvent.keyboard("{Enter}");
-        await sleep(300);
+        await settled();
         expect(dialogShowing()).toBe(true);
         await userEvent.click(document.querySelector(".guess-format-content")!.closest("[role=dialog]")!.querySelector(".cancel-button")!);
         await vi.waitUntil(() => !dialogShowing());
-        await sleep(300);
+        await settled();
         expect(newTables(a)).toEqual([]);
     });
 
@@ -179,7 +180,7 @@ describe("Importing other files", () =>
         await vi.waitUntil(() => document.querySelector(".pick-html-table-frame") !== null, { timeout: 5000 });
         await userEvent.click(document.querySelector(".pick-html-table")!.closest("[role=dialog]")!.querySelector(".cancel-button")!);
         await vi.waitUntil(() => document.querySelector(".pick-html-table-frame") === null);
-        await sleep(300);
+        await settled();
         expect(dialogShowing()).toBe(false);
         expect(newTables(a)).toEqual([]);
     });
@@ -273,6 +274,7 @@ describe("Import URL", () =>
         const a = await start();
         await setClipboardText("not a link");
         const field = await importURL(a);
+        // (The dialog reads the clipboard, which gives no sign of having been read: Java's sleep)
         await sleep(300);
         expect(field.value).toBe("");
         // (HTML first selected)
@@ -304,5 +306,86 @@ describe("Pasting text into an empty cell", () =>
         const display = await vi.waitUntil(() => a.mainWindow()!.grid()!.displays().find(d => d.info.id === "clipboard"), { timeout: 5000 });
         expect(display.getPosition().equals(TARGET)).toBe(true);
         await vi.waitUntil(() => grid._test_getSelection()?.getActivateTarget().equals(TARGET) === true, { timeout: 5000 });
+    });
+});
+
+
+// Not ports (Java's tests didn't drag near the edge, or move the split)
+describe("Dragging in the dialog", () =>
+{
+    const dialogOf = (): HTMLElement => document.querySelector(".guess-format-content")!.closest<HTMLElement>("[role=dialog]")!;
+
+    test("a drag with the mouse in the original changes the area, and doesn't move the dialog", async () =>
+    {
+        await start().then(a => importFile(a, "people.csv", PEOPLE));
+        await vi.waitUntil(() => cells(".import-dest-grid").length === 3, { timeout: 5000 });
+        const before = dialogOf().getBoundingClientRect();
+        const pane = page.elementLocator(document.querySelector(".import-mouse-pane")!);
+        // From the top left of Bob's age to the top left of Carol's, as in "dragged elsewhere" above
+        await userEvent.dragAndDrop(pane, pane, { sourcePosition: { x: 2 * WIDTH + 5, y: 4 * ROW + 5 }, targetPosition: { x: 2 * WIDTH + 10, y: 5 * ROW + 5 } });
+        await vi.waitUntil(() => description() === "Rows ↕ 3-4 of 4.  Columns ↔ 2-2 of 2.");
+        const after = dialogOf().getBoundingClientRect();
+        expect({ left: after.left, top: after.top }).toEqual({ left: before.left, top: before.top });
+    });
+
+    test("near the original's edge, it scrolls (the preview with it), and the area follows", async () =>
+    {
+        const numbers = Array.from({ length: 200 }, (_, i) => String(i)).join("\n");
+        await start().then(a => importFile(a, "numbers.csv", "N\n" + numbers + "\n"));
+        await vi.waitUntil(() => cells(".import-dest-grid").length > 0, { timeout: 5000 });
+        const scroller = document.querySelector<HTMLElement>(".import-src-grid")!;
+        const dest = document.querySelector<HTMLElement>(".import-dest-grid")!;
+        const pane = document.querySelector<HTMLElement>(".import-mouse-pane")!;
+        const view = scroller.getBoundingClientRect();
+        const visibleRows = Math.floor(scroller.clientHeight / ROW);
+        // The real pointer is moved too: WebKit sends a move from where it is when the grid scrolls under it
+        const at = async (clientX: number, clientY: number, type: string, buttons: number): Promise<void> =>
+        {
+            await userEvent.hover(page.elementLocator(scroller), { position: { x: clientX - view.left, y: clientY - view.top } });
+            pane.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons, clientX, clientY }));
+        };
+        // A new area from the first number's cell, then down to within 5 px of the bottom (500 px/s):
+        const x = view.left + WIDTH + 5;
+        await at(x, view.top + 3 * ROW + 2, "pointermove", 0);
+        await at(x, view.top + 3 * ROW + 2, "pointerdown", 1);
+        const bottom = view.top + scroller.clientTop + scroller.clientHeight - 2;
+        await at(x, bottom, "pointermove", 1);
+        await vi.waitUntil(() => scroller.scrollTop >= 100, { timeout: 5000 });
+        await vi.waitUntil(() => dest.scrollTop === scroller.scrollTop);
+        // The area follows the pointer, which stays at the bottom as the original scrolls under it:
+        const lastRow = (): number => Number(/Rows ↕ \d+-(\d+)/.exec(description())?.[1] ?? 0);
+        expect(lastRow()).toBeGreaterThan(visibleRows);
+        await at(x, bottom, "pointerup", 0);
+        // Released, it stops:
+        const stopped = scroller.scrollTop;
+        await sleep(300);
+        expect(scroller.scrollTop).toBe(stopped);
+    });
+
+    test("the split between the original and the preview can be moved, by the mouse or the keyboard", async () =>
+    {
+        await start().then(a => importFile(a, "people.csv", PEOPLE));
+        await vi.waitUntil(() => cells(".import-dest-grid").length === 3, { timeout: 5000 });
+        const src = document.querySelector<HTMLElement>(".import-src-grid")!;
+        const dest = document.querySelector<HTMLElement>(".import-dest-grid")!;
+        const divider = document.querySelector<HTMLElement>(".import-split-divider")!;
+        // In the middle at first:
+        expect(Math.abs(src.offsetWidth - dest.offsetWidth)).toBeLessThan(2);
+        const before = { src: src.offsetWidth, dest: dest.offsetWidth, dialog: dialogOf().getBoundingClientRect() };
+        const handle = page.elementLocator(divider);
+        const middle = { x: divider.offsetWidth / 2, y: divider.offsetHeight / 2 };
+        // (Dropped on the original, 100 px left of the divider; forced, as while dragging the splitter's
+        // group takes the pointer, so the drop point isn't on the original)
+        await userEvent.dragAndDrop(handle, page.elementLocator(src), { sourcePosition: middle, targetPosition: { x: src.offsetWidth - 100, y: middle.y }, force: true });
+        await vi.waitUntil(() => src.offsetWidth < before.src - 80);
+        expect(dest.offsetWidth).toBeGreaterThan(before.dest + 80);
+        // (Not the dialog moved)
+        expect(dialogOf().getBoundingClientRect().left).toBe(before.dialog.left);
+        // By the keyboard (a separator):
+        expect(divider.getAttribute("role")).toBe("separator");
+        const moved = src.offsetWidth;
+        divider.focus();
+        await userEvent.keyboard("{ArrowRight}");
+        await vi.waitUntil(() => src.offsetWidth > moved);
     });
 });

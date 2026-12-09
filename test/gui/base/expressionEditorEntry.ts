@@ -26,7 +26,7 @@ import { doubleOk } from "./doubleOk.js";
 import { enterExpression, EntryBracketStatus } from "./enterExpression.js";
 import { push, write } from "./keyboard.js";
 import { keyboardMoveTo } from "./scrollTo.js";
-import { sleep } from "./util.js";
+import { settled } from "./settled.js";
 
 /** Java: testEntry_Impl.  The app is given to setApp as soon as it is made (for the test to close). */
 export async function testEntryImpl(expressionValue: ExpressionValue, r: JavaRandom, setApp: (a: RenderedApp) => void, ...qualifiedIdentsToEnterInFull: string[]): Promise<void>
@@ -52,8 +52,8 @@ export async function testEntryImpl(expressionValue: ExpressionValue, r: JavaRan
     await vi.waitUntil(() => document.activeElement?.classList.contains("text-field") === true);
     await write(expressionValue.tableId.getRaw());
     await push("Enter");
-    await sleep(200);
-    // (The dialog shows once the engine has made the Calculate: Java's was there after the sleep)
+    // (The dialog shows once the engine has made the Calculate: Java's was there after a sleep of 200 ms)
+    await settled();
     await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true, { timeout: 5000 });
     await write("DestCol");
     // Focus expression editor:
@@ -66,10 +66,10 @@ export async function testEntryImpl(expressionValue: ExpressionValue, r: JavaRan
     {
         // Get rid of popups:
         await doubleOk();
-        // Now close dialog, and check for equality;
-        await sleep(500);
+        // Now close dialog, and check for equality (Java slept 500 ms);
+        await settled();
         expect(document.querySelector(".ok-button"), "No OK button").toBeNull();
-        await engineHost(a).idle();
+        await settled();
         const calculate = engineHost(a).tableManager.getAllTables().find(t => t instanceof Calculate);
         if (calculate === undefined)
             throw new Error("No transformation found");
@@ -97,8 +97,9 @@ export async function testEntryImpl(expressionValue: ExpressionValue, r: JavaRan
     await setClipboardText("");
     await userEvent.click(document.querySelector<HTMLElement>(`[data-table="${calculate.getId().getRaw()}"] .table-title`)!, { button: "right", position: { x: 2, y: 5 } });
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-tableDisplay-menu-copyValues")));
-    await sleep(1000);
-    const clip = ClipboardUtils.loadValuesFromClipboard(expressionValue.typeManager, await recordsOnClipboard());
+    // (Java slept a second; here, until the copy is on the clipboard)
+    await settled();
+    const clip = ClipboardUtils.loadValuesFromClipboard(expressionValue.typeManager, await vi.waitUntil(recordsOnClipboard));
     expect(clip).not.toBeNull();
     // Need to fish out first column from clip, then compare item:
     const actual = clip!.find(p => p.columnName !== null && p.columnName.equals(new ColumnId("DestCol")));

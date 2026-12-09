@@ -24,8 +24,8 @@ import { recordsOnClipboard, setClipboardText } from "../base/clipboard.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -80,19 +80,19 @@ test("propNumberFilter", () => checkProperty([new GenImmediateData({ numTables: 
     await userEvent.click(document.querySelector(".ok-button")!);
 
     // Now check output values by getting them from clipboard:
-    await sleep(500);
+    await settled();
     const filterTitle = await vi.waitUntil(() => document.querySelector<HTMLElement>(".table-display-table-title.transformation-table-title"));
     await setClipboardText("");
     await userEvent.click(filterTitle, { button: "right", position: { x: 2, y: 5 } });
     await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-tableDisplay-menu-copyValues")));
-    await sleep(1000);
+    await settled();
 
     const expectedCmp = new ComparisonExpression([IdentExpression.column(srcColumn.getName()), new NumericLiteral(cutOff, null)], [ComparisonExpression.ComparisonOperator.GREATER_THAN]);
     const filter = engineHost(a).tableManager.getAllTables().find(t => t instanceof Filter);
     expect(filter?.getFilterExpression().toString()).toEqual(expectedCmp.toString());
     expect(filter?.getFilterExpression().equals(expectedCmp)).toBe(true);
 
-    const clip = ClipboardUtils.loadValuesFromClipboard(original.mgr.getTypeManager(), await recordsOnClipboard());
+    const clip = ClipboardUtils.loadValuesFromClipboard(original.mgr.getTypeManager(), await vi.waitUntil(recordsOnClipboard));
     expect(clip).not.toBeNull();
     // Need to fish out first column from clip, then compare item:
     const expected: Either<string, Value>[] = [];

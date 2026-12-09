@@ -26,8 +26,8 @@ import { enterAndDeleteSmartBrackets } from "../base/enterType.js";
 import { testEntryImpl } from "../base/expressionEditorEntry.js";
 import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -60,8 +60,8 @@ async function plainEntry(expressionSrc: string, typeManager: TypeManager): Prom
     await vi.waitUntil(() => document.activeElement?.classList.contains("text-field") === true);
     await write("Table1");
     await push("Enter");
-    await sleep(200);
     // (The dialog shows once the engine has made the Calculate)
+    await settled();
     await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true, { timeout: 5000 });
     await write("DestCol");
     // Focus expression editor:
@@ -72,7 +72,7 @@ async function plainEntry(expressionSrc: string, typeManager: TypeManager): Prom
     await doubleOk();
     // Now close dialog, and check for equality;
     expect(document.querySelector(".ok-button"), "OK button").toBeNull();
-    await engineHost(a).idle();
+    await settled();
     const calculate = engineHost(a).tableManager.getAllTables().find(t => t instanceof Calculate);
     if (calculate === undefined)
         throw new Error("No transformation found");

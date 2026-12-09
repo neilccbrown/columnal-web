@@ -66,6 +66,18 @@ export class EngineClient
         await this.request("idle");
     }
 
+    /** For the GUI tests: the requests waiting for their answers (their methods). */
+    public _test_waiting(): readonly string[]
+    {
+        return [...this.waiting.values()].map(w => w.method);
+    }
+
+    /** For the GUI tests: how many requests have been sent. */
+    public _test_sentCount(): number
+    {
+        return this.nextRequestId;
+    }
+
     public close(): void
     {
         this.transport.close();

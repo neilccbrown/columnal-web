@@ -8,8 +8,8 @@ import { DataTypeUtility } from "../../../src/engine/types/data/datatype/DataTyp
 import { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBounds.js";
 import { clickOnItemInBounds } from "../base/clickTableLocation.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { engineHost, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 // (Columns are 100 px, rows 24 px; the original's data starts at row 2, column 1)
 export const ROW = 24;
@@ -76,5 +76,5 @@ export async function drag(from: { x: number, y: number }, to: { x: number, y: n
     at({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, "pointermove", 1);
     at(to, "pointermove", 1);
     at(to, "pointerup", 0);
-    await sleep(100);
+    await settled();
 }

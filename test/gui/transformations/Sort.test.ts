@@ -22,8 +22,8 @@ import { copyToClipboard, recordsOnClipboard } from "../base/clipboard.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo, scrollTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -47,7 +47,7 @@ test("propSort", () => checkProperty([new GenImmediateData({ canHaveErrorValues:
     const a = app = await renderApp([{ name: "P", content: TTableUtil.save(original.mgr) }], 0);
     await waitForLoaded();
     await vi.waitUntil(() => document.querySelectorAll(".table").length === 1);
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     const grid = a.mainWindow()!.grid()!.grid;
     const targetPos = engineHost(a).tableManager.getNextInsertPosition(null);
@@ -81,7 +81,7 @@ test("propSort", () => checkProperty([new GenImmediateData({ canHaveErrorValues:
             await scrollTo(document.querySelector(".id-fancylist-add")!);
             await moveAndDismissPopupsAtPos(centre(".id-fancylist-add"));
             await userEvent.click(document.querySelector(".id-fancylist-add")!);
-            await sleep(300);
+            await settled();
         }
         needToAdd = true;
         const focused = await vi.waitUntil(() => document.activeElement instanceof HTMLInputElement && document.activeElement !== prevFocus ? document.activeElement : null);
@@ -95,14 +95,13 @@ test("propSort", () => checkProperty([new GenImmediateData({ canHaveErrorValues:
         for (let i = 0; i < numClicks; i++)
         {
             await userEvent.click(button);
-            await sleep(400);
+            await settled();
         }
     }
 
     await moveAndDismissPopupsAtPos(centre(".ok-button"));
     await userEvent.click(document.querySelector(".ok-button")!);
 
-    await sleep(500);
     const sort = await vi.waitUntil(() => engineHost(a).tableManager.getAllTables().find((t): t is Sort => t instanceof Sort && t.getSortBy().length > 0), { timeout: 5000 });
     expect(sort.getSortBy().map(p => p.getFirst().getRaw() + " " + p.getSecond().name())).toEqual(pickedColumns.map(p => p.getFirst().getRaw() + " " + p.getSecond().name()));
 

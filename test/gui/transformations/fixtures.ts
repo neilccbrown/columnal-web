@@ -15,7 +15,7 @@ import { TableId } from "../../../src/engine/identifiers/id/TableId.js";
 import { Decimal, ZERO } from "../../../src/engine/java/JavaBigDecimal.js";
 import { NumberInfo } from "../../../src/engine/types/data/datatype/NumberInfo.js";
 import { Either } from "../../../src/engine/utility-adt/utility/adt/Either.js";
-import { sleep } from "../base/util.js";
+import { settled } from "../base/settled.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 
 
@@ -55,18 +55,14 @@ export async function start(more: (mgr: TableManager) => void = () => {}): Promi
     const a = app = await renderApp([{ name: "P", content }], 0);
     await waitForLoaded();
     await vi.waitUntil(() => document.querySelectorAll(".table").length === count);
-    await settled(a);
+    await settled();
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     return a;
 }
 
 // (Once the engine has done its work, and the page has caught up: a click by element, made into a
 // selector, wouldn't follow the tables' order on the page changing)
-export async function settled(a: RenderedApp): Promise<void>
-{
-    await a.mainWindow()!.engine.client.request("idle");
-    await sleep(200);
-}
+export { settled } from "../base/settled.js";
 
 export const table = <T extends Table>(a: RenderedApp, id: string): T => engineHost(a).tableManager.getSingleTableOrThrow(tableId(id)) as T;
 export const hatPart = (id: string, text: string): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>(`.table-hat[data-table="${id}"] span`)].find(e => e.textContent === text);

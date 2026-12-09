@@ -28,6 +28,7 @@ import { clickOnItemInBounds } from "../base/clickTableLocation.js";
 import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -120,7 +121,7 @@ test("testJoin", () => checkProperty([new GenDataTypeMaker(undefined, true), new
     const a = app = await renderApp([{ name: "P", content: TTableUtil.save(srcMgr) }], 0);
     await waitForLoaded();
     await vi.waitUntil(() => document.querySelectorAll(".table").length === 2);
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     const grid = a.mainWindow()!.grid()!.grid;
     const targetPos = engineHost(a).tableManager.getNextInsertPosition(null);

@@ -10,7 +10,7 @@ import type { Value } from "../../../src/engine/utility/utility/Value.js";
 import { textToType } from "../../gui-logic/stf/fixtures/textToType.js";
 import { enterType } from "./enterType.js";
 import { push, write } from "./keyboard.js";
-import { sleep } from "./util.js";
+import { settled } from "./settled.js";
 
 /** Java: EditImmediateColumnDialog.ColumnDetails. */
 export class ColumnDialogDetails
@@ -42,8 +42,8 @@ export async function enterColumnDetails(columnDetails: ColumnDialogDetails, r: 
     await write(textToType(columnDetails.dataType, columnDetails.defaultValue, r, true));
     await userEvent.click(document.querySelector(".ok-button")!);
 
-    // If we can still see the dialog, there was a problem.  Cancel the dialog instead:
-    await sleep(500);
+    // If we can still see the dialog, there was a problem.  Cancel the dialog instead (Java slept 500 ms):
+    await settled();
     if (document.querySelector(".edit-column-content") !== null)
     {
         // (Java: "Error in dialog; cancelling", after a pause to see the problem)

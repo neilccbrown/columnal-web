@@ -39,8 +39,8 @@ import { checkDialogFocused } from "../base/focusOwner.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import { closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -146,7 +146,7 @@ test("testAggregate", () => checkProperty([new GenRandom()], async (r: JavaRando
     await enterExpression(mgr.getTypeManager(), first.expression, EntryBracketStatus.SURROUNDED_BY_KEYWORDS, r);
     await moveAndDismissPopupsAtPos(centre(".id-agg-split-columns"));
     await userEvent.click(document.querySelector(".id-agg-split-columns")!);
-    await sleep(300);
+    await settled();
     // PORT-NOTE: Java test bug, fixed: Java then clicked the list's Add button, but choosing the radio
     // button already adds a blank column (focused), so that left the first blank and the dialog couldn't
     // be OKed (in Java too); here the column is entered in the one the radio button added.
@@ -170,7 +170,7 @@ test("testAggregate", () => checkProperty([new GenRandom()], async (r: JavaRando
     await userEvent.click(document.querySelector(".ok-button")!);
     // (Java slept 3 seconds)
     await vi.waitUntil(() => mgr.getAllTables().some(t => t instanceof Aggregate), { timeout: 5000 });
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
 
     // Should be one column at the moment, with the distinct split values, and maybe the first calculation:
     const aggTable = mgr.getAllTables().find(t => !t.getId().equals(new TableId("Src Data"))) as Aggregate;
@@ -204,7 +204,7 @@ test("testAggregate", () => checkProperty([new GenRandom()], async (r: JavaRando
             // (Java slept a second)
             const name = calculation.columnName;
             await vi.waitUntil(() => (mgr.getSingleTableOrNull(new TableId(aggId)) as Aggregate | null)?.getColumnExpressions().some(p => p.getFirst().equals(name)) === true, { timeout: 5000 });
-            await a.mainWindow()!.engine.client.request("idle");
+            await settled();
         }
     }
 
@@ -389,7 +389,7 @@ test("testCheck", () => checkProperty([new GenImmediateData(), new GenRandom()],
     await waitForLoaded();
     const tableManager = engineHost(a).tableManager;
     await vi.waitUntil(() => document.querySelectorAll(".table").length === tableManager.getAllTables().length, { timeout: 10_000 });
-    await a.mainWindow()!.engine.client.request("idle");
+    await settled();
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     const virtualGrid = a.mainWindow()!.grid()!.grid;
     const allTables = tableManager.getAllTables();
@@ -445,7 +445,6 @@ test("testCheck", () => checkProperty([new GenImmediateData(), new GenRandom()],
     const targetPos = displays.map(d => d.getBottomRightIncl().offsetByRowCols(8, 2)).reduce((x, y) => y.columnIndex > x.columnIndex ? y : x);
 
     await keyboardMoveTo(virtualGrid, targetPos);
-    await sleep(300);
 
     await clickOnItemInBounds("[data-testid=grid]", virtualGrid, new RectangleBounds(targetPos, targetPos));
 

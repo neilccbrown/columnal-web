@@ -25,9 +25,9 @@ import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
 import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
 import { push } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
-import { sleep } from "../base/util.js";
 import type { RenderedApp } from "../fixtures/app.js";
 import { at, closeStarted, start, tableId } from "../transformations/fixtures.js";
+import { settled } from "../base/settled.js";
 
 afterEach(closeStarted);
 
@@ -62,7 +62,7 @@ async function cellMenu(id: string, row: number, column: number): Promise<string
 {
     await showCell(id, row, column);
     await userEvent.click(cell(id, row, column), { button: "right" });
-    await sleep(300);
+    await settled();
     const items = menuItems();
     if (items.length > 0)
         await push("Escape");
@@ -160,7 +160,7 @@ describe("A Check's result", () =>
         // (Clicking it doesn't select its cell, as Java's)
         grid._test_keyboardMoveTo(new CellPosition(CellPosition.row(20), CellPosition.col(1)));
         await userEvent.click(document.querySelector('[data-table="K"] .check-result')!);
-        await sleep(300);
+        await settled();
         expect(grid._test_getSelection()?.getActivateTarget().rowIndex).toBe(20);
 
         // The Check changed, so the explanation goes:
@@ -171,7 +171,7 @@ describe("A Check's result", () =>
         expect(passing.textContent.trim()).toBe("OK");
         expect(passing.classList.contains("explainable")).toBe(false);
         await userEvent.click(passing);
-        await sleep(300);
+        await settled();
         expect(flowText()).toBeNull();
     });
 });

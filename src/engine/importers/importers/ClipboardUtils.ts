@@ -113,7 +113,8 @@ export class ClipboardUtils
      * PORT-NOTE: Java puts the content on the system clipboard (on the FX thread) and completes
      * onCompletion with true; here setContent is called with the content (a map from MIME type to
      * text), and then onCompletion with true.  If there are no columns, only onCompletion(false)
-     * is called, as in Java.
+     * is called, as in Java.  If copying fails (the error shown, as in Java), onCompletion(false) is
+     * called too, where Java completed nothing: the engine's copy requests must have an answer.
      */
     public static copyValuesToClipboard(unitManager: UnitManager, typeManager: TypeManager, columns: readonly Pair<ColumnId, DataTypeValue>[], rowRangeSupplier: SimulationSupplier<ClipboardUtils.RowRange>, setContent: (content: ReadonlyMap<string, string>) => void, onCompletion: ((copied: boolean) => void) | null): void
     {
@@ -123,87 +124,104 @@ export class ClipboardUtils
                 onCompletion(false);
             return;
         }
+        let completing = false;
         Workers.onWorkerThread("Copying to clipboard", Workers.Priority.FETCH, () =>
         {
-            const errorHandler = ErrorHandler.getErrorHandler();
-            const b = new OutputBuilder();
-            b.raw("COLUMNAL").nl();
-            b.raw("VERSION " + OverallVersion.asNumber(OverallVersion.latest())).nl();
-            b.t(MainLexer.UNITS).begin().raw("UU").nl();
-            b.pushPrefix(new SaveTag("UU"));
-            for (const unitLine of unitManager.save(DataTypeUtility.featuresUnit(Utility.mapList(columns, p => p.getSecond().getType()))))
+            try
             {
-                b.raw(unitLine).nl();
+                ClipboardUtils.copyValues(unitManager, typeManager, columns, rowRangeSupplier, (str, plainTextFinal) =>
+                {
+                    completing = true;
+                    Platform.runLater(() =>
+                    {
+                        const copyData = new Map<string, string>();
+                        copyData.set(ClipboardUtils.DATA_FORMAT, str);
+                        copyData.set(ClipboardUtils.PLAIN_TEXT, plainTextFinal);
+                        //System.out.println("Copying: {{{\n" + str + "\n}}}");
+                        setContent(copyData);
+                        if (onCompletion !== null)
+                            onCompletion(true);
+                    });
+                });
             }
-            b.pop();
-            b.end().raw("UU").t(MainLexer.UNITS).nl();
-            b.t(MainLexer.TYPES).begin().raw("TT").nl();
-            b.pushPrefix(new SaveTag("TT"));
-            for (const typeLine of typeManager.save(DataTypeUtility.featuresTaggedType(Utility.mapList(columns, p => p.getSecond().getType()))))
+            finally
             {
-                b.raw(typeLine).nl();
+                if (!completing && onCompletion !== null)
+                    Platform.runLater(() => onCompletion(false));
             }
-            b.pop();
-            b.end().raw("TT").t(MainLexer.TYPES).nl();
-            b.t(MainLexer.FORMAT).begin().raw("FF").nl();
-            b.pushPrefix(new SaveTag("FF"));
-            for (const c of columns)
+        });
+    }
+
+    // Java: copyValuesToClipboard's work on the worker thread, giving the content to copied (unless an
+    // error is shown)
+    private static copyValues(unitManager: UnitManager, typeManager: TypeManager, columns: readonly Pair<ColumnId, DataTypeValue>[], rowRangeSupplier: SimulationSupplier<ClipboardUtils.RowRange>, copied: (str: string, plainText: string) => void): void
+    {
+        const errorHandler = ErrorHandler.getErrorHandler();
+        const b = new OutputBuilder();
+        b.raw("COLUMNAL").nl();
+        b.raw("VERSION " + OverallVersion.asNumber(OverallVersion.latest())).nl();
+        b.t(MainLexer.UNITS).begin().raw("UU").nl();
+        b.pushPrefix(new SaveTag("UU"));
+        for (const unitLine of unitManager.save(DataTypeUtility.featuresUnit(Utility.mapList(columns, p => p.getSecond().getType()))))
+        {
+            b.raw(unitLine).nl();
+        }
+        b.pop();
+        b.end().raw("UU").t(MainLexer.UNITS).nl();
+        b.t(MainLexer.TYPES).begin().raw("TT").nl();
+        b.pushPrefix(new SaveTag("TT"));
+        for (const typeLine of typeManager.save(DataTypeUtility.featuresTaggedType(Utility.mapList(columns, p => p.getSecond().getType()))))
+        {
+            b.raw(typeLine).nl();
+        }
+        b.pop();
+        b.end().raw("TT").t(MainLexer.TYPES).nl();
+        b.t(MainLexer.FORMAT).begin().raw("FF").nl();
+        b.pushPrefix(new SaveTag("FF"));
+        for (const c of columns)
+        {
+            b.t(FormatLexer.COLUMN, vocabularyOf(FormatLexer)).unquoted(c.getFirst()).t(FormatLexer.TYPE, vocabularyOf(FormatLexer));
+            errorHandler.alertOnError_(TranslationUtility.getString("error.copying.column", c.getFirst().getRaw()), () => c.getSecond().getType().save(b));
+            b.nl();
+        }
+        b.pop();
+        b.end().raw("FF").t(MainLexer.FORMAT).nl();
+        let plainText = "";
+        errorHandler.alertOnError_(TranslationUtility.getString("error.copying.data.values"), () =>
+        {
+            b.t(MainLexer.VALUES).begin().raw("VV").nl();
+            b.pushPrefix(new SaveTag("VV"));
+            const rowRange = rowRangeSupplier();
+            for (let i = rowRange.startRowIncl; i <= rowRange.endRowIncl; i++)
             {
-                b.t(FormatLexer.COLUMN, vocabularyOf(FormatLexer)).unquoted(c.getFirst()).t(FormatLexer.TYPE, vocabularyOf(FormatLexer));
-                errorHandler.alertOnError_(TranslationUtility.getString("error.copying.column", c.getFirst().getRaw()), () => c.getSecond().getType().save(b));
+                b.indent();
+                let firstValueInRow = true;
+                for (const c of columns)
+                {
+                    if (!firstValueInRow)
+                        b.raw(",");
+                    b.data(c.getSecond(), i);
+                    if (!firstValueInRow)
+                        plainText += ", ";
+                    try
+                    {
+                        plainText += DataTypeUtility.valueToString(c.getSecond().getCollapsed(i));
+                    }
+                    catch (e)
+                    {
+                        if (!(e instanceof InvalidImmediateValueException))
+                            throw e;
+                        plainText += OutputBuilder.token(vocabularyOf(DataParser), DataParser.INVALID) + OutputBuilder.quoted(e.getInvalid());
+                    }
+                    firstValueInRow = false;
+                }
+                if (i < rowRange.endRowIncl)
+                    plainText += "\n";
                 b.nl();
             }
             b.pop();
-            b.end().raw("FF").t(MainLexer.FORMAT).nl();
-            let plainText = "";
-            errorHandler.alertOnError_(TranslationUtility.getString("error.copying.data.values"), () =>
-            {
-                b.t(MainLexer.VALUES).begin().raw("VV").nl();
-                b.pushPrefix(new SaveTag("VV"));
-                const rowRange = rowRangeSupplier();
-                for (let i = rowRange.startRowIncl; i <= rowRange.endRowIncl; i++)
-                {
-                    b.indent();
-                    let firstValueInRow = true;
-                    for (const c of columns)
-                    {
-                        if (!firstValueInRow)
-                            b.raw(",");
-                        b.data(c.getSecond(), i);
-                        if (!firstValueInRow)
-                            plainText += ", ";
-                        try
-                        {
-                            plainText += DataTypeUtility.valueToString(c.getSecond().getCollapsed(i));
-                        }
-                        catch (e)
-                        {
-                            if (!(e instanceof InvalidImmediateValueException))
-                                throw e;
-                            plainText += OutputBuilder.token(vocabularyOf(DataParser), DataParser.INVALID) + OutputBuilder.quoted(e.getInvalid());
-                        }
-                        firstValueInRow = false;
-                    }
-                    if (i < rowRange.endRowIncl)
-                        plainText += "\n";
-                    b.nl();
-                }
-                b.pop();
-                b.end().raw("VV").t(MainLexer.VALUES).nl();
-                const str = b.toString();
-                const plainTextFinal = plainText;
-                Platform.runLater(() =>
-                {
-                    const copyData = new Map<string, string>();
-                    copyData.set(ClipboardUtils.DATA_FORMAT, str);
-                    copyData.set(ClipboardUtils.PLAIN_TEXT, plainTextFinal);
-                    //System.out.println("Copying: {{{\n" + str + "\n}}}");
-                    setContent(copyData);
-                    if (onCompletion !== null)
-                        onCompletion(true);
-                });
-            });
-
+            b.end().raw("VV").t(MainLexer.VALUES).nl();
+            copied(b.toString(), plainText);
         });
     }
 }

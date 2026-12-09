@@ -19,6 +19,7 @@ import { JavaFile } from "../../../src/engine/java/JavaFile.js";
 import { Platform } from "../../../src/engine/java/Platform.js";
 import { DataTypeUtility } from "../../../src/engine/types/data/datatype/DataTypeUtility.js";
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
+import { UserException } from "../../../src/engine/utility-error/error/UserException.js";
 import { Workers } from "../../../src/engine/utility/utility/Workers.js";
 import { assertEquals } from "../../support/junit.js";
 import { checkProperty } from "../../support/quickcheck.js";
@@ -86,6 +87,20 @@ describe("ClipboardUtils", () =>
         let completed: boolean | null = null;
         ClipboardUtils.copyValuesToClipboard(DummyManager.make().getUnitManager(), DummyManager.make().getTypeManager(), [], () => new ClipboardUtils.RowRange(0, 0), () => { throw new Error("Should not copy"); }, b => { completed = b; });
         expect(completed).toBe(false);
+    });
+
+    // PORT-NOTE: Java completed nothing when copying failed; the engine's copy requests need an answer
+    test("copying fails", async () =>
+    {
+        await checkProperty([new GenImmediateData({ numTables: { minTables: 1, maxTables: 1 } })], (data: GenImmediateData.ImmediateData_Mgr) =>
+        {
+            const columns = data.data[0]!.getData().getColumns().map(c => new Pair(c.getName(), c.getType()));
+            let completed: boolean | null = null;
+            // A UserException is shown (here, logged), and nothing is copied:
+            ClipboardUtils.copyValuesToClipboard(data.mgr.getUnitManager(), data.mgr.getTypeManager(), columns, () => { throw new UserException("No rows"); }, () => { throw new Error("Should not copy"); }, b => { completed = b; });
+            runAll();
+            expect(completed).toBe(false);
+        }, { trials: 1 });
     });
 
     test("not copied from Columnal", () =>

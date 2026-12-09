@@ -120,6 +120,8 @@ export class EngineHost implements EngineApi
     private modifiedEventScheduled = false;
     private rowsQueue: RowsRequest[] = [];
     private rowsScheduled = false;
+    // The requests whose answers are still being worked out (async methods), for idle to wait for
+    private readonly answering = new Set<Promise<void>>();
     // Running R for the R transformations waiting for it (see runR), while it runs:
     private rRun: Promise<void> | null = null;
     // The R transformations whose R is running, for the Task Manager:
@@ -191,7 +193,11 @@ export class EngineHost implements EngineApi
             const method = this[m.method] as (...args: readonly unknown[]) => unknown;
             const result = method.apply(this, [...m.args]);
             if (result instanceof Promise)
-                result.then(reply, fail);
+            {
+                const answered = result.then(reply, fail);
+                this.answering.add(answered);
+                void answered.finally(() => this.answering.delete(answered));
+            }
             else
                 reply(result);
         }
@@ -1543,8 +1549,11 @@ export class EngineHost implements EngineApi
             await this.rRun;
     }
 
-    public idle(): Promise<void>
+    public async idle(): Promise<void>
     {
+        // The requests before this one that are still being answered (an async method's answer can come
+        // after a later request's):
+        await Promise.allSettled([...this.answering]);
         // The engine's work (Workers) runs in timer tasks, as do Platform.runLater callbacks and rows
         // requests, so wait until a timer task finds nothing waiting:
         return new Promise(resolve =>

@@ -37,17 +37,34 @@ export class WorkerTransport implements EngineTransport
 /**
  * The engine in the page, for GUI tests, which can read the engine's objects through `host` (as
  * Java's GUI tests did).  Messages are copied with structuredClone and delivered in a later task,
- * as a worker's are, so whatever couldn't be sent to a worker fails here too.
+ * in the order sent, as a worker's are, so whatever couldn't be sent to a worker fails here too.
+ * (Through a MessageChannel, which keeps the order: a timer each would not, as the browsers delay a
+ * timer set by a timer set by a timer..., so a message sent from there would arrive after later ones.
+ * Those sent by then are delivered together, so that the engine's timers don't run between messages
+ * sent together, such as rows requests, which it batches.)
  */
 export class InPageTransport implements EngineTransport
 {
     public readonly host: EngineHost;
     public onReceive: ((m: FromEngine) => void) | null = null;
     private closed = false;
+    private readonly channel = new MessageChannel();
+    private readonly queue: (() => void)[] = [];
+    private posted = false;
 
     public constructor()
     {
         this.host = new EngineHost(m => this.deliver(() => this.onReceive?.(structuredClone(m))));
+        this.channel.port1.onmessage = (): void =>
+        {
+            this.posted = false;
+            // (What these send is delivered in a later task)
+            for (const f of this.queue.splice(0))
+            {
+                if (!this.closed)
+                    f();
+            }
+        };
     }
 
     public send(m: ToEngine): void
@@ -58,15 +75,21 @@ export class InPageTransport implements EngineTransport
 
     private deliver(f: () => void): void
     {
-        setTimeout(() =>
+        if (this.closed)
+            return;
+        this.queue.push(f);
+        if (!this.posted)
         {
-            if (!this.closed)
-                f();
-        }, 0);
+            this.posted = true;
+            this.channel.port2.postMessage(null);
+        }
     }
 
     public close(): void
     {
         this.closed = true;
+        this.queue.length = 0;
+        this.channel.port1.close();
+        this.channel.port2.close();
     }
 }

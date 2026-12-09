@@ -389,6 +389,7 @@ defineExpose({
         >
           <div
             class="import-mouse-pane"
+            data-dialog-control
             :style="{ cursor, width: extent.columns * WIDTH + 'px', height: extent.rows * ROW + 'px' }"
             @pointermove="pointerMove"
             @pointerdown="pointerDown"

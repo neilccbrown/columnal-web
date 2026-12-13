@@ -1797,6 +1797,24 @@ Steps (each a checkpoint with the project owner):
      search runs instead. `JoinOrder.test.ts` checks the rows, or the error, against Java's search, on a
      table joined with a reordered copy of itself or with another. At 200,000 rows, the length: 1.86 s to
      0.24 s (Java 0.78 s). With (1) to (4), an edit's refresh of every table: 8.3 s to 1.33 s (Java 1.35 s).
+   - (5) made, but not committed: held for the owner (in the working tree: `EngineHost.ts`, `protocol.ts`).
+     The engine answers `length` as it answers `rows`, in timer tasks (`EngineHost.runQueued`): the rows
+     waiting first, then one length, then again, so that rows asked for meanwhile come before the lengths
+     still waiting (the grid asks for every table's length, but only for rows in view). With (1) to (4) in,
+     no length is long (Join's is 0.24 s, was 4.4 s), and side by side in Chromium (idle, two runs each,
+     without it then with it) it gains nothing measurable: the cells in view 3.15, 3.20 / 3.29, 3.00 s, an
+     edit shown 0.61, 0.62 / 0.63, 0.63 s; while the first visit to Joined, whose length now comes after
+     the rows in view, is slower: 95 / 237 ms. Its gain would grow with the lengths of tables out of view
+     (more rows, or costlier transformations). It brought out a race in the grid (fixed in its own commit):
+     a table's length was dropped if the grid had been given a newer TableInfo of the same version
+     meanwhile (as when any table changes), and as it was not asked for again, the table showed no rows.
+   - The app with (1) to (4), 200,000 rows (Chromium / Firefox / WebKit, idle; before step 4 in brackets):
+     tables shown 2.8 / 6.4 / 5.0 s (8.9 / 16.7 / 9.8), the cells in view 3.3 / 7.2 / 5.6 s (12.6 / 21.4 /
+     13.6); Sort's cells after scrolling to it 0.47 / 0.85 / 0.62 s (2.5 / 4.2 / 2.3); an edit shown in Calc
+     0.63 / 1.00 / 0.75 s (4.9 / 7.0 / 4.3). Scrolling: 100 px a frame keeps 60 fps; flinging 2,000 px a
+     frame, mean frames 21 / 43 / 53 ms (22 / 41 / 52), as before (the page's rendering, not the engine).
+     GUI tests pass in each browser (Firefox's one failure, `propTestInsertRow`, the known intermittent
+     one, passed three times rerun).
    - Found (not fixed, for the owner): loading a year-month of month 13 (`1990-13`) is an internal error, as
      in Java (its formatter takes the month, then `YearMonth.from` refuses it), but the port's message shows
      the parsed value as `[object Object]` where Java's shows `{MonthOfYear=13, Year=1990},ISO`.

@@ -112,7 +112,9 @@ export class GridTableDisplay extends GridArea implements EntireTableSelection.S
         const info = this.info;
         void this.client.request("length", info.id, info.version).then(length =>
         {
-            if (length === null || this.info !== info)
+            // (By version, as for rows: a newer TableInfo of the same version, as the grid gets when any table
+            // changes, has the same length, and as this one's request is not made again, its answer is needed)
+            if (length === null || this.info.version !== info.version)
                 return;
             this.currentKnownRows = length;
             this.sizeVersion.bump();

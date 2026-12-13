@@ -23,14 +23,17 @@ export class StringLowerCase extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction1<string>
-        {
+        return new StringLowerCaseInstance(ValueClass.STRING);
+    }
+}
 
-            public override call1(s: string): Value
-            {
-                // Java: s.toLowerCase(Locale.ENGLISH), which has no language-specific rules
-                return DataTypeUtility.value(s.toLowerCase());
-            }
-        }(ValueClass.STRING);
+// (Java's anonymous class: one class, rather than one made at each call)
+class StringLowerCaseInstance extends ValueFunction1<string>
+{
+
+    public override call1(s: string): Value
+    {
+        // Java: s.toLowerCase(Locale.ENGLISH), which has no language-specific rules
+        return DataTypeUtility.value(s.toLowerCase());
     }
 }

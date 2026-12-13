@@ -14,7 +14,7 @@ import type { ErrorAndTypeRecorder } from "./ErrorAndTypeRecorder.js";
 import type { EvaluateState } from "./EvaluateState.js";
 import { Explanation, type ReadonlySetLike } from "./explanation/Explanation.js";
 import { ExplanationLocation } from "./explanation/ExplanationLocation.js";
-import { Expression, type IdentExpression, ImplicitLambdaArg, InvalidIdentExpression, InvalidOperatorExpression } from "./Expressions.js";
+import { ExplainedResult, Expression, type IdentExpression, ImplicitLambdaArg, InvalidIdentExpression, InvalidOperatorExpression } from "./Expressions.js";
 import type { TypeState } from "./TypeState.js";
 import type { ExpressionVisitor } from "./visitor/ExpressionVisitor.js";
 import { ExpressionVisitorFlat } from "./visitor/ExpressionVisitorFlat.js";
@@ -77,47 +77,43 @@ export class FieldAccessExpression extends Expression
         const result = record.getField(this.fieldName);
         // eslint-disable-next-line @typescript-eslint/no-this-alias -- the inner class's outer instance
         const outer = this;
-        return new class extends Expression.ValueResult
+        return new ExplainedResult(result, state, [], (evaluateState, overrideExecutionType) =>
         {
-            public override makeExplanation(overrideExecutionType: Explanation.ExecutionType | null): Explanation
+            const value = result;
+            const lhsExplanation = lhsResult.makeExplanation(overrideExecutionType);
+            const lhsIsLoc = lhsExplanation.getResultIsLocation();
+            let directLocs: readonly ExplanationLocation[];
+            let usIsLoc: ExplanationLocation | null;
+            if (lhsIsLoc !== null && lhsIsLoc.columnId === null)
             {
-                const value = this.value;
-                const evaluateState = this.evaluateState;
-                const lhsExplanation = lhsResult.makeExplanation(overrideExecutionType);
-                const lhsIsLoc = lhsExplanation.getResultIsLocation();
-                let directLocs: readonly ExplanationLocation[];
-                let usIsLoc: ExplanationLocation | null;
-                if (lhsIsLoc !== null && lhsIsLoc.columnId === null)
-                {
-                    // If it's a table...
-                    usIsLoc = new ExplanationLocation(lhsIsLoc.tableId, new ColumnId(outer.fieldName), lhsIsLoc.rowIndex);
-                    directLocs = [usIsLoc];
-                }
-                else
-                {
-                    usIsLoc = null;
-                    directLocs = [];
-                }
-
-                return new class extends Explanation
-                {
-                    public override describe(_alreadyDescribed: ReadonlySetLike<Explanation>, hyperlinkLocation: (location: ExplanationLocation) => StyledString, expressionStyler: Expression.ExpressionStyler, extraLocations: readonly ExplanationLocation[], skipIfTrivial: boolean): StyledString | null
-                    {
-                        return outer.describe(value, this.executionType, evaluateState, hyperlinkLocation, expressionStyler, Utility.concatI(directLocs, extraLocations), skipIfTrivial);
-                    }
-
-                    public override getDirectSubExplanations(): readonly Explanation[]
-                    {
-                        return [lhsExplanation];
-                    }
-
-                    public override excludeChildrenIfTrivial(): boolean
-                    {
-                        return true;
-                    }
-                }(outer, overrideExecutionType !== null ? overrideExecutionType : Explanation.ExecutionType.VALUE, state, result, directLocs, usIsLoc);
+                // If it's a table...
+                usIsLoc = new ExplanationLocation(lhsIsLoc.tableId, new ColumnId(outer.fieldName), lhsIsLoc.rowIndex);
+                directLocs = [usIsLoc];
             }
-        }(result, state);
+            else
+            {
+                usIsLoc = null;
+                directLocs = [];
+            }
+
+            return new class extends Explanation
+            {
+                public override describe(_alreadyDescribed: ReadonlySetLike<Explanation>, hyperlinkLocation: (location: ExplanationLocation) => StyledString, expressionStyler: Expression.ExpressionStyler, extraLocations: readonly ExplanationLocation[], skipIfTrivial: boolean): StyledString | null
+                {
+                    return outer.describe(value, this.executionType, evaluateState, hyperlinkLocation, expressionStyler, Utility.concatI(directLocs, extraLocations), skipIfTrivial);
+                }
+
+                public override getDirectSubExplanations(): readonly Explanation[]
+                {
+                    return [lhsExplanation];
+                }
+
+                public override excludeChildrenIfTrivial(): boolean
+                {
+                    return true;
+                }
+            }(outer, overrideExecutionType !== null ? overrideExecutionType : Explanation.ExecutionType.VALUE, state, result, directLocs, usIsLoc);
+        });
     }
 
     public override visit<T>(visitor: ExpressionVisitor<T>): T

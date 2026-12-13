@@ -30,7 +30,7 @@ import type { Value } from "../../../utility/utility/Value.js";
 import type { OutputBuilder } from "../../loadsave/OutputBuilder.js";
 import { Unit } from "../unit/Unit.js";
 import { DataTypeUtility } from "./DataTypeUtility.js";
-import { DataTypeValue, GetValue } from "./DataTypeValue.js";
+import { CastGetValue, DataTypeValue, type GetValue } from "./DataTypeValue.js";
 import { DateTimeInfo } from "./DateTimeInfo.js";
 import { NumberInfo } from "./NumberInfo.js";
 import type { TypeId } from "./TypeId.js";
@@ -64,21 +64,7 @@ export abstract class DataType implements StyledShowable
         // Java: castTo(Class<T>), which checks each value is an instance of the class:
         function castTo<T extends Value>(cls: ValueClass<T>): GetValue<T>
         {
-            return new class extends GetValue<T>
-            {
-                public override getWithProgress(i: number, prog: ((progress: number) => void) | null): T
-                {
-                    const value = get.getWithProgress(i, prog);
-                    if (!cls.is(value))
-                        throw new InternalException("Type inconsistency: should be " + cls.javaName + " but is " + javaClassName(value));
-                    return value;
-                }
-
-                public override set(index: number, value: Either<string, T>): void
-                {
-                    get.set(index, value.map<Value>(v => v));
-                }
-            }();
+            return new CastGetValue<T>(get, cls);
         }
 
         return this.apply<DataTypeValue>({

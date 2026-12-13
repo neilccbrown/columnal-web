@@ -33,3 +33,4 @@ yarn-error.log*
 .vitest/
 __traces__/
 /src/gui/generated/
+scripts/perf/dist/

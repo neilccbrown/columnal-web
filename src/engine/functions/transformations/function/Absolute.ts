@@ -22,14 +22,17 @@ export class Absolute extends SingleNumericInOutFunction
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction
-        {
-            public override _call(): Value
-            {
-                // Java negates Long.MIN_VALUE as a BigDecimal; a bigint can't overflow:
-                return Utility.withNumber<Value>(this.arg(0), l => DataTypeUtility.value(decimalFromBigInt(l < 0n ? -l : l)), d => DataTypeUtility.value(d.abs()));
-            }
-        }();
+        return new AbsoluteInstance();
     }
 
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class AbsoluteInstance extends ValueFunction
+{
+    public override _call(): Value
+    {
+        // Java negates Long.MIN_VALUE as a BigDecimal; a bigint can't overflow:
+        return Utility.withNumber<Value>(this.arg(0), l => DataTypeUtility.value(decimalFromBigInt(l < 0n ? -l : l)), d => DataTypeUtility.value(d.abs()));
+    }
 }

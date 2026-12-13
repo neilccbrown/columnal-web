@@ -200,6 +200,18 @@ and golden tests (`scripts/golden/datetime.sh`, `zone-data.sh`) check the format
   Anonymous classes become object literals or local classes. Nested classes that Java code imports
   directly (`import ...Utility.ListEx`) are exported at the top level instead, as `Utility.ts` does for
   `ListEx`, `Record` and `EpsilonType`.
+- **No class made at each call where the code runs often.** In JavaScript, `new class extends X { ... }()`
+  inside a method makes a new class at each call (Java makes one class, once), and code that sees a
+  new class each time cannot be optimised: on the engine's paths that run for each row or each column
+  this made whole tables several times slower (Phase 13 step 4). There an anonymous class becomes a
+  class made once: at module level after the class that uses it (`class RoundInstance extends
+  ValueFunction`, for a function's `getInstance`), or a `private static readonly X = class ...` where it
+  needs the outer class's private members, with what it captured passed to its constructor. Where the
+  body uses protected members of a superclass, a general class taking the body as a function does
+  (`GetValue.of`, `ValueFunction.Of`, `ExplainedResult`). A visitor that captures nothing is made once,
+  when first needed (`DataTypeUtility.x ??= new class ...`, so no class is defined while modules load).
+  An anonymous class on a path that runs rarely (an error, a dialog, building the function list) may
+  stay.
 - Other interfaces stay interfaces. Default methods move into an abstract base class or helper functions,
   or become optional members where the default just throws (as `DataTypeVisitorEx.function?` does; the
   caller then throws in its place).

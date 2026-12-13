@@ -23,12 +23,15 @@ export class Round extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction
-        {
-            public override _call(): Value
-            {
-                return Utility.withNumber<Value>(this.arg(0, ValueClass.NUMBER), x => decimalFromBigInt(x), d => DataTypeUtility.value(setScale(d, 0, Decimal.ROUND_HALF_UP)));
-            }
-        }();
+        return new RoundInstance();
+    }
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class RoundInstance extends ValueFunction
+{
+    public override _call(): Value
+    {
+        return Utility.withNumber<Value>(this.arg(0, ValueClass.NUMBER), x => decimalFromBigInt(x), d => DataTypeUtility.value(setScale(d, 0, Decimal.ROUND_HALF_UP)));
     }
 }

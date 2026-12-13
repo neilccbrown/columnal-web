@@ -17,7 +17,7 @@ import type { EvaluateState } from "./EvaluateState.js";
 import { EvaluationException } from "./EvaluationException.js";
 import { Explanation, type ReadonlySetLike } from "./explanation/Explanation.js";
 import type { ExplanationLocation } from "./explanation/ExplanationLocation.js";
-import { Expression, NaryOpExpression, NonOperatorExpression } from "./Expressions.js";
+import { ExplainedResult, Expression, NaryOpExpression, NonOperatorExpression } from "./Expressions.js";
 import { ExpressionUtil } from "./ExpressionUtil.js";
 import { TypeState } from "./TypeState.js";
 import type { ExpressionVisitor } from "./visitor/ExpressionVisitor.js";
@@ -292,27 +292,23 @@ export namespace MatchExpression
         {
             // eslint-disable-next-line @typescript-eslint/no-this-alias -- the inner class's outer instance
             const outer = this;
-            return new class extends Expression.ValueResult
-            {
-                public override makeExplanation(overrideExecutionType: Explanation.ExecutionType | null): Explanation
+            const value = DataTypeUtility.value(matchedPatternIndex !== null);
+            return new ExplainedResult(value, state, [], (evaluateState, overrideExecutionType) =>
+                new class extends Explanation
                 {
-                    return new class extends Explanation
+                    public override describe(_alreadyDescribed: ReadonlySetLike<Explanation>, _hyperlinkLocation: (location: ExplanationLocation) => StyledString, _expressionStyler: Expression.ExpressionStyler, _extraLocations: readonly ExplanationLocation[], _skipIfTrivial: boolean): StyledString | null
                     {
-                        public override describe(_alreadyDescribed: ReadonlySetLike<Explanation>, _hyperlinkLocation: (location: ExplanationLocation) => StyledString, _expressionStyler: Expression.ExpressionStyler, _extraLocations: readonly ExplanationLocation[], _skipIfTrivial: boolean): StyledString | null
-                        {
-                            // We only need to describe the patterns, if we are chosen
-                            // then the outer MatchExpression will describe outcome.
-                            // We know that all patterns before the last did not match
-                            return null;
-                        }
+                        // We only need to describe the patterns, if we are chosen
+                        // then the outer MatchExpression will describe outcome.
+                        // We know that all patterns before the last did not match
+                        return null;
+                    }
 
-                        public override getDirectSubExplanations(): readonly Explanation[]
-                        {
-                            return Utility.mapListInt(children, c => c.makeExplanation(null));
-                        }
-                    }(outer, overrideExecutionType !== null ? overrideExecutionType : Explanation.ExecutionType.MATCH, this.evaluateState, this.value, [], null);
-                }
-            }(DataTypeUtility.value(matchedPatternIndex !== null), state);
+                    public override getDirectSubExplanations(): readonly Explanation[]
+                    {
+                        return Utility.mapListInt(children, c => c.makeExplanation(null));
+                    }
+                }(outer, overrideExecutionType !== null ? overrideExecutionType : Explanation.ExecutionType.MATCH, evaluateState, value, [], null));
         }
 
         public save(saveDestination: Expression.SaveDestination, renames: TableAndColumnRenames): string

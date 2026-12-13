@@ -21,20 +21,23 @@ export class CountWhere extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction2<ListEx, ValueFunction>
-        {
-            public override call2(list: ListEx, keep: ValueFunction): Value
-            {
-                let count = 0;
-                for (let i = 0; i < list.size(); i++)
-                {
-                    const x = list.get(i);
-                    if (Utility.cast(keep.call([x]), Boolean))
-                        count += 1;
-                }
+        return new CountWhereInstance(ValueClass.LIST, ValueFunction.CLASS);
+    }
+}
 
-                return DataTypeUtility.value(new Decimal(count));
-            }
-        }(ValueClass.LIST, ValueFunction.CLASS);
+// (Java's anonymous class: one class, rather than one made at each call)
+class CountWhereInstance extends ValueFunction2<ListEx, ValueFunction>
+{
+    public override call2(list: ListEx, keep: ValueFunction): Value
+    {
+        let count = 0;
+        for (let i = 0; i < list.size(); i++)
+        {
+            const x = list.get(i);
+            if (Utility.cast(keep.call([x]), Boolean))
+                count += 1;
+        }
+
+        return DataTypeUtility.value(new Decimal(count));
     }
 }

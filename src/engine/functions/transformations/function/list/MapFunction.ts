@@ -19,19 +19,22 @@ export class MapFunction extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction2<ListEx, ValueFunction>
-        {
-            public override call2(list: ListEx, f: ValueFunction): Value
-            {
-                const items: Value[] = [];
-                for (let i = 0; i < list.size(); i++)
-                {
-                    const x = list.get(i);
-                    items.push(f.call([x]));
-                }
+        return new MapFunctionInstance(ValueClass.LIST, ValueFunction.CLASS);
+    }
+}
 
-                return new ListExList(items);
-            }
-        }(ValueClass.LIST, ValueFunction.CLASS);
+// (Java's anonymous class: one class, rather than one made at each call)
+class MapFunctionInstance extends ValueFunction2<ListEx, ValueFunction>
+{
+    public override call2(list: ListEx, f: ValueFunction): Value
+    {
+        const items: Value[] = [];
+        for (let i = 0; i < list.size(); i++)
+        {
+            const x = list.get(i);
+            items.push(f.call([x]));
+        }
+
+        return new ListExList(items);
     }
 }

@@ -20,16 +20,19 @@ export class GetOptionalOrError extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction1<TaggedValue>
-        {
-            public override call1(taggedValue: TaggedValue): Value
-            {
-                const inner = taggedValue.getInner();
-                if (taggedValue.getTagIndex() === 1 && inner !== null)
-                    return inner;
-                else
-                    throw new UserException("get optional - missing value");
-            }
-        }(ValueClass.TAGGED);
+        return new GetOptionalOrErrorInstance(ValueClass.TAGGED);
+    }
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class GetOptionalOrErrorInstance extends ValueFunction1<TaggedValue>
+{
+    public override call1(taggedValue: TaggedValue): Value
+    {
+        const inner = taggedValue.getInner();
+        if (taggedValue.getTagIndex() === 1 && inner !== null)
+            return inner;
+        else
+            throw new UserException("get optional - missing value");
     }
 }

@@ -19,24 +19,27 @@ export class KeepFunction extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction2<ListEx, ValueFunction>
+        return new KeepFunctionInstance(ValueClass.LIST, ValueFunction.CLASS);
+    }
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class KeepFunctionInstance extends ValueFunction2<ListEx, ValueFunction>
+{
+    public override call2(list: ListEx, keep: ValueFunction): Value
+    {
+        // We could copy or share here.  My guess is that usually
+        // the argument will be a column, so share is the better
+        // implementation.  However, copy is simpler.
+
+        const items: Value[] = [];
+        for (let i = 0; i < list.size(); i++)
         {
-            public override call2(list: ListEx, keep: ValueFunction): Value
-            {
-                // We could copy or share here.  My guess is that usually
-                // the argument will be a column, so share is the better
-                // implementation.  However, copy is simpler.
+            const x = list.get(i);
+            if (Utility.cast(keep.call([x]), Boolean))
+                items.push(x);
+        }
 
-                const items: Value[] = [];
-                for (let i = 0; i < list.size(); i++)
-                {
-                    const x = list.get(i);
-                    if (Utility.cast(keep.call([x]), Boolean))
-                        items.push(x);
-                }
-
-                return new ListExList(items);
-            }
-        }(ValueClass.LIST, ValueFunction.CLASS);
+        return new ListExList(items);
     }
 }

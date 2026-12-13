@@ -1,7 +1,7 @@
 // The Expression class hierarchy, loaded base classes first: Expression and the operator base
 // classes refer to their subclasses (IdentExpression, ImplicitLambdaArg, ...), so other modules
 // import these classes from here (see "Class hierarchies split across files" in docs/CONVENTIONS.md).
-export { Expression } from "./Expression.js";
+export { Expression, ExplainedResult } from "./Expression.js";
 export { NonOperatorExpression } from "./NonOperatorExpression.js";
 export { Literal } from "./Literal.js";
 export { BinaryOpExpression } from "./BinaryOpExpression.js";

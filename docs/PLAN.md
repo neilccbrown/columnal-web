@@ -1735,6 +1735,47 @@ Steps (each a checkpoint with the project owner):
      also goes once the scroll has stood still for a second (watched).
 4. Performance. Profile large tables (loading, scrolling, editing, re-running transformations), and the
    file loading in §6's open question; measurements to the owner, then the fixes they choose.
+   - Tools (`scripts/perf/`): `genProject.ts` makes a project of N rows (Data: a number, a text of 100
+     groups, a decimal, a date, a boolean; Groups, 100 rows; and on Data a Calculate, Filter, Sort, Aggregate
+     split by group, and Join with Groups). `engine.ts` times the engine in Node: loading, each table's
+     length and first 64 rows (as the grid asks), every value, an edit and re-run, saving; it is built as
+     the app's worker is (`vite.engine.config.ts`), as tsx's esbuild keeps functions' names (`keepNames`),
+     which made the engine's hot paths about 20 times slower (only scripts run with tsx, such as the CLI).
+     `EnginePerf.java` (`java-engine.sh`) does the same with the Java engine. `app.mjs` times the production
+     build (`npm run preview`) in Chromium, Firefox and WebKit: opening, scrolling across to each table,
+     scrolling down, an edit until a dependent shows it.
+   - The engine, 200,000 rows (port, then Java warm): load 10.4 s / 1.84 s; Filter's length 1.31 s / 21 ms;
+     Sort's first 64 rows 2.59 s / 0.53 s; Join's length 4.39 s / 0.78 s; an edit, then every table's length
+     and first rows 8.3 s / 1.35 s; save 0.25 s / 0.18 s. Heap after loading 79 MB. At 10,000 rows, every
+     value of every table: Sort 10.8 s / 2.0 s (both quadratic), Calc 200 / 7 ms, Join 477 / 8 ms.
+   - The app, 200,000 rows (Chromium / Firefox / WebKit): tables shown after 8.9 / 16.7 / 9.8 s, the cells in
+     view after 12.6 / 21.4 / 13.6 s; Sort's cells 2.5 / 4.2 / 2.3 s after scrolling to it (and again after
+     each edit); an edit shown in a dependent Calculate after 4.9 / 7.0 / 4.3 s. Scrolling down 100 px a
+     frame keeps 60 fps in each; flinging 2,000 px a frame: mean frames 22 / 41 / 52 ms (WebKit 112 of 300
+     frames over 50 ms). At 10,000 rows: open 1.1 / 1.8 / 1.2 s, an edit 0.3 / 0.4 / 0.2 s.
+   - Causes: (1) classes made at each call, where Java had anonymous classes (`new class extends ...` in a
+     method: 138 in the engine, a few on hot paths, such as `Expression.explanation`'s result for each row),
+     and `DataTypeValue.getCollapsed` making two visitors at each call. Changing just those two (tried, not
+     kept): Filter's length 10 times faster (309 to 31 ms at 50,000 rows), Join's 1.8, Sort's first rows 1.7,
+     an edit's refresh 2. (2) Loading: ANTLR for each data line, and `Utility.parseNumberOpt` trying a long
+     first (as Java) so that each decimal makes a `NumberFormatException`, whose stack is costly. (3) Sort
+     orders by selection (Java's): each row in order scans all those left, so the first rows cost n each and
+     the last ones n² in all. (4) Join compares every pair of rows (Java's). (5) The grid asks each table for
+     its whole length when laid out (as Java), and the one engine worker answers in order, so the rows in view
+     wait for the lengths of tables out of view (Join's) when opening and after each edit.
+   - Decided by the owner: all of (1) to (5): no classes or visitors made at each call on the hot paths;
+     loading without an exception for each decimal, with a faster path for plain data lines; Sort ordering
+     all the rows at once (the same order), Join matching by hashing key values (the same rows, in the same
+     order); and the engine answering rows in view before the lengths of tables out of view.
+   - (1) done: the anonymous classes on the engine's paths for each row or column are each one class
+     (CONVENTIONS.md, "No class made at each call"): the functions' `getInstance` classes, the results of
+     `Expression.explanation`, field access, match clauses and lambdas, a table reference's record and lists,
+     a tag's constructor function, `DataTypeUtility`'s visitors, the getters of `GetValue.of`,
+     `DataType.fromCollapsed`, `withSet` and `SparseErrorColumnStorage`; `getCollapsed` finds its getter once.
+     At 200,000 rows (before, then after): Filter's length 1.31 s / 130 ms, Sort's first rows 2.59 / 1.25 s,
+     Join's length 4.39 / 1.86 s, an edit's refresh 8.3 / 3.5 s; loading unchanged. At 10,000 rows with a
+     Calculate of five functions (`genProject.ts --functions`), every value: Calc 222 / 35 ms, Filtered
+     182 / 13 ms, Joined 484 / 27 ms, the functions 584 / 70 ms, Sorted 11.6 / 4.9 s.
 5. Accessibility audit: keyboard reach of every control, focus order and visibility, roles and labels
    (dialogs, menus, the grid), contrast; with axe-core in the GUI tests. Findings to the owner, then the
    fixes they choose.

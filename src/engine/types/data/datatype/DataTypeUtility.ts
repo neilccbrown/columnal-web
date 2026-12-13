@@ -43,6 +43,15 @@ import type { TypeId } from "./TypeId.js";
  */
 export class DataTypeUtility
 {
+    // The visitors below that capture nothing, each made once, when first needed (rather than at each call)
+    private static taggedTypeVisitor: SpecificDataTypeVisitor<Pair<TypeId, readonly TagType<DataType>[]>> | null = null;
+    private static recordFieldsVisitor: SpecificDataTypeVisitor<ReadonlyMap<ExpressionIdentifier, DataType>> | null = null;
+    private static arrayInnerVisitor: SpecificDataTypeVisitor<DataType> | null = null;
+    private static numberUnitVisitor: SpecificDataTypeVisitor<Unit> | null = null;
+    private static isNumberVisitor: FlatDataTypeVisitor<boolean> | null = null;
+    private static taggedTypeNameVisitor: SpecificDataTypeVisitor<TypeId> | null = null;
+    private static tagTypesVisitor: SpecificDataTypeVisitor<readonly TagType<DataType>[]> | null = null;
+
     /*
     public static @Value Object generateExample(DataType type, int index) throws UserException, InternalException
     { ... }
@@ -213,13 +222,13 @@ export class DataTypeUtility
         else if (item instanceof TaggedValue)
         {
             const tv = item;
-            const asExpressionOfTaggedType = asExpressionOfType === null ? null : asExpressionOfType.apply(new class extends SpecificDataTypeVisitor<Pair<TypeId, readonly TagType<DataType>[]>>
+            const asExpressionOfTaggedType = asExpressionOfType === null ? null : asExpressionOfType.apply((DataTypeUtility.taggedTypeVisitor ??= new class extends SpecificDataTypeVisitor<Pair<TypeId, readonly TagType<DataType>[]>>
             {
                 public override tagged(typeName: TypeId, _typeVars: readonly Either<Unit, DataType>[], tags: readonly TagType<DataType>[]): Pair<TypeId, readonly TagType<DataType>[]>
                 {
                     return new Pair<TypeId, readonly TagType<DataType>[]>(typeName, tags);
                 }
-            }());
+            }()));
             const tagName = (asExpressionOfTaggedType !== null ? ("tag\\\\" + asExpressionOfTaggedType.getFirst().getRaw() + "\\") : "") + tv.getTagName();
             const tvInner = tv.getInner();
             if (tvInner !== null)
@@ -242,13 +251,13 @@ export class DataTypeUtility
             if (!surroundedByBrackets)
                 s += "(";
             let first = true;
-            const fieldTypes = asExpressionOfType === null ? null : asExpressionOfType.apply(new class extends SpecificDataTypeVisitor<ReadonlyMap<ExpressionIdentifier, DataType>>
+            const fieldTypes = asExpressionOfType === null ? null : asExpressionOfType.apply((DataTypeUtility.recordFieldsVisitor ??= new class extends SpecificDataTypeVisitor<ReadonlyMap<ExpressionIdentifier, DataType>>
             {
                 public override record(fields: ReadonlyMap<ExpressionIdentifier, DataType>): ReadonlyMap<ExpressionIdentifier, DataType>
                 {
                     return fields;
                 }
-            }());
+            }()));
             for (const [key, value] of [...record.getFullContent()].sort((a, b) => javaStringCompare(a[0], b[0])))
             {
                 if (!first)
@@ -269,13 +278,13 @@ export class DataTypeUtility
             {
                 if (i !== 0)
                     s += ", ";
-                const innerType = asExpressionOfType === null ? null : asExpressionOfType.apply(new class extends SpecificDataTypeVisitor<DataType>
+                const innerType = asExpressionOfType === null ? null : asExpressionOfType.apply((DataTypeUtility.arrayInnerVisitor ??= new class extends SpecificDataTypeVisitor<DataType>
                 {
                     public override array(inner: DataType): DataType
                     {
                         return inner;
                     }
-                }());
+                }()));
                 s += DataTypeUtility.valueToString(listEx.get(i), innerType, false, truncater);
             }
             return s + "]";
@@ -315,13 +324,13 @@ export class DataTypeUtility
             else
                 number = toPlainString(d);
         }
-        const asExpressionOfUnit = asExpressionOfType === null ? null : asExpressionOfType.apply(new class extends SpecificDataTypeVisitor<Unit>
+        const asExpressionOfUnit = asExpressionOfType === null ? null : asExpressionOfType.apply((DataTypeUtility.numberUnitVisitor ??= new class extends SpecificDataTypeVisitor<Unit>
         {
             public override number(displayInfo: NumberInfo): Unit
             {
                 return displayInfo.getUnit();
             }
-        }());
+        }()));
         return number + (asExpressionOfUnit !== null && !asExpressionOfUnit.equals(Unit.SCALAR) ? "{" + asExpressionOfUnit.toString() + "}" : "");
     }
 
@@ -555,13 +564,13 @@ export class DataTypeUtility
     {
         try
         {
-            return type.apply<boolean>(new class extends FlatDataTypeVisitor<boolean>
+            return type.apply<boolean>((DataTypeUtility.isNumberVisitor ??= new class extends FlatDataTypeVisitor<boolean>
             {
                 public override number(_numberInfo: NumberInfo): boolean
                 {
                     return true;
                 }
-            }(false));
+            }(false)));
         }
         catch (e)
         {
@@ -574,24 +583,24 @@ export class DataTypeUtility
 
     public static getTaggedTypeName(type: DataType): TypeId
     {
-        return type.apply<TypeId>(new class extends SpecificDataTypeVisitor<TypeId>
+        return type.apply<TypeId>((DataTypeUtility.taggedTypeNameVisitor ??= new class extends SpecificDataTypeVisitor<TypeId>
         {
             public override tagged(typeName: TypeId, _typeVars: readonly Either<Unit, DataType>[], _tags: readonly TagType<DataType>[]): TypeId
             {
                 return typeName;
             }
-        }());
+        }()));
     }
 
     public static getTagTypes(type: DataType): readonly TagType<DataType>[]
     {
-        return type.apply<readonly TagType<DataType>[]>(new class extends SpecificDataTypeVisitor<readonly TagType<DataType>[]>
+        return type.apply<readonly TagType<DataType>[]>((DataTypeUtility.tagTypesVisitor ??= new class extends SpecificDataTypeVisitor<readonly TagType<DataType>[]>
         {
             public override tagged(_typeName: TypeId, _typeVars: readonly Either<Unit, DataType>[], tags: readonly TagType<DataType>[]): readonly TagType<DataType>[]
             {
                 return tags;
             }
-        }());
+        }()));
     }
 
     /**

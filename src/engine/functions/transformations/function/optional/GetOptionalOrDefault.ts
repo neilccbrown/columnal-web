@@ -26,16 +26,19 @@ export class GetOptionalOrDefault extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction2<TaggedValue, Value>
-        {
-            public override call2(taggedValue: TaggedValue, defaultValue: Value): Value
-            {
-                const inner = taggedValue.getInner();
-                if (taggedValue.getTagIndex() === 1 && inner !== null)
-                    return inner;
-                else
-                    return defaultValue;
-            }
-        }(ValueClass.TAGGED, OBJECT);
+        return new GetOptionalOrDefaultInstance(ValueClass.TAGGED, OBJECT);
+    }
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class GetOptionalOrDefaultInstance extends ValueFunction2<TaggedValue, Value>
+{
+    public override call2(taggedValue: TaggedValue, defaultValue: Value): Value
+    {
+        const inner = taggedValue.getInner();
+        if (taggedValue.getTagIndex() === 1 && inner !== null)
+            return inner;
+        else
+            return defaultValue;
     }
 }

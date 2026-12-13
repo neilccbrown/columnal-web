@@ -21,34 +21,50 @@ export class StringSplit extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction2<string, string>
-        {
+        return new StringSplitInstance();
+    }
+}
 
-            public override call2(text: string, separator: string): Value
-            {
-                let split: string[];
-                if (separator.length === 0)
-                    // Java: text.codePoints() mapped to strings; an unpaired surrogate is its own item
-                    split = Array.from(text);
-                else
-                    // Java: text.split(Pattern.quote(separator), -1), which keeps trailing empty strings
-                    split = text.split(separator);
-                return DataTypeUtility.value(new class extends ListEx
-                {
+// (Java's anonymous classes: each one class, rather than one made at each call)
+class StringSplitInstance extends ValueFunction2<string, string>
+{
+    public constructor()
+    {
+        super(ValueClass.STRING, ValueClass.STRING);
+    }
 
-                    public override size(): number
-                    {
-                        return split.length;
-                    }
+    public override call2(text: string, separator: string): Value
+    {
+        let split: string[];
+        if (separator.length === 0)
+            // Java: text.codePoints() mapped to strings; an unpaired surrogate is its own item
+            split = Array.from(text);
+        else
+            // Java: text.split(Pattern.quote(separator), -1), which keeps trailing empty strings
+            split = text.split(separator);
+        return DataTypeUtility.value(new SplitList(split));
+    }
+}
 
-                    public override get(index: number): Value
-                    {
-                        if (index < 0 || index >= split.length)
-                            throw new UserException("Invalid list index: " + index);
-                        return DataTypeUtility.value(split[index]!);
-                    }
-                }());
-            }
-        }(ValueClass.STRING, ValueClass.STRING);
+class SplitList extends ListEx
+{
+    private readonly split: readonly string[];
+
+    public constructor(split: readonly string[])
+    {
+        super();
+        this.split = split;
+    }
+
+    public override size(): number
+    {
+        return this.split.length;
+    }
+
+    public override get(index: number): Value
+    {
+        if (index < 0 || index >= this.split.length)
+            throw new UserException("Invalid list index: " + index);
+        return DataTypeUtility.value(this.split[index]!);
     }
 }

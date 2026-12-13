@@ -165,34 +165,45 @@ export abstract class SparseErrorColumnStorage<T> implements ColumnStorage<T>
     /** Java: new GetValueOrError<V>() { ... } */
     protected getValueOrError<V extends Value>(impl: SparseErrorColumnStorage.GetValueOrError<V>): GetValue<V>
     {
-        // eslint-disable-next-line @typescript-eslint/no-this-alias -- the inner class's outer instance
-        const outer = this;
-        return new class extends GetValue<V>
-        {
-            public override getWithProgress(index: number, progressListener: ProgressListener | null): V
-            {
-                // Must do this first in case it finds an error:
-                impl._beforeGet(index, progressListener);
-                const err = outer.getError(index);
-                if (err !== null)
-                {
-                    if (outer.isImmediateData)
-                        throw new InvalidImmediateValueException(StyledString.s("Invalid value: " + err), err);
-                    else
-                        throw new UserException(err);
-                }
-                else
-                    return impl._getWithProgress(index, progressListener);
-            }
-
-            public override set(index: number, value: Either<string, V>): void
-            {
-                // PORT-NOTE: as in Java, clearing an error does not recalculate latestError.
-                value.eitherEx_(err => { outer.setError(index, err); impl._set(index, null); },
-                    v => { outer.errorEntries.delete(index); impl._set(index, v); });
-            }
-        }();
+        return new SparseErrorColumnStorage.ErrorCheckingGetValue<V>(this, impl);
     }
+
+    // getValueOrError's class (Java's anonymous class: one class, rather than one for each column)
+    private static readonly ErrorCheckingGetValue = class<V extends Value> extends GetValue<V>
+    {
+        private readonly storage: SparseErrorColumnStorage<unknown>;
+        private readonly impl: SparseErrorColumnStorage.GetValueOrError<V>;
+
+        public constructor(storage: SparseErrorColumnStorage<unknown>, impl: SparseErrorColumnStorage.GetValueOrError<V>)
+        {
+            super();
+            this.storage = storage;
+            this.impl = impl;
+        }
+
+        public override getWithProgress(index: number, progressListener: ProgressListener | null): V
+        {
+            // Must do this first in case it finds an error:
+            this.impl._beforeGet(index, progressListener);
+            const err = this.storage.getError(index);
+            if (err !== null)
+            {
+                if (this.storage.isImmediateData)
+                    throw new InvalidImmediateValueException(StyledString.s("Invalid value: " + err), err);
+                else
+                    throw new UserException(err);
+            }
+            else
+                return this.impl._getWithProgress(index, progressListener);
+        }
+
+        public override set(index: number, value: Either<string, V>): void
+        {
+            // PORT-NOTE: as in Java, clearing an error does not recalculate latestError.
+            value.eitherEx_(err => { this.storage.setError(index, err); this.impl._set(index, null); },
+                v => { this.storage.errorEntries.delete(index); this.impl._set(index, v); });
+        }
+    };
 }
 
 export namespace SparseErrorColumnStorage

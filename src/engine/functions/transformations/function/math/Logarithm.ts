@@ -33,30 +33,33 @@ export class Logarithm extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction2<DecimalType, DecimalType>
-        {
+        return new LogarithmInstance(ValueClass.NUMBER, ValueClass.NUMBER);
+    }
+}
 
-            public override call2(x: DecimalType, base: DecimalType): Value
-            {
-                try
-                {
-                    const bd = Utility.toBigDecimal(x);
-                    let r: DecimalType;
-                    if (Utility.compareNumbers(base, new Decimal(10)) === 0)
-                        r = BigDecimalMath.log10(bd, MathContext.DECIMAL128);
-                    else if (Utility.compareNumbers(base, new Decimal(2)) === 0)
-                        r = BigDecimalMath.log2(bd, MathContext.DECIMAL128);
-                    else
-                        r = divideDecimal128(BigDecimalMath.log(bd, MathContext.DECIMAL128), BigDecimalMath.log(Utility.toBigDecimal(base), MathContext.DECIMAL128));
-                    return DataTypeUtility.value(r);
-                }
-                catch (e)
-                {
-                    if (!(e instanceof ArithmeticException))
-                        throw e;
-                    throw new UserException("Error while taking logarithm: " + e.message, e);
-                }
-            }
-        }(ValueClass.NUMBER, ValueClass.NUMBER);
+// (Java's anonymous class: one class, rather than one made at each call)
+class LogarithmInstance extends ValueFunction2<DecimalType, DecimalType>
+{
+
+    public override call2(x: DecimalType, base: DecimalType): Value
+    {
+        try
+        {
+            const bd = Utility.toBigDecimal(x);
+            let r: DecimalType;
+            if (Utility.compareNumbers(base, new Decimal(10)) === 0)
+                r = BigDecimalMath.log10(bd, MathContext.DECIMAL128);
+            else if (Utility.compareNumbers(base, new Decimal(2)) === 0)
+                r = BigDecimalMath.log2(bd, MathContext.DECIMAL128);
+            else
+                r = divideDecimal128(BigDecimalMath.log(bd, MathContext.DECIMAL128), BigDecimalMath.log(Utility.toBigDecimal(base), MathContext.DECIMAL128));
+            return DataTypeUtility.value(r);
+        }
+        catch (e)
+        {
+            if (!(e instanceof ArithmeticException))
+                throw e;
+            throw new UserException("Error while taking logarithm: " + e.message, e);
+        }
     }
 }

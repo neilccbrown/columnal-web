@@ -31,43 +31,54 @@ export namespace JoinLists
         public override _call(): Value
         {
             const listOfLists = this.arg(0, ValueClass.LIST);
-            return DataTypeUtility.value(new class extends ListEx
-            {
-                private cachedSize = -1;
-
-                public override size(): number
-                {
-                    if (this.cachedSize < 0)
-                    {
-                        this.cachedSize = 0;
-                        for (let i = 0; i < listOfLists.size(); i++)
-                        {
-                            this.cachedSize += Utility.cast(listOfLists.get(i), ListEx).size();
-                        }
-                    }
-                    return this.cachedSize;
-                }
-
-                public override get(index: number): Value
-                {
-                    // We could cache the individual list sizes.
-                    for (let i = 0; i < listOfLists.size(); i++)
-                    {
-                        const subList = Utility.cast(listOfLists.get(i), ListEx);
-                        const subListSize = subList.size();
-                        if (index < subListSize)
-                        {
-                            return subList.get(index);
-                        }
-                        else
-                        {
-                            index -= subListSize;
-                        }
-                    }
-                    // Add one to convert back to user index:
-                    throw new UserException("Element index " + (index + 1) + " beyond end of list, which is of size " + this.size());
-                }
-            }());
+            return DataTypeUtility.value(new JoinedLists(listOfLists));
         }
+    }
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class JoinedLists extends ListEx
+{
+    private readonly listOfLists: ListEx;
+
+    public constructor(listOfLists: ListEx)
+    {
+        super();
+        this.listOfLists = listOfLists;
+    }
+
+    private cachedSize = -1;
+
+    public override size(): number
+    {
+        if (this.cachedSize < 0)
+        {
+            this.cachedSize = 0;
+            for (let i = 0; i < this.listOfLists.size(); i++)
+            {
+                this.cachedSize += Utility.cast(this.listOfLists.get(i), ListEx).size();
+            }
+        }
+        return this.cachedSize;
+    }
+
+    public override get(index: number): Value
+    {
+        // We could cache the individual list sizes.
+        for (let i = 0; i < this.listOfLists.size(); i++)
+        {
+            const subList = Utility.cast(this.listOfLists.get(i), ListEx);
+            const subListSize = subList.size();
+            if (index < subListSize)
+            {
+                return subList.get(index);
+            }
+            else
+            {
+                index -= subListSize;
+            }
+        }
+        // Add one to convert back to user index:
+        throw new UserException("Element index " + (index + 1) + " beyond end of list, which is of size " + this.size());
     }
 }

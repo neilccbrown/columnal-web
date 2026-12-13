@@ -9,7 +9,7 @@ import { Pair } from "../../../utility-adt/utility/adt/Pair.js";
 import { InternalException } from "../../../utility-error/error/InternalException.js";
 import { UserException } from "../../../utility-error/error/UserException.js";
 import type { TaggedValue } from "../../../utility/utility/TaggedValue.js";
-import type { ListEx, Record } from "../../../utility/utility/Utility.js";
+import { javaClassName, type ListEx, type Record } from "../../../utility/utility/Utility.js";
 import type { Value } from "../../../utility/utility/Value.js";
 import { UnknownTypeException } from "../../jellytype/JellyTypes.js";
 import type { Unit } from "../unit/Unit.js";
@@ -42,13 +42,77 @@ export abstract class GetValue<T extends Value>
     /** Java: a lambda implementing GetValue */
     public static of<T extends Value>(getWithProgress: (index: number, progressListener: ProgressListener | null) => T): GetValue<T>
     {
-        return new class extends GetValue<T>
-        {
-            public override getWithProgress(index: number, progressListener: ProgressListener | null): T
-            {
-                return getWithProgress(index, progressListener);
-            }
-        }();
+        return new FunctionGetValue(getWithProgress);
+    }
+}
+
+// (Java's anonymous GetValue classes: each one class, rather than one made at each call)
+
+// DataType.fromCollapsed's getters: a value got from a getter of any value, checked to be of the class
+export class CastGetValue<T extends Value> extends GetValue<T>
+{
+    private readonly source: GetValue<Value>;
+    private readonly cls: ValueClass<T>;
+
+    public constructor(source: GetValue<Value>, cls: ValueClass<T>)
+    {
+        super();
+        this.source = source;
+        this.cls = cls;
+    }
+
+    public override getWithProgress(i: number, prog: ProgressListener | null): T
+    {
+        const value = this.source.getWithProgress(i, prog);
+        if (!this.cls.is(value))
+            throw new InternalException("Type inconsistency: should be " + this.cls.javaName + " but is " + javaClassName(value));
+        return value;
+    }
+
+    public override set(index: number, value: Either<string, T>): void
+    {
+        this.source.set(index, value.map<Value>(v => v));
+    }
+}
+
+// withSet's getters
+class OverrideSetGetValue<T extends Value> extends GetValue<T>
+{
+    private readonly g: GetValue<T>;
+    private readonly setOverride: OverrideSet;
+
+    public constructor(g: GetValue<T>, setOverride: OverrideSet)
+    {
+        super();
+        this.g = g;
+        this.setOverride = setOverride;
+    }
+
+    public override getWithProgress(index: number, progressListener: ProgressListener | null): T
+    {
+        return this.g.getWithProgress(index, progressListener);
+    }
+
+    public override set(index: number, value: Either<string, T>): void
+    {
+        this.setOverride(index, value.map<Value>(t => t));
+    }
+}
+
+// GetValue.of's class
+class FunctionGetValue<T extends Value> extends GetValue<T>
+{
+    private readonly getWithProgressFunction: (index: number, progressListener: ProgressListener | null) => T;
+
+    public constructor(getWithProgress: (index: number, progressListener: ProgressListener | null) => T)
+    {
+        super();
+        this.getWithProgressFunction = getWithProgress;
+    }
+
+    public override getWithProgress(index: number, progressListener: ProgressListener | null): T
+    {
+        return this.getWithProgressFunction(index, progressListener);
     }
 }
 
@@ -150,6 +214,8 @@ export class DataTypeValue
     private readonly getTag: GetValue<TaggedValue> | null;
     private readonly getRecord: GetValue<Record> | null;
     private readonly getArrayContent: GetValue<ListEx> | null;
+    // getCollapsed's getter, once found
+    private collapsedGetter: GetValue<Value> | null = null;
 
     // Java: package-visible
     private constructor(dataType: DataType, getNumber: GetValue<Decimal> | null, getText: GetValue<string> | null, getDate: GetValue<TemporalAccessor> | null, getBoolean: GetValue<boolean> | null, getTag: GetValue<TaggedValue> | null, getRecord: GetValue<Record> | null, getArrayContent: GetValue<ListEx> | null)
@@ -288,15 +354,17 @@ export class DataTypeValue
      */
     public getCollapsed(index: number): Value
     {
-        return this.applyGet<Value>({
-            number: g => g.get(index),
-            text: g => g.get(index),
-            tagged: (_typeName, _typeVars, _tagTypes, g) => g.get(index),
-            record: (_types, g) => g.get(index),
-            array: (_inner, g) => g.get(index),
-            bool: g => g.get(index),
-            date: (_dateTimeInfo, g) => g.get(index),
+        // (The getter for the type is found once, rather than by visiting the type at each call)
+        this.collapsedGetter ??= this.applyGet<GetValue<Value>>({
+            number: g => g,
+            text: g => g,
+            tagged: (_typeName, _typeVars, _tagTypes, g) => g,
+            record: (_types, g) => g,
+            array: (_inner, g) => g,
+            bool: g => g,
+            date: (_dateTimeInfo, g) => g,
         });
+        return this.collapsedGetter.get(index);
     }
 
     /**
@@ -341,12 +409,15 @@ export class DataTypeValue
         try
         {
             const maybeType = typeManager.getMaybeType().instantiate([Either.right<Unit, DataType>(this.dataType)], typeManager);
+            // (Java made these two for each row asked for; they are the same each time)
+            const missing = maybeType.fromCollapsed(GetValue.of((_a, _b) => typeManager.maybeMissing()));
+            const present = maybeType.fromCollapsed(GetValue.of((j, _b) => typeManager.maybePresent(this.getCollapsed(j))));
             return DataTypeValue.copySeveral(maybeType, i => {
                 const mapped = mapToOriginalIndex(i);
                 if (mapped === null)
-                    return new Pair<DataTypeValue, number>(maybeType.fromCollapsed(GetValue.of((_a, _b) => typeManager.maybeMissing())), 0);
+                    return new Pair<DataTypeValue, number>(missing, 0);
                 else
-                    return new Pair<DataTypeValue, number>(maybeType.fromCollapsed(GetValue.of((j, _b) => typeManager.maybePresent(this.getCollapsed(j)))), mapped);
+                    return new Pair<DataTypeValue, number>(present, mapped);
             });
         }
         catch (e)
@@ -378,18 +449,7 @@ export class DataTypeValue
     {
         function overrideSet<T extends Value>(g: GetValue<T>): GetValue<T>
         {
-            return new class extends GetValue<T>
-            {
-                public override getWithProgress(index: number, progressListener: ProgressListener | null): T
-                {
-                    return g.getWithProgress(index, progressListener);
-                }
-
-                public override set(index: number, value: Either<string, T>): void
-                {
-                    set(index, value.map<Value>(t => t));
-                }
-            }();
+            return new OverrideSetGetValue<T>(g, set);
         }
 
         return this.applyGet<DataTypeValue>({

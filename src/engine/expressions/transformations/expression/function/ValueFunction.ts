@@ -147,6 +147,37 @@ export namespace ValueFunction
         getListElementLocation(index: number): ExplanationLocation | null;
     }
 
+    /**
+     * A function whose call is the given body, which reads the arguments and adds explanations through the
+     * call it is given.  (For Java's anonymous classes made at each evaluation, as in a lambda: one class,
+     * rather than one made each time)
+     */
+    export class Of extends ValueFunction
+    {
+        private readonly body: (call: ValueFunction.Of) => Value;
+
+        public constructor(body: (call: ValueFunction.Of) => Value)
+        {
+            super();
+            this.body = body;
+        }
+
+        protected override _call(): Value
+        {
+            return this.body(this);
+        }
+
+        public argument(index: number): Value
+        {
+            return this.arg(index);
+        }
+
+        public explainWith(makeExplanation: () => Explanation): void
+        {
+            this.addExtraExplanation(makeExplanation);
+        }
+    }
+
     export class RecordedFunctionResult
     {
         public readonly result: Value;

@@ -25,22 +25,25 @@ export class Mean extends SingleNumericSummaryFunction
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction
+        return new MeanInstance();
+    }
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class MeanInstance extends ValueFunction
+{
+    public override _call(): Value
+    {
+        const list = this.arg(0, ValueClass.LIST);
+        const size = list.size();
+        if (size === 0)
+            throw new UserException("Cannot calculate average of empty list");
+        let average = DataTypeUtility.value(new Decimal(0));
+        for (let i = 0; i < size; i++)
         {
-            public override _call(): Value
-            {
-                const list = this.arg(0, ValueClass.LIST);
-                const size = list.size();
-                if (size === 0)
-                    throw new UserException("Cannot calculate average of empty list");
-                let average = DataTypeUtility.value(new Decimal(0));
-                for (let i = 0; i < size; i++)
-                {
-                    // From http://stackoverflow.com/questions/1346824/is-there-any-way-to-find-arithmetic-mean-better-than-sum-n
-                    average = Utility.addSubtractNumbers(average, Utility.divideNumbers(Utility.addSubtractNumbers(Utility.valueNumber(list.get(i)), average, false), DataTypeUtility.value(new Decimal(i + 1))), true);
-                }
-                return average;
-            }
-        }();
+            // From http://stackoverflow.com/questions/1346824/is-there-any-way-to-find-arithmetic-mean-better-than-sum-n
+            average = Utility.addSubtractNumbers(average, Utility.divideNumbers(Utility.addSubtractNumbers(Utility.valueNumber(list.get(i)), average, false), DataTypeUtility.value(new Decimal(i + 1))), true);
+        }
+        return average;
     }
 }

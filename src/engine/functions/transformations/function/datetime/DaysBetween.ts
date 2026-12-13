@@ -20,15 +20,18 @@ export class DaysBetween extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction
-        {
-            public override _call(): Value
-            {
-                // Java: arg(i, Temporal.class)
-                const lhs = this.arg(0, ValueClass.TEMPORAL) as unknown as Temporal;
-                const rhs = this.arg(1, ValueClass.TEMPORAL) as unknown as Temporal;
-                return DataTypeUtility.value(new Decimal(ChronoUnit.DAYS.between(lhs, rhs)));
-            }
-        }();
+        return new DaysBetweenInstance();
+    }
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class DaysBetweenInstance extends ValueFunction
+{
+    public override _call(): Value
+    {
+        // Java: arg(i, Temporal.class)
+        const lhs = this.arg(0, ValueClass.TEMPORAL) as unknown as Temporal;
+        const rhs = this.arg(1, ValueClass.TEMPORAL) as unknown as Temporal;
+        return DataTypeUtility.value(new Decimal(ChronoUnit.DAYS.between(lhs, rhs)));
     }
 }

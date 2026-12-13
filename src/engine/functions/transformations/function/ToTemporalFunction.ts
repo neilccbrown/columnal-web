@@ -119,14 +119,7 @@ export namespace ToTemporalFunction
         private getPossibles(src: string, format: readonly DateTimeFormatter[]): Pair<DateTimeFormatter, TemporalAccessor>[]
         {
             const possibilities: Pair<DateTimeFormatter, TemporalAccessor>[] = [];
-            const outer = this.outer;
-            const query = new class extends TemporalQuery<TemporalAccessor>
-            {
-                public override queryFrom(t: JsJodaTemporalAccessor): TemporalAccessor
-                {
-                    return outer.fromTemporal(t);
-                }
-            }();
+            const query = new FromTemporalQuery(this.outer);
             for (const dateTimeFormatter of format)
             {
                 try
@@ -157,23 +150,7 @@ export namespace ToTemporalFunction
 
         public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
         {
-            const outer = this.outer;
-            return new class extends ValueFunction
-            {
-                public override _call(): Value
-                {
-                    try
-                    {
-                        return outer.fromTemporal(this.arg(0, ValueClass.TEMPORAL));
-                    }
-                    catch (e)
-                    {
-                        if (!isDateTimeException(e))
-                            throw e;
-                        throw new UserException("Could not convert to date: " + javaMessage(e), e);
-                    }
-                }
-            }();
+            return new FromTemporalInstance(this.outer);
         }
     }
 }
@@ -187,4 +164,46 @@ export function temporalArg<T>(v: Value, cls: { prototype: T; name: string }): T
     if (!(v instanceof (cls as unknown as abstract new () => T)))
         throw new InternalException("Cannot cast " + javaClassName(v) + " into class java.time." + cls.name);
     return v;
+}
+
+// (Java's anonymous classes: each one class, rather than one made at each call)
+class FromTemporalQuery extends TemporalQuery<TemporalAccessor>
+{
+    private readonly outer: ToTemporalFunction;
+
+    public constructor(outer: ToTemporalFunction)
+    {
+        super();
+        this.outer = outer;
+    }
+
+    public override queryFrom(t: JsJodaTemporalAccessor): TemporalAccessor
+    {
+        return this.outer.fromTemporal(t);
+    }
+}
+
+class FromTemporalInstance extends ValueFunction
+{
+    private readonly outer: ToTemporalFunction;
+
+    public constructor(outer: ToTemporalFunction)
+    {
+        super();
+        this.outer = outer;
+    }
+
+    public override _call(): Value
+    {
+        try
+        {
+            return this.outer.fromTemporal(this.arg(0, ValueClass.TEMPORAL));
+        }
+        catch (e)
+        {
+            if (!isDateTimeException(e))
+                throw e;
+            throw new UserException("Could not convert to date: " + javaMessage(e), e);
+        }
+    }
 }

@@ -23,21 +23,23 @@ export class RoundSF extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction
-        {
-            public override _call(): Value
-            {
-                // From https://stackoverflow.com/questions/7572309/any-neat-way-to-limit-significant-figures-with-bigdecimal
-                let bd = Utility.toBigDecimal(this.arg(0, ValueClass.NUMBER));
-                // PORT-NOTE: Java's precision() - scale() is the same for 2.5 and 2.50, so it
-                // doesn't matter that our numbers have no trailing zeros.  (For zero, Java's
-                // 0.00 and 0 give different scales, but zero rounds to zero either way.)
-                const newScale = this.intArg(1) - bd.precision(true) + bd.decimalPlaces();
+        return new RoundSFInstance();
+    }
+}
 
-                bd = setScale(bd, newScale, Decimal.ROUND_HALF_UP);
-                return DataTypeUtility.value(bd);
-            }
-        }();
+// (Java's anonymous class: one class, rather than one made at each call)
+class RoundSFInstance extends ValueFunction
+{
+    public override _call(): Value
+    {
+        // From https://stackoverflow.com/questions/7572309/any-neat-way-to-limit-significant-figures-with-bigdecimal
+        let bd = Utility.toBigDecimal(this.arg(0, ValueClass.NUMBER));
+        // PORT-NOTE: Java's precision() - scale() is the same for 2.5 and 2.50, so it
+        // doesn't matter that our numbers have no trailing zeros.  (For zero, Java's
+        // 0.00 and 0 give different scales, but zero rounds to zero either way.)
+        const newScale = this.intArg(1) - bd.precision(true) + bd.decimalPlaces();
 
+        bd = setScale(bd, newScale, Decimal.ROUND_HALF_UP);
+        return DataTypeUtility.value(bd);
     }
 }

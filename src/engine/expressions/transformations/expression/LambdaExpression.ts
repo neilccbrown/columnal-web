@@ -7,7 +7,6 @@ import { TypeExp } from "../../../types/typeExp/TypeExps.js";
 import type { Pair } from "../../../utility-adt/utility/adt/Pair.js";
 import { StyledString } from "../../../utility-error/styled/StyledString.js";
 import { Utility } from "../../../utility/utility/Utility.js";
-import type { Value } from "../../../utility/utility/Value.js";
 import { BracketedStatus } from "./BracketedStatus.js";
 import type { ErrorAndTypeRecorder } from "./ErrorAndTypeRecorder.js";
 import type { EvaluateState } from "./EvaluateState.js";
@@ -53,29 +52,19 @@ export class LambdaExpression extends Expression
 
     public override calculateValue(original: EvaluateState): Expression.ValueResult
     {
-        // eslint-disable-next-line @typescript-eslint/no-this-alias -- the inner class's outer instance
-        const outer = this;
-        const valueFunction: ValueFunction = new class extends ValueFunction
+        const valueFunction: ValueFunction = new ValueFunction.Of(call =>
         {
-            public constructor()
-            {
-                super();
-            }
-
-            protected override _call(): Value
-            {
             let state = original;
             const args: Expression.ValueResult[] = [];
-            for (let i = 0; i < outer.parameters.length; i++)
+            for (let i = 0; i < this.parameters.length; i++)
             {
-                const result = outer.matchSubExpressionAsPattern(outer.parameters[i]!, this.arg(i), state, args);
+                const result = this.matchSubExpressionAsPattern(this.parameters[i]!, call.argument(i), state, args);
                 state = result.evaluateState;
             }
-            const bodyOutcome = outer.fetchSubExpression(outer.body, state, args);
-            this.addExtraExplanation(() => bodyOutcome.makeExplanation(Explanation.ExecutionType.VALUE));
+            const bodyOutcome = this.fetchSubExpression(this.body, state, args);
+            call.explainWith(() => bodyOutcome.makeExplanation(Explanation.ExecutionType.VALUE));
             return bodyOutcome.value;
-            }
-        }();
+        });
 
         return this.explanation(ValueFunction.value(valueFunction), Explanation.ExecutionType.VALUE, original, [], [], false);
     }

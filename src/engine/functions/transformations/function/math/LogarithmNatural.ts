@@ -22,23 +22,26 @@ export class LogarithmNatural extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction1<Decimal>
-        {
+        return new LogarithmNaturalInstance(ValueClass.NUMBER);
+    }
+}
 
-            public override call1(x: Decimal): Value
-            {
-                try
-                {
-                    const bd = Utility.toBigDecimal(x);
-                    return DataTypeUtility.value(BigDecimalMath.log(bd, BigDecimalMath.MathContext.DECIMAL128));
-                }
-                catch (e)
-                {
-                    if (!(e instanceof ArithmeticException))
-                        throw e;
-                    throw new UserException("Error while taking logarithm: " + e.message, e);
-                }
-            }
-        }(ValueClass.NUMBER);
+// (Java's anonymous class: one class, rather than one made at each call)
+class LogarithmNaturalInstance extends ValueFunction1<Decimal>
+{
+
+    public override call1(x: Decimal): Value
+    {
+        try
+        {
+            const bd = Utility.toBigDecimal(x);
+            return DataTypeUtility.value(BigDecimalMath.log(bd, BigDecimalMath.MathContext.DECIMAL128));
+        }
+        catch (e)
+        {
+            if (!(e instanceof ArithmeticException))
+                throw e;
+            throw new UserException("Error while taking logarithm: " + e.message, e);
+        }
     }
 }

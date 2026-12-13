@@ -8,7 +8,6 @@ import { InternalException } from "../../../utility-error/error/InternalExceptio
 import { UserException } from "../../../utility-error/error/UserException.js";
 import { StyledString } from "../../../utility-error/styled/StyledString.js";
 import { Utility } from "../../../utility/utility/Utility.js";
-import type { Value } from "../../../utility/utility/Value.js";
 import type { BracketedStatus } from "./BracketedStatus.js";
 import type { ErrorAndTypeRecorder } from "./ErrorAndTypeRecorder.js";
 import type { EvaluateState } from "./EvaluateState.js";
@@ -139,25 +138,17 @@ export class ImplicitLambdaArg extends NonOperatorExpression
         else
         {
             // Takes one or more parameters:
-            return outer.explanation(ValueFunction.value(new class extends ValueFunction
+            return outer.explanation(ValueFunction.value(new ValueFunction.Of(call =>
             {
-                public constructor()
+                let argState = state;
+                for (let i = 0; i < lambdaArgs.length; i++)
                 {
-                    super();
+                    argState = argState.add(lambdaArgs[i]!.getVarName(), call.argument(i));
                 }
-
-                public override _call(): Value
-                {
-                    let argState = state;
-                    for (let i = 0; i < lambdaArgs.length; i++)
-                    {
-                        argState = argState.add(lambdaArgs[i]!.getVarName(), this.arg(i));
-                    }
-                    const r = body(argState);
-                    this.addExtraExplanation(() => r.makeExplanation(Explanation.ExecutionType.CALL_IMPLICIT));
-                    return r.value;
-                }
-            }()), Explanation.ExecutionType.VALUE, state, [], [], false);
+                const r = body(argState);
+                call.explainWith(() => r.makeExplanation(Explanation.ExecutionType.CALL_IMPLICIT));
+                return r.value;
+            })), Explanation.ExecutionType.VALUE, state, [], [], false);
         }
     }
 

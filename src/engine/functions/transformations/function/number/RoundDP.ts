@@ -22,17 +22,19 @@ export class RoundDP extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction
-        {
-            public override _call(): Value
-            {
-                // PORT-NOTE: bug fix.  Java returned a whole number held as a Long unchanged, without
-                // looking at the number of decimal places, but rounded one held as a BigDecimal:
-                // round decimal(15, -1) was 15 but round decimal(1.5 * 10, -1) was 20, and
-                // round decimal(15, 0.5) was 15 rather than an error.  Here every number is rounded.
-                return DataTypeUtility.value(setScale(this.arg(0, ValueClass.NUMBER), this.intArg(1), Decimal.ROUND_HALF_UP));
-            }
-        }();
+        return new RoundDPInstance();
+    }
+}
 
+// (Java's anonymous class: one class, rather than one made at each call)
+class RoundDPInstance extends ValueFunction
+{
+    public override _call(): Value
+    {
+        // PORT-NOTE: bug fix.  Java returned a whole number held as a Long unchanged, without
+        // looking at the number of decimal places, but rounded one held as a BigDecimal:
+        // round decimal(15, -1) was 15 but round decimal(1.5 * 10, -1) was 20, and
+        // round decimal(15, 0.5) was 15 rather than an error.  Here every number is rounded.
+        return DataTypeUtility.value(setScale(this.arg(0, ValueClass.NUMBER), this.intArg(1), Decimal.ROUND_HALF_UP));
     }
 }

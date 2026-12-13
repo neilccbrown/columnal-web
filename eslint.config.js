@@ -8,6 +8,7 @@ export default defineConfig(
     {
         ignores: [
             "dist/**",
+            "scripts/perf/dist/**",
             "node_modules/**",
             "reference/**",
             "src/engine/parsers/generated/**",

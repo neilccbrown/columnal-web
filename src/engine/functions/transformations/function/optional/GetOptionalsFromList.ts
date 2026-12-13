@@ -20,23 +20,26 @@ export class GetOptionalsFromList extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction1<ListEx>
+        return new GetOptionalsFromListInstance(ValueClass.LIST);
+    }
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class GetOptionalsFromListInstance extends ValueFunction1<ListEx>
+{
+    public override call1(srcList: ListEx): Value
+    {
+        const size = srcList.size();
+        const present: Value[] = [];
+
+        for (let i = 0; i < size; i++)
         {
-            public override call1(srcList: ListEx): Value
-            {
-                const size = srcList.size();
-                const present: Value[] = [];
+            const taggedValue = Utility.cast(srcList.get(i), TaggedValue);
+            const inner = taggedValue.getInner();
+            if (taggedValue.getTagIndex() === 1 && inner !== null)
+                present.push(inner);
+        }
 
-                for (let i = 0; i < size; i++)
-                {
-                    const taggedValue = Utility.cast(srcList.get(i), TaggedValue);
-                    const inner = taggedValue.getInner();
-                    if (taggedValue.getTagIndex() === 1 && inner !== null)
-                        present.push(inner);
-                }
-
-                return new ListExList(present);
-            }
-        }(ValueClass.LIST);
+        return new ListExList(present);
     }
 }

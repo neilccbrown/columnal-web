@@ -84,23 +84,13 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
     {
         if (!state.recordExplanation())
         {
-            return new class extends Expression.ValueResult
-            {
-                public override makeExplanation(_overrideExecutionType: Explanation.ExecutionType | null): Explanation
-                {
-                    throw new InternalException("Fetching explanation but did not record explanation");
-                }
-            }(value, state);
+            return new UnrecordedResult(value, state);
         }
 
         // eslint-disable-next-line @typescript-eslint/no-this-alias -- the inner class's outer instance
         const outer = this;
-        return new class extends Expression.ValueResult
-        {
-            public override makeExplanation(overrideExecutionType: Explanation.ExecutionType | null): Explanation
-            {
-                const evaluateState = this.evaluateState;
-                return new class extends Explanation
+        return new ExplainedResult(value, state, usedLocations, (evaluateState, overrideExecutionType) =>
+                new class extends Explanation
                 {
                     public override describe(_alreadyDescribed: ReadonlySetLike<Explanation>, hyperlinkLocation: (location: ExplanationLocation) => StyledString, expressionStyler: Expression.ExpressionStyler, extraLocations: readonly ExplanationLocation[], skipIfTrivial: boolean): StyledString | null
                     {
@@ -116,14 +106,7 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
                     {
                         return skipChildrenIfTrivial;
                     }
-                }(outer, overrideExecutionType !== null ? overrideExecutionType : executionType, evaluateState, value, usedLocations, resultIsLocation);
-            }
-
-            public override getDirectlyUsedLocations(): readonly ExplanationLocation[]
-            {
-                return usedLocations;
-            }
-        }(value, state);
+                }(outer, overrideExecutionType !== null ? overrideExecutionType : executionType, evaluateState, value, usedLocations, resultIsLocation));
     }
 
     protected describe(value: Value, executionType: Explanation.ExecutionType, _evaluateState: EvaluateState, hyperlinkLocation: (location: ExplanationLocation) => StyledString, expressionStyler: Expression.ExpressionStyler, usedLocations: readonly ExplanationLocation[], skipIfTrivial: boolean): StyledString | null
@@ -172,13 +155,9 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
     {
         // eslint-disable-next-line @typescript-eslint/no-this-alias -- the inner class's outer instance
         const outer = this;
-        return new class extends Expression.ValueResult
-        {
-            public override makeExplanation(overrideExecutionType: Explanation.ExecutionType | null): Explanation
-            {
-                const value = this.value;
-                const evaluateState = this.evaluateState;
-                return new class extends Explanation
+        const value = recordedFunctionResult.result;
+        return new ExplainedResult(value, state, recordedFunctionResult.usedLocations, (evaluateState, overrideExecutionType) =>
+                new class extends Explanation
                 {
                     public override describe(_alreadyDescribed: ReadonlySetLike<Explanation>, hyperlinkLocation: (location: ExplanationLocation) => StyledString, expressionStyler: Expression.ExpressionStyler, extraLocations: readonly ExplanationLocation[], skipIfTrivial: boolean): StyledString | null
                     {
@@ -189,14 +168,7 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
                     {
                         return recordedFunctionResult.childExplanations;
                     }
-                }(outer, overrideExecutionType !== null ? overrideExecutionType : Explanation.ExecutionType.VALUE, evaluateState, value, recordedFunctionResult.usedLocations, recordedFunctionResult.resultIsLocation);
-            }
-
-            public override getDirectlyUsedLocations(): readonly ExplanationLocation[]
-            {
-                return recordedFunctionResult.usedLocations;
-            }
-        }(recordedFunctionResult.result, state);
+                }(outer, overrideExecutionType !== null ? overrideExecutionType : Explanation.ExecutionType.VALUE, evaluateState, value, recordedFunctionResult.usedLocations, recordedFunctionResult.resultIsLocation));
     }
 
     /**
@@ -815,5 +787,40 @@ export namespace Expression
         makeArrayExpression(items: readonly Expression[]): Expression;
 
         getTypeManager(): TypeManager;
+    }
+}
+
+// The results of explanation and resultRecorded, and of other expressions' calculateValue (Java's anonymous
+// classes: one class each, rather than one made at each evaluation.  The explanation's own class is made
+// only when an explanation is asked for)
+class UnrecordedResult extends Expression.ValueResult
+{
+    public override makeExplanation(_overrideExecutionType: Explanation.ExecutionType | null): Explanation
+    {
+        throw new InternalException("Fetching explanation but did not record explanation");
+    }
+}
+
+/** A result whose explanation is made, when asked for, by the given function */
+export class ExplainedResult extends Expression.ValueResult
+{
+    private readonly usedLocations: readonly ExplanationLocation[];
+    private readonly explain: (evaluateState: EvaluateState, overrideExecutionType: Explanation.ExecutionType | null) => Explanation;
+
+    public constructor(value: Value, state: EvaluateState, usedLocations: readonly ExplanationLocation[], explain: (evaluateState: EvaluateState, overrideExecutionType: Explanation.ExecutionType | null) => Explanation)
+    {
+        super(value, state);
+        this.usedLocations = usedLocations;
+        this.explain = explain;
+    }
+
+    public override makeExplanation(overrideExecutionType: Explanation.ExecutionType | null): Explanation
+    {
+        return this.explain(this.evaluateState, overrideExecutionType);
+    }
+
+    public override getDirectlyUsedLocations(): readonly ExplanationLocation[]
+    {
+        return this.usedLocations;
     }
 }

@@ -542,75 +542,7 @@ class TableResolution extends Resolution
 
     public override getValue(state: EvaluateState): Expression.ValueResult
     {
-        const resolvedTableNN = this.resolvedTable;
-        const columnTypes: ReadonlyMapLike<ColumnId, DataTypeValue> = resolvedTableNN.getColumnTypes();
-        const includeRows = this.includeRows;
-
-        class ColumnAsList extends ListEx
-        {
-            private readonly dataTypeValue: DataTypeValue;
-
-            public constructor(dataTypeValue: DataTypeValue)
-            {
-                super();
-                this.dataTypeValue = dataTypeValue;
-            }
-
-            public override size(): number
-            {
-                return resolvedTableNN.getRowCount();
-            }
-
-            public override get(index: number): Value
-            {
-                return this.dataTypeValue.getCollapsed(index);
-            }
-        }
-
-        class RowsAsList extends ListEx
-        {
-            public override size(): number
-            {
-                return resolvedTableNN.getRowCount();
-            }
-
-            public override get(index: number): Value
-            {
-                const rowValues = new Map<ExpressionIdentifier, Value>();
-                for (const [key, value] of columnTypes)
-                {
-                    rowValues.set(key.getRaw(), value.getCollapsed(index));
-                }
-
-                return DataTypeUtility.value(new class extends Record
-                {
-                    public override getField(name: ExpressionIdentifier): Value
-                    {
-                        return Utility.getOrThrow(rowValues, name, () => new InternalException("Cannot find column " + name));
-                    }
-
-                    public override getFullContent(): ReadonlyMap<ExpressionIdentifier, Value>
-                    {
-                        return rowValues;
-                    }
-                }());
-            }
-        }
-
-        const result = DataTypeUtility.value(new class extends Record
-        {
-            public override getField(name: ExpressionIdentifier): Value
-            {
-                if (includeRows && name === IdentExpression.ROWS)
-                    return DataTypeUtility.value(new RowsAsList());
-                return DataTypeUtility.value(new ColumnAsList(Utility.getOrThrow(columnTypes, new ColumnId(name), () => new InternalException("Cannot find column " + name))));
-            }
-
-            public override getFullContent(): ReadonlyMap<ExpressionIdentifier, Value>
-            {
-                return new Map([...columnTypes].map(([k, v]) => [k.getRaw(), DataTypeUtility.value(new ColumnAsList(v))] as const));
-            }
-        }());
+        const result = DataTypeUtility.value(new TableAsRecord(this.resolvedTable, this.resolvedTable.getColumnTypes(), this.includeRows));
 
         const loc = new ExplanationLocation(new TableId(this.outer._getIdents()[0]!));
         return this.outer.resultIsLocation(result, state, [], loc, true);
@@ -672,18 +604,7 @@ class TagResolution extends Resolution
         if (tagFinal.getTagInfo().getInner() === null)
             value = new TaggedValue(tagFinal.tagIndex, null, tagFinal.wholeType);
         else
-            value = ValueFunction.value(new class extends ValueFunction
-                {
-                    public constructor()
-                    {
-                        super();
-                    }
-
-                    public override _call(): Value
-                    {
-                    return new TaggedValue(tagFinal.tagIndex, this.arg(0), tagFinal.wholeType);
-        }
-                }());
+            value = ValueFunction.value(new TagConstructorFunction(tagFinal));
         return this.outer.result(value, state, []);
     }
 
@@ -835,5 +756,124 @@ class VariableResolution extends Resolution
             onError.recordError(identExpression, StyledString.s("Unknown variable: \"" + idents[0]! + "\""));
             return null;
         }
+    }
+}
+
+// The value of a table reference: a record of its columns, as lists, and (if asked for) its rows.  (Java's
+// local and anonymous classes: each one class, rather than one made at each evaluation)
+class TableAsRecord extends Record
+{
+    private readonly table: Expression.ColumnLookup.FoundTable;
+    private readonly columnTypes: ReadonlyMapLike<ColumnId, DataTypeValue>;
+    private readonly includeRows: boolean;
+
+    public constructor(table: Expression.ColumnLookup.FoundTable, columnTypes: ReadonlyMapLike<ColumnId, DataTypeValue>, includeRows: boolean)
+    {
+        super();
+        this.table = table;
+        this.columnTypes = columnTypes;
+        this.includeRows = includeRows;
+    }
+
+    public override getField(name: ExpressionIdentifier): Value
+    {
+        if (this.includeRows && name === IdentExpression.ROWS)
+            return DataTypeUtility.value(new TableRowsAsList(this.table, this.columnTypes));
+        return DataTypeUtility.value(new TableColumnAsList(this.table, Utility.getOrThrow(this.columnTypes, new ColumnId(name), () => new InternalException("Cannot find column " + name))));
+    }
+
+    public override getFullContent(): ReadonlyMap<ExpressionIdentifier, Value>
+    {
+        return new Map([...this.columnTypes].map(([k, v]) => [k.getRaw(), DataTypeUtility.value(new TableColumnAsList(this.table, v))] as const));
+    }
+}
+
+class TableColumnAsList extends ListEx
+{
+    private readonly table: Expression.ColumnLookup.FoundTable;
+    private readonly dataTypeValue: DataTypeValue;
+
+    public constructor(table: Expression.ColumnLookup.FoundTable, dataTypeValue: DataTypeValue)
+    {
+        super();
+        this.table = table;
+        this.dataTypeValue = dataTypeValue;
+    }
+
+    public override size(): number
+    {
+        return this.table.getRowCount();
+    }
+
+    public override get(index: number): Value
+    {
+        return this.dataTypeValue.getCollapsed(index);
+    }
+}
+
+class TableRowsAsList extends ListEx
+{
+    private readonly table: Expression.ColumnLookup.FoundTable;
+    private readonly columnTypes: ReadonlyMapLike<ColumnId, DataTypeValue>;
+
+    public constructor(table: Expression.ColumnLookup.FoundTable, columnTypes: ReadonlyMapLike<ColumnId, DataTypeValue>)
+    {
+        super();
+        this.table = table;
+        this.columnTypes = columnTypes;
+    }
+
+    public override size(): number
+    {
+        return this.table.getRowCount();
+    }
+
+    public override get(index: number): Value
+    {
+        const rowValues = new Map<ExpressionIdentifier, Value>();
+        for (const [key, value] of this.columnTypes)
+        {
+            rowValues.set(key.getRaw(), value.getCollapsed(index));
+        }
+
+        return DataTypeUtility.value(new TableRowRecord(rowValues));
+    }
+}
+
+class TableRowRecord extends Record
+{
+    private readonly rowValues: ReadonlyMap<ExpressionIdentifier, Value>;
+
+    public constructor(rowValues: ReadonlyMap<ExpressionIdentifier, Value>)
+    {
+        super();
+        this.rowValues = rowValues;
+    }
+
+    public override getField(name: ExpressionIdentifier): Value
+    {
+        return Utility.getOrThrow(this.rowValues, name, () => new InternalException("Cannot find column " + name));
+    }
+
+    public override getFullContent(): ReadonlyMap<ExpressionIdentifier, Value>
+    {
+        return this.rowValues;
+    }
+}
+
+// The function a tag with an inner value is, when not called at once
+class TagConstructorFunction extends ValueFunction
+{
+    private readonly tag: TagInfo;
+
+    public constructor(tag: TagInfo)
+    {
+        super();
+        this.tag = tag;
+    }
+
+    public override _call(): Value
+    {
+        return new TaggedValue(this.tag.tagIndex, this.arg(0), this.tag.wholeType);
     }
 }

@@ -26,58 +26,66 @@ export class ExtractNumberOrNone extends FunctionDefinition
     // Java: getInstance(TypeManager, SimulationFunction) calls the public getInstance(...)
     public override getInstance(typeManager: TypeManager, _paramTypes?: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction1<string>
-        {
-            public override call1(s: string): Value
-            {
-                let result: Decimal | null = null;
-                for (let i = 0; i < s.length; i++)
-                {
-                    if ("0" <= s.charAt(i) && s.charAt(i) <= "9")
-                    {
-                        let start = i;
-                        // Look before us for minus sign:
-                        if (i > 0 && s.charAt(i - 1) === "-")
-                            start -= 1;
-                        // Chomp all digits:
-                        while (i < s.length && (("0" <= s.charAt(i) && s.charAt(i) <= "9") || s.charAt(i) === ","))
-                            i += 1;
-                        // Chomp dot and more digits:
-                        if (i < s.length && s.charAt(i) === ".")
-                        {
-                            i += 1;
-                            while (i < s.length && ("0" <= s.charAt(i) && s.charAt(i) <= "9"))
-                                i += 1;
-                        }
-                        let parsed: Decimal | null = null;
-                        try
-                        {
-                            parsed = Utility.parseNumber(s.substring(start, i).replaceAll(",", ""));
-                        }
-                        catch (e)
-                        {
-                            if (!(e instanceof UserException))
-                                throw e;
-                            // Shouldn't happen; log but continue
-                            Log.log(e);
-                        }
-                        if (parsed !== null)
-                        {
-                            if (result !== null)
-                                return new TaggedValue(0, null, typeManager.getMaybeType());
-                            result = parsed;
-                        }
+        return new ExtractNumberOrNoneInstance(typeManager);
+    }
+}
 
-                        // Counteract the next increment:
-                        i -=1;
-                    }
+// (Java's anonymous class: one class, rather than one made at each call)
+class ExtractNumberOrNoneInstance extends ValueFunction1<string>
+{
+    public constructor(private readonly typeManager: TypeManager)
+    {
+        super(ValueClass.STRING);
+    }
+
+    public override call1(s: string): Value
+    {
+        let result: Decimal | null = null;
+        for (let i = 0; i < s.length; i++)
+        {
+            if ("0" <= s.charAt(i) && s.charAt(i) <= "9")
+            {
+                let start = i;
+                // Look before us for minus sign:
+                if (i > 0 && s.charAt(i - 1) === "-")
+                    start -= 1;
+                // Chomp all digits:
+                while (i < s.length && (("0" <= s.charAt(i) && s.charAt(i) <= "9") || s.charAt(i) === ","))
+                    i += 1;
+                // Chomp dot and more digits:
+                if (i < s.length && s.charAt(i) === ".")
+                {
+                    i += 1;
+                    while (i < s.length && ("0" <= s.charAt(i) && s.charAt(i) <= "9"))
+                        i += 1;
+                }
+                let parsed: Decimal | null = null;
+                try
+                {
+                    parsed = Utility.parseNumber(s.substring(start, i).replaceAll(",", ""));
+                }
+                catch (e)
+                {
+                    if (!(e instanceof UserException))
+                        throw e;
+                    // Shouldn't happen; log but continue
+                    Log.log(e);
+                }
+                if (parsed !== null)
+                {
+                    if (result !== null)
+                        return new TaggedValue(0, null, this.typeManager.getMaybeType());
+                    result = parsed;
                 }
 
-                if (result === null)
-                    return new TaggedValue(0, null, typeManager.getMaybeType());
-                else
-                    return new TaggedValue(1, result, typeManager.getMaybeType());
+                // Counteract the next increment:
+                i -=1;
             }
-        }(ValueClass.STRING);
+        }
+
+        if (result === null)
+            return new TaggedValue(0, null, this.typeManager.getMaybeType());
+        else
+            return new TaggedValue(1, result, this.typeManager.getMaybeType());
     }
 }

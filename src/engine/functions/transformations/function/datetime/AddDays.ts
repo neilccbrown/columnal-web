@@ -24,30 +24,33 @@ export class AddDays extends FunctionDefinition
 
     public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
-        return new class extends ValueFunction
+        return new AddDaysInstance();
+    }
+}
+
+// (Java's anonymous class: one class, rather than one made at each call)
+class AddDaysInstance extends ValueFunction
+{
+    public override _call(): Value
+    {
+        // Java: arg(0, Temporal.class)
+        const lhs = this.arg(0, ValueClass.TEMPORAL) as unknown as Temporal;
+        const rhs = this.arg(1, ValueClass.NUMBER);
+        if (!Utility.isIntegral(rhs))
+            throw new UserException("Cannot add " + toJavaString(rhs) + " days; number must be an integer (whole number)");
+        try
         {
-            public override _call(): Value
-            {
-                // Java: arg(0, Temporal.class)
-                const lhs = this.arg(0, ValueClass.TEMPORAL) as unknown as Temporal;
-                const rhs = this.arg(1, ValueClass.NUMBER);
-                if (!Utility.isIntegral(rhs))
-                    throw new UserException("Cannot add " + toJavaString(rhs) + " days; number must be an integer (whole number)");
-                try
-                {
-                    const value = DataTypeUtility.value(new DateTimeInfo(DateTimeInfo.DateTimeType.YEARMONTHDAY), lhs.plus(Number(longValue(rhs)), ChronoUnit.DAYS));
-                    if (value !== null)
-                        return value;
-                    else
-                        throw new InternalException("Internal rrror adding " + longValue(rhs).toString() + " days to " + lhs.toString());
-                }
-                catch (e)
-                {
-                    if (!(e instanceof JodaArithmeticException || isDateTimeException(e)))
-                        throw e;
-                    throw new UserException("Overflow while trying to add " + longValue(rhs).toString() + " days to " + lhs.toString());
-                }
-            }
-        }();
+            const value = DataTypeUtility.value(new DateTimeInfo(DateTimeInfo.DateTimeType.YEARMONTHDAY), lhs.plus(Number(longValue(rhs)), ChronoUnit.DAYS));
+            if (value !== null)
+                return value;
+            else
+                throw new InternalException("Internal rrror adding " + longValue(rhs).toString() + " days to " + lhs.toString());
+        }
+        catch (e)
+        {
+            if (!(e instanceof JodaArithmeticException || isDateTimeException(e)))
+                throw e;
+            throw new UserException("Overflow while trying to add " + longValue(rhs).toString() + " days to " + lhs.toString());
+        }
     }
 }

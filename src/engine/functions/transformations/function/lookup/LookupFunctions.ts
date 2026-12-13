@@ -21,55 +21,73 @@ export class LookupFunctions
             {
                 public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
                 {
-                    return ValueFunction.value(new class extends ValueFunction
-                    {
-                        public override _call(): Value
-                        {
-                            const listA = this.arg(0, ValueClass.LIST);
-                            const listB = this.arg(2, ValueClass.LIST);
-
-                            if (listA.size() !== listB.size())
-                                throw new UserException("Lists passed to lookup function must be the same size, but first list was size: " + listA.size() + " and second list was size: " + listB.size());
-
-                            const index = LookupFunctions.getSingleItem(LookupFunctions.lookupIndexes(listA, this.arg(1)), this.arg(1));
-                            return listB.get(index);
-                        }
-                    }());
+                    return ValueFunction.value(new LookupFunctions.LookupInstance());
                 }
             }("lookup:lookup"),
             new class extends FunctionDefinition
             {
                 public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
                 {
-                    return ValueFunction.value(new class extends ValueFunction
-                    {
-                        public override _call(): Value
-                        {
-                            const listA = this.arg(0, ValueClass.LIST);
-                            const listB = this.arg(2, ValueClass.LIST);
-
-                            if (listA.size() !== listB.size())
-                                throw new UserException("Lists passed to lookup function must be the same size, but first list was size: " + listA.size() + " and second list was size: " + listB.size());
-
-                            const indexes = LookupFunctions.getAllItems(LookupFunctions.lookupIndexes(listA, this.arg(1)));
-                            return DataTypeUtility.value(new class extends ListEx
-                            {
-                                public override size(): number
-                                {
-                                    return indexes.length;
-                                }
-
-                                public override get(index: number): Value
-                                {
-                                    return listB.get(javaListGet(indexes, index));
-                                }
-                            }());
-                        }
-                    }());
+                    return ValueFunction.value(new LookupFunctions.LookupAllInstance());
                 }
             }("lookup:lookup all"),
         ];
     }
+
+    // (Java's anonymous classes: each one class, rather than one made at each call)
+    private static readonly LookupInstance = class extends ValueFunction
+    {
+        public override _call(): Value
+        {
+            const listA = this.arg(0, ValueClass.LIST);
+            const listB = this.arg(2, ValueClass.LIST);
+
+            if (listA.size() !== listB.size())
+                throw new UserException("Lists passed to lookup function must be the same size, but first list was size: " + listA.size() + " and second list was size: " + listB.size());
+
+            const index = LookupFunctions.getSingleItem(LookupFunctions.lookupIndexes(listA, this.arg(1)), this.arg(1));
+            return listB.get(index);
+        }
+    };
+
+    private static readonly LookupAllInstance = class extends ValueFunction
+    {
+        public override _call(): Value
+        {
+            const listA = this.arg(0, ValueClass.LIST);
+            const listB = this.arg(2, ValueClass.LIST);
+
+            if (listA.size() !== listB.size())
+                throw new UserException("Lists passed to lookup function must be the same size, but first list was size: " + listA.size() + " and second list was size: " + listB.size());
+
+            const indexes = LookupFunctions.getAllItems(LookupFunctions.lookupIndexes(listA, this.arg(1)));
+            return DataTypeUtility.value(new LookupFunctions.IndexedList(indexes, listB));
+        }
+    };
+
+    // The items of a list at the given indexes
+    private static readonly IndexedList = class extends ListEx
+    {
+        private readonly indexes: readonly number[];
+        private readonly list: ListEx;
+
+        public constructor(indexes: readonly number[], list: ListEx)
+        {
+            super();
+            this.indexes = indexes;
+            this.list = list;
+        }
+
+        public override size(): number
+        {
+            return this.indexes.length;
+        }
+
+        public override get(index: number): Value
+        {
+            return this.list.get(javaListGet(this.indexes, index));
+        }
+    };
 
     private static getAllItems(nextIndex: () => number | null): number[]
     {

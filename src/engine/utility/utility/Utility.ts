@@ -22,7 +22,7 @@ import { IllegalArgumentException, IndexOutOfBoundsException } from "../../java/
 import type { JavaFile } from "../../java/JavaFile.js";
 import { javaEquals, javaHashCode, javaStringCompare } from "../../java/JavaObject.js";
 import { javaDoubleToString, javaParseDouble } from "../../java/JavaDouble.js";
-import { javaParseInt, javaParseLong, javaRegionMatches, javaSplit, javaTrim, NumberFormatException } from "../../java/JavaString.js";
+import { javaParseInt, javaParseLongOrNull, javaRegionMatches, javaSplit, javaTrim, NumberFormatException } from "../../java/JavaString.js";
 import { Rational } from "../../java/Rational.js";
 import { isTemporalAccessor, type TemporalAccessor } from "../../java/time/TemporalAccessor.js";
 import { DataLexer } from "../../parsers/generated/DataLexer.js";
@@ -462,17 +462,10 @@ export class Utility
     // Java: returns Optional<Number>, a Long if possible, else a BigDecimal with trailing zeros stripped.
     public static parseNumberOpt(number: string): Decimal | null
     {
-        // First try as a long:
-        try
-        {
-            return decimalFromBigInt(javaParseLong(number));
-        }
-        catch (ex)
-        {
-            if (!(ex instanceof NumberFormatException))
-                throw ex;
-            // Not a long, then
-        }
+        // First try as a long (without Java's exception when not one, which costs a stack for each decimal):
+        const asLong = javaParseLongOrNull(number);
+        if (asLong !== null)
+            return decimalFromBigInt(asLong);
         // Last try: big decimal (and re-throw if not)
         try
         {
@@ -882,18 +875,21 @@ export class Utility
         return Utility.loadDataLines(dataLines, s => new DataLexer(s), t => new DataParser(t), withEachRow);
     }
 
-    public static loadData(dataLines: readonly string[], withEachRow: (p: DataParser2) => void): number
+    // (loadPlain, not in Java, loads a line without ANTLR if it can: see PlainDataLine)
+    public static loadData(dataLines: readonly string[], withEachRow: (p: DataParser2) => void, loadPlain: ((line: string) => boolean) | null = null): number
     {
-        return Utility.loadDataLines(dataLines, s => new DataLexer2(s), t => new DataParser2(t), withEachRow);
+        return Utility.loadDataLines(dataLines, s => new DataLexer2(s), t => new DataParser2(t), withEachRow, loadPlain);
     }
 
     // The shared body of Java's loadDataOld1 and loadData (identical apart from the grammar version).
-    private static loadDataLines<P extends DataParser | DataParser2>(dataLines: readonly string[], makeLexer: (s: CharStream) => Lexer, makeParser: (t: TokenStream) => P, withEachRow: (p: P) => void): number
+    private static loadDataLines<P extends DataParser | DataParser2>(dataLines: readonly string[], makeLexer: (s: CharStream) => Lexer, makeParser: (t: TokenStream) => P, withEachRow: (p: P) => void, loadPlain: ((line: string) => boolean) | null = null): number
     {
         let count = 0;
         for (const lineText of dataLines)
         {
             count += 1;
+            if (loadPlain !== null && loadPlain(lineText))
+                continue;
             try
             {
                 Utility.parseAsOne(lineText, makeLexer, makeParser, p =>

@@ -4,7 +4,7 @@ import type { Decimal } from "../../java/JavaBigDecimal.js";
 import type { TemporalAccessor } from "../../java/time/TemporalAccessor.js";
 import { DataType, ValueClass, type DataTypeVisitor, type DataTypeVisitorEx } from "../../types/data/datatype/DataType.js";
 import type { DataTypeValue } from "../../types/data/datatype/DataTypeValue.js";
-import type { DateTimeInfo } from "../../types/data/datatype/DateTimeInfo.js";
+import { DateTimeInfo } from "../../types/data/datatype/DateTimeInfo.js";
 import type { NumberInfo } from "../../types/data/datatype/NumberInfo.js";
 import type { Either } from "../../utility-adt/utility/adt/Either.js";
 import { InternalException } from "../../utility-error/error/InternalException.js";
@@ -169,22 +169,22 @@ export class ColumnUtility
         const visitor: DataTypeVisitor<ColumnMaker<EditableColumn, Value>> = {
             number: (displayInfo) =>
             {
-                return new ColumnMaker<MemoryNumericColumn, Decimal>(defaultValue, ValueClass.NUMBER, (rs, defaultValue) => new MemoryNumericColumn(rs, columnId, displayInfo, [], defaultValue), (c, n) => c.add(n), p => DataType.loadNumber(p), p => DataType.loadNumber(p)) as unknown as ColumnMaker<EditableColumn, Value>;
+                return new ColumnMaker<MemoryNumericColumn, Decimal>(defaultValue, ValueClass.NUMBER, (rs, defaultValue) => new MemoryNumericColumn(rs, columnId, displayInfo, [], defaultValue), (c, n) => c.add(n), p => DataType.loadNumber(p), p => DataType.loadNumber(p), line => line.number()) as unknown as ColumnMaker<EditableColumn, Value>;
             },
 
             text: () =>
             {
-                return new ColumnMaker<MemoryStringColumn, string>(defaultValue, ValueClass.STRING, (rs, defaultValue) => new MemoryStringColumn(rs, columnId, [], defaultValue), (c, s) => c.add(s), p => DataType.loadString(p), p => DataType.loadString(p)) as unknown as ColumnMaker<EditableColumn, Value>;
+                return new ColumnMaker<MemoryStringColumn, string>(defaultValue, ValueClass.STRING, (rs, defaultValue) => new MemoryStringColumn(rs, columnId, [], defaultValue), (c, s) => c.add(s), p => DataType.loadString(p), p => DataType.loadString(p), line => line.string()) as unknown as ColumnMaker<EditableColumn, Value>;
             },
 
             date: (dateTimeInfo) =>
             {
-                return new ColumnMaker<MemoryTemporalColumn, TemporalAccessor>(defaultValue, ValueClass.TEMPORAL, (rs, defaultValue) => new MemoryTemporalColumn(rs, columnId, dateTimeInfo, [], defaultValue), (c, t) => c.add(t), p => dateTimeInfo.parse(p), p => dateTimeInfo.parse(p)) as unknown as ColumnMaker<EditableColumn, Value>;
+                return new ColumnMaker<MemoryTemporalColumn, TemporalAccessor>(defaultValue, ValueClass.TEMPORAL, (rs, defaultValue) => new MemoryTemporalColumn(rs, columnId, dateTimeInfo, [], defaultValue), (c, t) => c.add(t), p => dateTimeInfo.parse(p), p => dateTimeInfo.parse(p), dateTimeInfo.getType() === DateTimeInfo.DateTimeType.DATETIMEZONED ? null : line => line.temporal(dateTimeInfo)) as unknown as ColumnMaker<EditableColumn, Value>;
             },
 
             bool: () =>
             {
-                return new ColumnMaker<MemoryBooleanColumn, boolean>(defaultValue, ValueClass.BOOLEAN, (rs, defaultValue) => new MemoryBooleanColumn(rs, columnId, [], defaultValue), (c, b) => c.add(b), p => DataType.loadBool(p), p => DataType.loadBool(p)) as unknown as ColumnMaker<EditableColumn, Value>;
+                return new ColumnMaker<MemoryBooleanColumn, boolean>(defaultValue, ValueClass.BOOLEAN, (rs, defaultValue) => new MemoryBooleanColumn(rs, columnId, [], defaultValue), (c, b) => c.add(b), p => DataType.loadBool(p), p => DataType.loadBool(p), line => line.bool()) as unknown as ColumnMaker<EditableColumn, Value>;
             },
 
             tagged: (typeName, typeVars, tags) =>

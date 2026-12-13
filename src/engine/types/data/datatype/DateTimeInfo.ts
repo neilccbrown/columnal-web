@@ -292,19 +292,23 @@ export class DateTimeInfo
         }
         if (parsed === null)
             throw new ParseException("Date value ", p);
-        return parsed.mapEx<TemporalValue>(c => {
-            const formatter = this.getStrictFormatter();
-            try
-            {
-                return this.fromParsed(formatter.parse(javaTrim(c.getText())));
-            }
-            catch (e)
-            {
-                if (!(e instanceof DateTimeParseException))
-                    throw e;
-                throw new UserException("Problem reading date/time of type " + DateTimeInfo.DateTimeType[this.getType()] + " from {" + c.getText() + "}", e);
-            }
-        });
+        return parsed.mapEx<TemporalValue>(c => this.parseText(c.getText()));
+    }
+
+    // The value of a date/time item's text (parse's conversion, which PlainDataLine shares)
+    public parseText(text: string): TemporalValue
+    {
+        const formatter = this.getStrictFormatter();
+        try
+        {
+            return this.fromParsed(formatter.parse(javaTrim(text)));
+        }
+        catch (e)
+        {
+            if (!(e instanceof DateTimeParseException))
+                throw e;
+            throw new UserException("Problem reading date/time of type " + DateTimeInfo.DateTimeType[this.getType()] + " from {" + text + "}", e);
+        }
     }
 
     private readonly type: DateTimeInfo.DateTimeType;

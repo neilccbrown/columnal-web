@@ -1776,6 +1776,18 @@ Steps (each a checkpoint with the project owner):
      Join's length 4.39 / 1.86 s, an edit's refresh 8.3 / 3.5 s; loading unchanged. At 10,000 rows with a
      Calculate of five functions (`genProject.ts --functions`), every value: Calc 222 / 35 ms, Filtered
      182 / 13 ms, Joined 484 / 27 ms, the functions 584 / 70 ms, Sorted 11.6 / 4.9 s.
+   - (2) done: `parseNumberOpt` tries a long without an exception (`javaParseLongOrNull`), which alone took
+     loading from 10.5 to 9.4 s at 200,000 rows; the rest was ANTLR's lexer, which re-runs its ATN at each
+     line for a decimal's "." and for true and false (they can start an UNQUOTED_IDENT, whose predicate
+     stops the lexer caching them: 17 µs for a line of just `true , false`). `PlainDataLine` reads a line
+     of plain numbers, text, booleans and unzoned dates and times without ANTLR, giving what DataParser2's
+     rules give; anything else (an @INVALID item, another form, a column of another type) is left to ANTLR,
+     which gives its values or its error. `PlainDataLine.test.ts` checks it against ANTLR on lines made of
+     fragments at the edges of each form. Loading at 200,000 rows: 10.5 s to 2.8 s (Java 1.84 s), of which
+     1.6 s is now the file's outer parse.
+   - Found (not fixed, for the owner): loading a year-month of month 13 (`1990-13`) is an internal error, as
+     in Java (its formatter takes the month, then `YearMonth.from` refuses it), but the port's message shows
+     the parsed value as `[object Object]` where Java's shows `{MonthOfYear=13, Year=1990},ISO`.
 5. Accessibility audit: keyboard reach of every control, focus order and visibility, roles and labels
    (dialogs, menus, the grid), contrast; with axe-core in the GUI tests. Findings to the owner, then the
    fixes they choose.

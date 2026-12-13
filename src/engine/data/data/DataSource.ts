@@ -29,6 +29,7 @@ import { ColumnUtility } from "./ColumnUtility.js";
 import type { EditableColumn } from "./EditableColumn.js";
 import { EditableRecordSet } from "./EditableRecordSet.js";
 import { ImmediateDataSource } from "./DataSources.js";
+import { PlainDataLine } from "./PlainDataLine.js";
 import type { RecordSet } from "./RecordSet.js";
 import { Table } from "./Table.js";
 import type { TableManager } from "./TableManager.js";
@@ -186,7 +187,43 @@ export abstract class DataSource extends Table
                     p.comma();
                 columns[i]!.loadRow(p);
             }
-        }));
+        }, columns.every(c => c.canLoadPlain()) ? DataSource.loadPlainRow(columns) : null));
+    }
+
+    // (Not in Java) Loads a line of plain values without ANTLR (see PlainDataLine), if it is one: false,
+    // having loaded nothing, if not
+    private static loadPlainRow(columns: readonly ColumnMaker<EditableColumn, Value>[]): (line: string) => boolean
+    {
+        const values: Value[] = [];
+        return line =>
+        {
+            const plain = new PlainDataLine(line);
+            try
+            {
+                plain.skipSpaces();
+                for (let i = 0; i < columns.length; i++)
+                {
+                    if (i !== 0 && !plain.comma())
+                        return false;
+                    const value = columns[i]!.readPlain(plain);
+                    if (value === null)
+                        return false;
+                    values[i] = value;
+                }
+            }
+            catch (e)
+            {
+                // (A number or date/time that does not convert: ANTLR's reading gives the error)
+                if (!(e instanceof UserException))
+                    throw e;
+                return false;
+            }
+            if (!plain.end())
+                return false;
+            for (let i = 0; i < columns.length; i++)
+                columns[i]!.addPlain(values[i]!);
+            return true;
+        };
     }
 
     private static create(c: ColumnMaker<EditableColumn, Value>): SimulationFunction<RecordSet, EditableColumn>

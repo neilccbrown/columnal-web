@@ -125,12 +125,21 @@ const LONG_MAX = (1n << 63n) - 1n;
  */
 export function javaParseLong(s: string): bigint
 {
+    const value = javaParseLongOrNull(s);
+    if (value === null)
+        throw new NumberFormatException(`For input string: "${s}"`);
+    return value;
+}
+
+/** javaParseLong, but null where it throws (for callers that try other forms next: an exception is costly) */
+export function javaParseLongOrNull(s: string): bigint | null
+{
     const ascii = normalizeJavaDigits(s);
     if (!/^[+-]?[0-9]+$/.test(ascii))
-        throw new NumberFormatException(`For input string: "${s}"`);
+        return null;
     const value = BigInt(ascii);
     if (value < LONG_MIN || value > LONG_MAX)
-        throw new NumberFormatException(`For input string: "${s}"`);
+        return null;
     return value;
 }
 

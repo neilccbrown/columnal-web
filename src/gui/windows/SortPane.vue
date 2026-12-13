@@ -69,16 +69,23 @@ function focusChanged(f: boolean): void
     lastEditTimeMillis = Date.now();
 }
 
-// (Its width without the minimum, as JavaFX's prefWidth)
+// (Its width without the minimum, as JavaFX's prefWidth: the sum of its contents, its padding and its
+// border.  Not by taking the minimum off and measuring, which laid the list out with the button
+// narrower: the instruction above the field then fitted on one line, the list was shorter, and its
+// scroll was clamped, so the list jumped when a field lost focus, and a click on Add could miss)
 function reportWidth(): void
 {
     const b = button.value;
     if (b === null)
         return;
-    const min = b.style.minWidth;
-    b.style.minWidth = "";
-    const width = b.getBoundingClientRect().width;
-    b.style.minWidth = min;
+    const px = (s: string): number => parseFloat(s) || 0;
+    const style = getComputedStyle(b);
+    let width = px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth);
+    for (const child of b.children)
+    {
+        const childStyle = getComputedStyle(child);
+        width += child.getBoundingClientRect().width + px(childStyle.marginLeft) + px(childStyle.marginRight);
+    }
     emit("buttonWidth", width);
 }
 onMounted(() =>

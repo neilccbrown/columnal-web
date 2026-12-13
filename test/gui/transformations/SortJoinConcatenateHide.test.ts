@@ -10,11 +10,15 @@ import type { EditableColumn } from "../../../src/engine/data/data/EditableColum
 import { EditableRecordSet } from "../../../src/engine/data/data/EditableRecordSet.js";
 import { MemoryStringColumn } from "../../../src/engine/data/data/MemoryStringColumn.js";
 import type { RecordSet } from "../../../src/engine/data/data/RecordSet.js";
+import { FunctionList } from "../../../src/engine/functions/transformations/function/FunctionList.js";
+import { HashMap } from "../../../src/engine/java/HashMap.js";
+import { Calculate } from "../../../src/engine/transformations/transformations/Calculate.js";
 import { Concatenate } from "../../../src/engine/transformations/transformations/Concatenate.js";
 import { HideColumns } from "../../../src/engine/transformations/transformations/HideColumns.js";
 import { Join } from "../../../src/engine/transformations/transformations/Join.js";
 import { Sort } from "../../../src/engine/transformations/transformations/Sort.js";
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
+import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { selectGivenListViewItem } from "../base/listUtil.js";
@@ -49,6 +53,37 @@ describe("Sort", () =>
         const sort = engineHost(a).tableManager.getAllTables().find((t): t is Sort => t instanceof Sort)!;
         expect(sort.getSortBy().map(p => p.getFirst().getRaw() + p.getSecond().toStyledString().toPlain())).toEqual(["A↓", "B↑"]);
         expect(sort.getId().getRaw()).toBe(Sort.suggestedName(sort.getSortBy()).getRaw());
+    });
+
+    test("a field losing focus leaves the list where it is, so a click on Add below it adds a column", async () =>
+    {
+        // (A bug of the port's: measuring the direction buttons, when a pane changed, laid the list out with
+        // them narrower, so the instruction above each field fitted on one line, the list was shorter, and
+        // its scroll was clamped: Add moved between the press and the release, which then missed it.  R's
+        // examples, a record's, make the buttons wide enough that the instruction takes two lines)
+        const by = ["R", "A", "R", "A", "R", "A"].map((c, i) => new Pair(columnId(c), i % 2 === 0 ? Sort.Direction.ASCENDING : Sort.Direction.DESCENDING));
+        await start(mgr =>
+        {
+            const expression = TFunctionUtil.parseExpression("(aaaaaaaaaaaaaaaaaaaa: column\\\\A, b: 2)", mgr.getTypeManager(), FunctionList.getFunctionLookup(mgr.getUnitManager()));
+            mgr.record(new Calculate(mgr, at("C", 1, 10), tableId("T"), new HashMap([[columnId("R"), expression]])));
+            mgr.record(new Sort(mgr, at("S", 1, 15), tableId("C"), by));
+        });
+        await userEvent.click(await vi.waitUntil(() => document.querySelector('.table-hat[data-table="S"] .edit-sort-by')));
+        const panes = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(".sort-pane")];
+        await vi.waitUntil(() => panes().length === by.length, { timeout: 5000 });
+        const list = document.querySelector<HTMLElement>(".sort-list")!;
+        expect(list.scrollHeight, "The list scrolls").toBeGreaterThan(list.clientHeight);
+        const lines = document.createRange();
+        lines.selectNodeContents(panes()[0]!.querySelector(".sort-pane-instruction")!);
+        expect(lines.getClientRects().length, "The instruction's lines").toBe(2);
+        list.scrollTop = list.scrollHeight;
+        panes().at(-1)!.querySelector("input")!.focus();
+        await settled();
+        await moveAndDismissPopupsAtPos(centre(".id-fancylist-add"));
+        const scrolled = list.scrollTop;
+        await userEvent.click(document.querySelector(".id-fancylist-add")!);
+        await vi.waitUntil(() => panes().length === by.length + 1);
+        expect(scrolled).toBeGreaterThan(0);
     });
 
     test("a column name that isn't valid is an error, and OK does nothing", async () =>

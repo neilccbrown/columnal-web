@@ -835,8 +835,21 @@ function ensureVisible(target: CellPosition): void
         // end: the scroll range's end can be a fraction, which the scroll stops short of)
         const reachable = { left: Math.max(0, Math.min(left, s.scrollWidth - s.clientWidth)), top: Math.max(0, Math.min(top, s.scrollHeight - s.clientHeight)) };
         if (Math.abs(reachable.left - s.scrollLeft) >= 1 || Math.abs(reachable.top - s.scrollTop) >= 1)
+        {
             s.dataset.smoothScrolling = "";
+            stillSmoothScrolling();
+        }
     }
+}
+
+// (The mark also goes once the scroll has stood still for a second, as a smooth scroll moves in every
+// frame: WebKit, once on CI, never sent the scrollend)
+let smoothScrollStill: ReturnType<typeof setTimeout> | null = null;
+function stillSmoothScrolling(): void
+{
+    if (smoothScrollStill !== null)
+        clearTimeout(smoothScrollStill);
+    smoothScrollStill = setTimeout(onScrollEnd, 1000);
 }
 
 const display: VirtualGrid.Display = {
@@ -858,10 +871,15 @@ function onScroll(): void
     scrollTop.value = s.scrollTop;
     scrollLeft.value = s.scrollLeft;
     props.grid.setLogicalScrollRow(Math.floor(s.scrollTop / ROW));
+    if (s.dataset.smoothScrolling !== undefined)
+        stillSmoothScrolling();
 }
 
 function onScrollEnd(): void
 {
+    if (smoothScrollStill !== null)
+        clearTimeout(smoothScrollStill);
+    smoothScrollStill = null;
     if (scroller.value !== null)
         delete scroller.value.dataset.smoothScrolling;
 }
@@ -885,6 +903,8 @@ onBeforeUnmount(() =>
     clearHover();
     resizeObserver?.disconnect();
     nudge.stop();
+    if (smoothScrollStill !== null)
+        clearTimeout(smoothScrollStill);
     props.grid.setDisplay(null);
 });
 

@@ -1724,6 +1724,15 @@ Steps (each a checkpoint with the project owner):
      generated text is a single wide character repeated (seed 420103858: `w`s, about 12.5 px each, so the
      100 px field shows about 9 caret positions, and the test wants more than 10); rare, as most texts
      have narrower characters.
+   - CI on the step's commit (run 48266452048) failed twice. Firefox's `propSort` (seed 1486647575, every
+     time locally): a bug of the port's. When a sort field lost focus, `SortPane` measured its direction
+     button by taking its minimum width off, which laid the list out with the buttons narrower: the
+     instruction above each field fitted on one line, the list was shorter and its scroll was clamped, so
+     Add moved between the press and the release and the click missed it (Firefox and WebKit; Chromium
+     didn't clamp). The button's width is now the sum of its contents (the same widths in each browser);
+     test in `SortJoinConcatenateHide.test.ts`. WebKit's `testDeleteTable` (seed -1178606285, not
+     reproduced locally): the grid's mark of a smooth scroll stayed, as no `scrollend` came; the mark now
+     also goes once the scroll has stood still for a second (watched).
 4. Performance. Profile large tables (loading, scrolling, editing, re-running transformations), and the
    file loading in §6's open question; measurements to the owner, then the fixes they choose.
 5. Accessibility audit: keyboard reach of every control, focus order and visibility, roles and labels

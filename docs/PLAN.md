@@ -1785,6 +1785,11 @@ Steps (each a checkpoint with the project owner):
      which gives its values or its error. `PlainDataLine.test.ts` checks it against ANTLR on lines made of
      fragments at the edges of each form. Loading at 200,000 rows: 10.5 s to 2.8 s (Java 1.84 s), of which
      1.6 s is now the file's outer parse.
+   - (3) done: Sort orders all its rows at the first request, by a sort that keeps rows of equal keys in the
+     source's order: the order of Java's selection (each next row the first left with the lowest key), from
+     the same reads (its first scan read every key too). `SortOrder.test.ts` checks the order against a
+     selection, equal keys included. At 200,000 rows, the first rows: 1.25 to 0.70 s (Java 0.53 s); every
+     value of a sort of 10,000 rows: 4.9 s to 24 ms (Java's selection 2.0 s).
    - Found (not fixed, for the owner): loading a year-month of month 13 (`1990-13`) is an internal error, as
      in Java (its formatter takes the month, then `YearMonth.from` refuses it), but the port's message shows
      the parsed value as `[object Object]` where Java's shows `{MonthOfYear=13, Year=1990},ISO`.

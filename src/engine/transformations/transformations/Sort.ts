@@ -2,7 +2,6 @@
 import type { ExpressionIdentifier, TableDataRowIndex } from "../../anns/Annotations.js";
 import type { CellPosition } from "../../data/data/CellPosition.js";
 import { Column } from "../../data/data/Column.js";
-import { NumericColumnStorage } from "../../data/data/NumericColumnStorage.js";
 import { RecordSet } from "../../data/data/RecordSet.js";
 import type { SingleSourceTransformation } from "../../data/data/SingleSourceTransformation.js";
 import { Table } from "../../data/data/Table.js";
@@ -11,14 +10,12 @@ import type { Transformation } from "../../data/data/Transformation.js";
 import { ColumnId } from "../../identifiers/id/ColumnId.js";
 import type { TableAndColumnRenames } from "../../identifiers/id/TableAndColumnRenames.js";
 import { TableId } from "../../identifiers/id/TableId.js";
-import { Decimal } from "../../java/JavaBigDecimal.js";
 import type { JavaFile } from "../../java/JavaFile.js";
 import { javaEquals, javaHashCode, javaStringCompare } from "../../java/JavaObject.js";
 import { TransformationLexer } from "../../parsers/generated/TransformationLexer.js";
 import { TransformationParser } from "../../parsers/generated/TransformationParser.js";
 import type { ExpressionVersion } from "../../parsers/grammar/Versions.js";
 import type { DataTypeValue } from "../../types/data/datatype/DataTypeValue.js";
-import { NumberInfo } from "../../types/data/datatype/NumberInfo.js";
 import { OutputBuilder } from "../../types/loadsave/OutputBuilder.js";
 import { Either } from "../../utility-adt/utility/adt/Either.js";
 import { Pair } from "../../utility-adt/utility/adt/Pair.js";
@@ -51,28 +48,17 @@ export class Sort extends VisitableTransformation implements SingleSourceTransfo
     private readonly srcTableId: TableId;
     private readonly src: Table | null;
     private readonly result: RecordSet | null;
-    // Not actually a column by itself, but holds a list of integers so reasonable to re-use:
-    private readonly sortMap: NumericColumnStorage | null;
-
-    // This works like a linked list, but flattened into an integer array.
-    // The first item is the head, then others point onwards.  (Irritatingly, stillToOrder[n]
-    // corresponds to originalIndex=n-1, due to having the head.
-    // To begin with, each item points to the next:
-    // 0 : 1 [HEAD: originalIndex = 0]
-    // 1 : 2 [next item after originalIndex=0 is originalIndex=1]
-    // 2 : 3 [next item after originalIndex=1 is originalIndex=2]
-    // 3 : 4, etc
-    // Then, when we use an item from the list, e.g. item 2 from original list, we update pointers:
-    // 0 : 1
-    // 1 : 2
-    // 2 : 4 [next item after originalIndex=1 is originalIndex=3]
-    // 3 : 4 [now stillToOrder], etc
-    // Then if we use item 1, we update again:
-    // 0 : 1
-    // 1 : 4 [next item after originalIndex=0 is originalIndex=3]
-    // 2 : 4
-    // 3 : 4 [now stillToOrder], etc
-    private stillToOrder: Int32Array | null = null;
+    // PORT-NOTE: Java ordered the rows by selection, as they were asked for: each next row was the first
+    // of those left (in the source's order) with the lowest key, so the first rows cost a scan of the
+    // table each, and all of them n² (Phase 13 step 4).  Here the first request orders them all at once,
+    // by a sort that keeps rows of equal keys in the source's order: the same order, from the same reads
+    // (the selection's first scan read every row's key too).
+    // False if the source table was not found (Java's null sortMap)
+    private readonly canSort: boolean;
+    // The source's length when made (Java's stillToOrder's), or -1 if not reached
+    private sourceLength = -1;
+    // The source index of each row of the result, once ordered
+    private sortOrder: Int32Array | null = null;
 
     private readonly originalSortBy: readonly Pair<ColumnId, Sort.Direction>[];
     private readonly sortBy: readonly Pair<Column, Sort.Direction>[] | null;
@@ -88,7 +74,7 @@ export class Sort extends VisitableTransformation implements SingleSourceTransfo
         {
             this.result = null;
             this.sortBy = null;
-            this.sortMap = null;
+            this.canSort = false;
             this.sortByError = "Could not find source table: \"" + srcTableId.toString() + "\"";
             return;
         }
@@ -128,10 +114,7 @@ export class Sort extends VisitableTransformation implements SingleSourceTransfo
 
             const columns: SimulationFunction<RecordSet, Column>[] = [];
 
-            this.stillToOrder = new Int32Array(srcDataLength + 1);
-            for (let i = 0; i < this.stillToOrder.length - 1; i++)
-                this.stillToOrder[i] = i + 1;
-            this.stillToOrder[this.stillToOrder.length - 1] = -1;
+            this.sourceLength = srcDataLength;
             // eslint-disable-next-line @typescript-eslint/no-this-alias -- the inner class's outer instance
             const self = this;
             for (const c of srcData.getColumns())
@@ -142,8 +125,7 @@ export class Sort extends VisitableTransformation implements SingleSourceTransfo
                     {
                         return self.addManualEditSet(this.getName(), c.getType().copyReorder(i =>
                         {
-                            self.fillSortMapTo(i);
-                            return self.sortMap!.getInt(i);
+                            return self.sortedIndex(i);
                         }));
                     }
 
@@ -177,52 +159,31 @@ export class Sort extends VisitableTransformation implements SingleSourceTransfo
                 this.sortByError = msg;
         }
         this.result = theResult;
-        this.sortMap = new NumericColumnStorage(NumberInfo.DEFAULT, false);
+        this.canSort = true;
         this.sortBy = theSortBy !== null ? [...theSortBy] : null;
     }
 
-    private fillSortMapTo(target: number): void
+    // The source index of the result's row (Java: fillSortMapTo(target), then sortMap.getInt(target))
+    private sortedIndex(target: number): number
     {
-        if (this.sortMap === null)
+        if (!this.canSort)
             throw new InternalException("Trying to fill null sort map; error in initialisation carried forward.");
-        const destStart = this.sortMap.filled();
-        const justDirections = this.originalSortBy.map(p => p.getSecond());
-        for (let dest = destStart; dest <= target; dest++)
+        if (this.sortOrder === null)
         {
-            let lowestIndex = 0;
-            let lowest: Either<string, Value>[] | null = null;
-            let pointerToLowestIndex = -1;
-            let prevSrc = 0;
-            if (this.stillToOrder === null)
-                throw new InternalException("Trying to re-sort an already sorted list");
-            // stillToOrder shouldn't possibly become null during this loop, but need to satisfy checker:
-            for (let src = this.stillToOrder[prevSrc]!; src !== -1; src = this.stillToOrder === null ? -1 : this.stillToOrder[src]!)
-            {
-                // src is in stillToOrder terms, which is one more than original indexes
-                const cur = this.getItem(src - 1);
-                if (lowest === null || Sort.compareFixedSet(cur, lowest, justDirections) < 0)
-                {
-                    lowest = cur;
-                    lowestIndex = src;
-                    pointerToLowestIndex = prevSrc;
-                }
-                prevSrc = src;
-            }
-            if (lowest !== null && this.stillToOrder !== null)
-            {
-                // Make the pointer behind lowest point to entry after lowest:
-                this.stillToOrder[pointerToLowestIndex] = this.stillToOrder[lowestIndex]!;
-                // Still to order is empty, so null it to garbage collect the memory:
-                if (this.stillToOrder[0] === -1)
-                    this.stillToOrder = null;
-                // lowestIndex is in stillToOrder terms, which is one more than original indexes
-                this.sortMap.add(new Decimal(lowestIndex - 1));
-            }
-            else
-            {
-                throw new InternalException("Not enough items available to fill source list");
-            }
+            // (Java's errors for a row past the end: with no rows, none could be found; else all were ordered)
+            if (this.sourceLength <= 0)
+                throw new InternalException(this.sourceLength === 0 ? "Not enough items available to fill source list" : "Trying to re-sort an already sorted list");
+            const justDirections = this.originalSortBy.map(p => p.getSecond());
+            const items: Either<string, Value>[][] = [];
+            for (let i = 0; i < this.sourceLength; i++)
+                items.push(this.getItem(i));
+            const order = Array.from({ length: this.sourceLength }, (_, i) => i);
+            order.sort((a, b) => Sort.compareFixedSet(items[a]!, items[b]!, justDirections) || a - b);
+            this.sortOrder = Int32Array.from(order);
         }
+        if (target < 0 || target >= this.sortOrder.length)
+            throw new InternalException("Trying to re-sort an already sorted list");
+        return this.sortOrder[target]!;
     }
 
     // All arrays must be same length.

@@ -82,6 +82,14 @@ import { WebRSession } from "../../engine/r-interop/rinterop/WebRSession.js";
 // How many rows requests are done for each table at once (newest first); older ones are skipped:
 const MAX_ROWS_REQUESTS_PER_TABLE = 2;
 
+interface LengthRequest
+{
+    readonly id: string;
+    readonly version: number;
+    readonly resolve: (length: number | null) => void;
+    readonly reject: (e: unknown) => void;
+}
+
 interface RowsRequest
 {
     readonly id: string;
@@ -118,8 +126,10 @@ export class EngineHost implements EngineApi
     private nextCommentId = 1;
     private tablesEventScheduled = false;
     private modifiedEventScheduled = false;
+    // The rows and lengths asked for, answered in timer tasks (see runQueued):
     private rowsQueue: RowsRequest[] = [];
-    private rowsScheduled = false;
+    private lengthQueue: LengthRequest[] = [];
+    private queueScheduled = false;
     // The requests whose answers are still being worked out (async methods), for idle to wait for
     private readonly answering = new Set<Promise<void>>();
     // Running R for the R transformations waiting for it (see runR), while it runs:
@@ -1433,7 +1443,16 @@ export class EngineHost implements EngineApi
         }
     }
 
-    public length(id: string, version: number): number | null
+    public length(id: string, version: number): Promise<number | null>
+    {
+        return new Promise((resolve, reject) =>
+        {
+            this.lengthQueue.push({ id, version, resolve, reject });
+            this.scheduleQueued();
+        });
+    }
+
+    private lengthNow(id: string, version: number): number | null
     {
         const table = this.current(id, version);
         if (table === null)
@@ -1462,11 +1481,7 @@ export class EngineHost implements EngineApi
         return new Promise(resolve =>
         {
             this.rowsQueue.push({ id, version, firstRow, lastRowExcl, resolve });
-            if (!this.rowsScheduled)
-            {
-                this.rowsScheduled = true;
-                setTimeout(() => this.runRowsRequests(), 0);
-            }
+            this.scheduleQueued();
         });
     }
 
@@ -1560,7 +1575,7 @@ export class EngineHost implements EngineApi
         {
             const check = (): void =>
             {
-                if (Workers.getTaskList().length === 0 && this.rowsQueue.length === 0 && !this.tablesEventScheduled && !this.modifiedEventScheduled)
+                if (Workers.getTaskList().length === 0 && this.rowsQueue.length === 0 && this.lengthQueue.length === 0 && !this.queueScheduled && !this.tablesEventScheduled && !this.modifiedEventScheduled)
                     resolve();
                 else
                     setTimeout(check, 1);
@@ -1837,9 +1852,49 @@ export class EngineHost implements EngineApi
         return result;
     }
 
+    private scheduleQueued(): void
+    {
+        if (this.queueScheduled)
+            return;
+        this.queueScheduled = true;
+        setTimeout(() => this.runQueued(), 0);
+    }
+
+    // (Not in Java, which worked out each table's length and rows on its worker thread, in the order asked)
+    // The rows waiting, then one length, then (in another timer task, so that requests that have come
+    // meanwhile are seen) the same again.  A length may take a while (it works out which rows a Filter or
+    // a Join has), and the grid asks for every table's length but only for the rows in view: those rows
+    // come before the lengths of tables out of view (Phase 13 step 4).
+    private runQueued(): void
+    {
+        this.queueScheduled = false;
+        try
+        {
+            if (this.rowsQueue.length > 0)
+                this.runRowsRequests();
+            const length = this.lengthQueue.shift();
+            if (length !== undefined)
+            {
+                try
+                {
+                    length.resolve(this.lengthNow(length.id, length.version));
+                }
+                catch (e)
+                {
+                    // (As the request's answer, as when length was answered at once)
+                    length.reject(e);
+                }
+            }
+        }
+        finally
+        {
+            if (this.rowsQueue.length > 0 || this.lengthQueue.length > 0)
+                this.scheduleQueued();
+        }
+    }
+
     private runRowsRequests(): void
     {
-        this.rowsScheduled = false;
         const queue = this.rowsQueue;
         this.rowsQueue = [];
         const counts = new Map<string, number>();

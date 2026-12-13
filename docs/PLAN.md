@@ -1797,8 +1797,7 @@ Steps (each a checkpoint with the project owner):
      search runs instead. `JoinOrder.test.ts` checks the rows, or the error, against Java's search, on a
      table joined with a reordered copy of itself or with another. At 200,000 rows, the length: 1.86 s to
      0.24 s (Java 0.78 s). With (1) to (4), an edit's refresh of every table: 8.3 s to 1.33 s (Java 1.35 s).
-   - (5) made, but not committed: held for the owner (in the working tree: `EngineHost.ts`, `protocol.ts`).
-     The engine answers `length` as it answers `rows`, in timer tasks (`EngineHost.runQueued`): the rows
+   - (5) done (kept by the owner after the measurements below): the engine answers `length` as it answers `rows`, in timer tasks (`EngineHost.runQueued`): the rows
      waiting first, then one length, then again, so that rows asked for meanwhile come before the lengths
      still waiting (the grid asks for every table's length, but only for rows in view). With (1) to (4) in,
      no length is long (Join's is 0.24 s, was 4.4 s), and side by side in Chromium (idle, two runs each,

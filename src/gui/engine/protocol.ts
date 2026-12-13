@@ -589,8 +589,12 @@ export interface EngineApi
     exporters(): readonly ExporterInfo[];
     /** Exports a table with an exporter (by its index): the file's content, or an alert (any version). */
     exportTable(id: string, exporter: number): { readonly data: Uint8Array } | { readonly alert: EngineAlert };
-    /** The table's length, or null if the table has been replaced. */
-    length(id: string, version: number): number | null;
+    /**
+     * The table's length, or null if the table has been replaced.  (Worked out after any rows waiting, and
+     * one at a time, so that rows asked for meanwhile come first: the grid asks for every table's length,
+     * and only for the rows in view)
+     */
+    length(id: string, version: number): Promise<number | null>;
     /**
      * The cells of rows firstRow (incl) to lastRowExcl, or null if the table has been replaced, or if the
      * engine skipped the request because newer ones for the same table were waiting (it only does the

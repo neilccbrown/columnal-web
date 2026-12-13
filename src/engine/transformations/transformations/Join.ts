@@ -13,7 +13,8 @@ import { TableId } from "../../identifiers/id/TableId.js";
 import { Decimal } from "../../java/JavaBigDecimal.js";
 import { javaListGet } from "../../java/JavaCollections.js";
 import type { JavaFile } from "../../java/JavaFile.js";
-import { javaEquals, javaObjectsHash } from "../../java/JavaObject.js";
+import { javaEquals, javaObjectsHash, javaStringCompare } from "../../java/JavaObject.js";
+import { isTemporalAccessor } from "../../java/time/TemporalAccessor.js";
 import { TransformationLexer } from "../../parsers/generated/TransformationLexer.js";
 import { TransformationParser } from "../../parsers/generated/TransformationParser.js";
 import type { ExpressionVersion } from "../../parsers/grammar/Versions.js";
@@ -28,7 +29,9 @@ import type { SimulationFunction } from "../../utility-functional/utility/functi
 import type { SimulationSupplier } from "../../utility-functional/utility/function/simulation/SimulationSupplier.js";
 import { Log } from "../../utility/log/Log.js";
 import { IdentifierUtility } from "../../utility/utility/IdentifierUtility.js";
-import { Utility } from "../../utility/utility/Utility.js";
+import { TaggedValue } from "../../utility/utility/TaggedValue.js";
+import { ListEx, Record, Utility } from "../../utility/utility/Utility.js";
+import type { Value } from "../../utility/utility/Value.js";
 import { TransformationInfo } from "./TransformationInfo.js";
 import type { TransformationVisitor } from "./TransformationVisitor.js";
 import { VisitableTransformation } from "./VisitableTransformation.js";
@@ -54,6 +57,8 @@ export class Join extends VisitableTransformation
     private readonly primaryIndexMap: NumericColumnStorage;
     private readonly secondaryIndexMap: NumericColumnStorage;
     private examinedAllSourceRows = false;
+    // (Not in Java) The secondary rows by their key values, for the record sets given (see secondaryMatches)
+    private keyIndex: Join.KeyIndex | null = null;
 
     private readonly error: string | null;
     private readonly recordSet: RecordSet | null;
@@ -163,24 +168,38 @@ export class Join extends VisitableTransformation
         while (recordSets.getFirst().indexValid(nextPrimaryToExamine))
         {
             let foundSecondary = false;
-            for (let secondaryIndex = 0; recordSets.getSecond().indexValid(secondaryIndex); secondaryIndex++)
+            const matches = this.secondaryMatches(nextPrimaryToExamine, recordSets);
+            if (matches !== null)
             {
-                let allMatch = true;
-                for (const toMatch of this.columnsToMatch)
-                {
-                    const primaryVal = recordSets.getFirst().getColumn(toMatch.getFirst()).getType().getCollapsed(nextPrimaryToExamine);
-                    const secondaryVal = recordSets.getSecond().getColumn(toMatch.getSecond()).getType().getCollapsed(secondaryIndex);
-                    if (Utility.compareValues(primaryVal, secondaryVal) !== 0)
-                    {
-                        allMatch = false;
-                        break;
-                    }
-                }
-                if (allMatch)
+                for (const secondaryIndex of matches)
                 {
                     foundSecondary = true;
                     this.primaryIndexMap.add(new Decimal(nextPrimaryToExamine));
                     this.secondaryIndexMap.add(new Decimal(secondaryIndex));
+                }
+            }
+            else
+            {
+                // Java's search: each secondary row in turn
+                for (let secondaryIndex = 0; recordSets.getSecond().indexValid(secondaryIndex); secondaryIndex++)
+                {
+                    let allMatch = true;
+                    for (const toMatch of this.columnsToMatch)
+                    {
+                        const primaryVal = recordSets.getFirst().getColumn(toMatch.getFirst()).getType().getCollapsed(nextPrimaryToExamine);
+                        const secondaryVal = recordSets.getSecond().getColumn(toMatch.getSecond()).getType().getCollapsed(secondaryIndex);
+                        if (Utility.compareValues(primaryVal, secondaryVal) !== 0)
+                        {
+                            allMatch = false;
+                            break;
+                        }
+                    }
+                    if (allMatch)
+                    {
+                        foundSecondary = true;
+                        this.primaryIndexMap.add(new Decimal(nextPrimaryToExamine));
+                        this.secondaryIndexMap.add(new Decimal(secondaryIndex));
+                    }
                 }
             }
 
@@ -197,6 +216,103 @@ export class Join extends VisitableTransformation
                 nextPrimaryToExamine += 1;
         }
         this.examinedAllSourceRows = true;
+    }
+
+    // PORT-NOTE: Java compared the primary row with every secondary row, so a join cost the product of the
+    // tables' lengths (Phase 13 step 4).  Here the secondary rows are found by a hash of their key values,
+    // and each found is compared as Java compares them, so the same rows match, in the same order.  Where
+    // that might not give Java's result (key columns of different types, which compareValues may refuse,
+    // or a key that cannot be read, where Java's reads, in its order, decide which error stops the join),
+    // this gives null and Java's search runs instead: for every row, if a secondary row's key, else for
+    // this primary row.
+    private secondaryMatches(primaryIndex: number, recordSets: Pair<RecordSet, RecordSet>): readonly number[] | null
+    {
+        if (this.keyIndex === null || this.keyIndex.recordSets !== recordSets)
+            this.keyIndex = Join.makeKeyIndex(recordSets, this.columnsToMatch);
+        const index = this.keyIndex;
+        if (index.bySecondaryKey === null)
+            return null;
+        const key = Join.readKey(index.primaryColumns, primaryIndex);
+        if (key === null)
+            return null;
+        const candidates = index.bySecondaryKey.get(key.hash);
+        if (candidates === undefined)
+            return [];
+        return candidates.filter(secondaryIndex =>
+        {
+            const secondaryValues = index.secondaryValues[secondaryIndex]!;
+            return key.values.every((v, i) => Utility.compareValues(v, secondaryValues[i]!) === 0);
+        });
+    }
+
+    private static makeKeyIndex(recordSets: Pair<RecordSet, RecordSet>, columnsToMatch: readonly Pair<ColumnId, ColumnId>[]): Join.KeyIndex
+    {
+        const primaryColumns = columnsToMatch.map(m => recordSets.getFirst().getColumn(m.getFirst()).getType());
+        const secondaryColumns = columnsToMatch.map(m => recordSets.getSecond().getColumn(m.getSecond()).getType());
+        const index: Join.KeyIndex = { recordSets, primaryColumns, bySecondaryKey: null, secondaryValues: [] };
+        if (!primaryColumns.every((c, i) => c.getType().equals(secondaryColumns[i]!.getType())))
+            return index;
+        const bySecondaryKey = new Map<string, number[]>();
+        for (let secondaryIndex = 0; recordSets.getSecond().indexValid(secondaryIndex); secondaryIndex++)
+        {
+            const key = Join.readKey(secondaryColumns, secondaryIndex);
+            if (key === null)
+                return index;
+            index.secondaryValues.push(key.values);
+            const rows = bySecondaryKey.get(key.hash);
+            if (rows === undefined)
+                bySecondaryKey.set(key.hash, [secondaryIndex]);
+            else
+                rows.push(secondaryIndex);
+        }
+        index.bySecondaryKey = bySecondaryKey;
+        return index;
+    }
+
+    // A row's key values and their hash, or null if any cannot be read
+    private static readKey(columns: readonly DataTypeValue[], rowIndex: number): { values: Value[]; hash: string } | null
+    {
+        try
+        {
+            const values = columns.map(c => c.getCollapsed(rowIndex));
+            return { values, hash: values.map(Join.hashValue).join("\u0000") };
+        }
+        catch (e)
+        {
+            if (!(e instanceof UserException || e instanceof InternalException))
+                throw e;
+            return null;
+        }
+    }
+
+    // The same for any two values that compareValues finds equal (it need not differ for others: each found
+    // is compared)
+    private static hashValue(v: Value): string
+    {
+        if (Decimal.isDecimal(v))
+            return v.isZero() ? "0" : v.toString();
+        if (typeof v === "string")
+            return v;
+        if (typeof v === "boolean")
+            return v ? "t" : "f";
+        if (v instanceof TaggedValue)
+        {
+            const inner = v.getInner();
+            return v.getTagIndex() + (inner === null ? "" : "(" + Join.hashValue(inner) + ")");
+        }
+        if (v instanceof Record)
+            return "(" + [...v.getFullContent().entries()].sort((x, y) => javaStringCompare(x[0], y[0])).map(e => e[0] + ":" + Join.hashValue(e[1])).join(",") + ")";
+        if (v instanceof ListEx)
+        {
+            const items: string[] = [];
+            for (let i = 0; i < v.size(); i++)
+                items.push(Join.hashValue(v.get(i)));
+            return "[" + items.join(",") + "]";
+        }
+        if (isTemporalAccessor(v))
+            return v.toString();
+        // (Anything else: one hash for all, each compared)
+        return "?";
     }
 
     protected override getSourcesFromExpressions(): readonly TableId[]
@@ -303,6 +419,17 @@ export class Join extends VisitableTransformation
 
 export namespace Join
 {
+    // (Not in Java) See Join.secondaryMatches
+    export interface KeyIndex
+    {
+        readonly recordSets: Pair<RecordSet, RecordSet>;
+        readonly primaryColumns: readonly DataTypeValue[];
+        // The secondary rows (in order) by the hash of their key values, or null where Java's search must run
+        bySecondaryKey: Map<string, number[]> | null;
+        // Each secondary row's key values
+        readonly secondaryValues: Value[][];
+    }
+
     export class Info extends TransformationInfo
     {
         public constructor()

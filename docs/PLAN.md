@@ -1790,6 +1790,13 @@ Steps (each a checkpoint with the project owner):
      the same reads (its first scan read every key too). `SortOrder.test.ts` checks the order against a
      selection, equal keys included. At 200,000 rows, the first rows: 1.25 to 0.70 s (Java 0.53 s); every
      value of a sort of 10,000 rows: 4.9 s to 24 ms (Java's selection 2.0 s).
+   - (4) done: Join finds the secondary rows by a hash of their key values (the same for any values
+     `compareValues` finds equal) and compares each found as Java does, so the same rows match in the same
+     order. Where that might differ from Java (key columns of different types, which `compareValues` may
+     refuse, or a key that gives an error, where Java's reads decide which error stops the join), Java's
+     search runs instead. `JoinOrder.test.ts` checks the rows, or the error, against Java's search, on a
+     table joined with a reordered copy of itself or with another. At 200,000 rows, the length: 1.86 s to
+     0.24 s (Java 0.78 s). With (1) to (4), an edit's refresh of every table: 8.3 s to 1.33 s (Java 1.35 s).
    - Found (not fixed, for the owner): loading a year-month of month 13 (`1990-13`) is an internal error, as
      in Java (its formatter takes the month, then `YearMonth.from` refuses it), but the port's message shows
      the parsed value as `[object Object]` where Java's shows `{MonthOfYear=13, Year=1990},ISO`.

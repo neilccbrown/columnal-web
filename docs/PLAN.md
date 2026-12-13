@@ -1814,12 +1814,12 @@ Steps (each a checkpoint with the project owner):
      frame, mean frames 21 / 43 / 53 ms (22 / 41 / 52), as before (the page's rendering, not the engine).
      GUI tests pass in each browser (Firefox's one failure, `propTestInsertRow`, the known intermittent
      one, passed three times rerun).
-   - Found (not fixed, for the owner): `DocumentTextField.test.ts` testBasic fails now and then in WebKit
-     (CI's run for f4bf5fb: "expected 2 to be +0"; locally about one run in five) on generated text that
-     starts with a variation selector (such as U+E0199) with no base: typed before it, "a" joins it into one
-     grapheme, and WebKit puts the caret after both, so the next characters go after the selector
-     ("a\u{E0199} z" for "a z\u{E0199}"). The field (keeping the caret where the code points put it) or the
-     test (no leading combining characters) could change.
+   - Fixed in the test: `DocumentTextField.test.ts` testBasic failed now and then in WebKit (CI's run for
+     f4bf5fb: a click at 0 put the caret at 2; locally about one run in five, typed text going after the
+     selector) on generated text starting with a variation selector (U+E0108, U+E0199) with no base: in a
+     browser it joins what is typed or clicked before it, and WebKit puts the caret after both. The test
+     now leaves no character that joins the grapheme before it at the start of a string, and types "a z"
+     only where no such character follows (Java's field, by UTF-16 unit, had no graphemes to join).
    - Found (not fixed, for the owner): loading a year-month of month 13 (`1990-13`) is an internal error, as
      in Java (its formatter takes the month, then `YearMonth.from` refuses it), but the port's message shows
      the parsed value as `[object Object]` where Java's shows `{MonthOfYear=13, Year=1990},ISO`.

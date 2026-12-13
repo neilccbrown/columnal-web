@@ -5,7 +5,9 @@
 // boundaries; a textarea keeps its caret out of surrogate pairs and, when clicked, between graphemes,
 // so the caret moves by code points here, and clicks go to grapheme boundaries.  Java removed
 // right-to-left characters (bidi class R) from the strings; a browser also reorders Arabic (AL), so the
-// right-to-left blocks are removed.
+// right-to-left blocks are removed.  A character that joins the grapheme before it (a combining mark or
+// variation selector) is not left at the start of a string, and "a z" is not typed just before one: in a
+// browser it would join what is typed or clicked before it (WebKit then puts the caret after both).
 import { describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-vue";
@@ -44,6 +46,19 @@ function removeNonPrintableAndRtoL(s: string): string
     const rtl = (c: number): boolean => (c >= 0x0590 && c <= 0x08FF) || (c >= 0xFB1D && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF)
         || (c >= 0x10800 && c <= 0x10FFF) || (c >= 0x1E800 && c <= 0x1EFFF);
     return [...s].filter(c => !/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Cn}]/u.test(c) && !rtl(c.codePointAt(0)!)).join("");
+}
+
+// Whether a character joins the grapheme before it (a combining mark, a variation selector, ...):
+const joinsPrevious = (c: string): boolean => [...new Intl.Segmenter().segment("z" + c)].length === 1;
+
+// Without the characters at the start that would join the grapheme before them, which there is not:
+function withoutLeadingJoiners(s: string): string
+{
+    const codePoints = [...s];
+    let start = 0;
+    while (start < codePoints.length && joinsPrevious(codePoints[start]!))
+        start++;
+    return codePoints.slice(start).join("");
 }
 
 // At most 100 code units, as Java's s.substring(0, s.length() % 100), without splitting a pair:
@@ -95,7 +110,7 @@ describe("TestDocumentTextField", () =>
 {
     test("testBasic", () => checkProperty([new GenString(), new GenRandom()], async (generated: string, r: JavaRandom) =>
     {
-        let s = shorten(removeNonPrintableAndRtoL(generated));
+        let s = withoutLeadingJoiners(shorten(removeNonPrintableAndRtoL(generated)));
         const field = await initialiseField(s);
 
         const unfocused = getText(field);
@@ -110,7 +125,10 @@ describe("TestDocumentTextField", () =>
         await userEvent.keyboard("{Home}");
         expect(field.getCaretPosition()).toBe(0);
         const codePoints = [...s];
-        const moveRightTo = s.length === 0 ? 0 : r.nextInt(Math.min(codePoints.length, 25));
+        let moveRightTo = s.length === 0 ? 0 : r.nextInt(Math.min(codePoints.length, 25));
+        // (Not just before a character that would join the "a z" typed there)
+        while (moveRightTo > 0 && moveRightTo < codePoints.length && joinsPrevious(codePoints[moveRightTo]!))
+            moveRightTo--;
         let pos = 0;
         for (let i = 0; i < moveRightTo; i++)
         {

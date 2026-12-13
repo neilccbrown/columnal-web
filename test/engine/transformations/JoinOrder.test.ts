@@ -6,7 +6,7 @@ import type { ExpressionIdentifier } from "../../../src/engine/anns/Annotations.
 import type { Column } from "../../../src/engine/data/data/Column.js";
 import { ColumnUtility } from "../../../src/engine/data/data/ColumnUtility.js";
 import { EditableRecordSet } from "../../../src/engine/data/data/EditableRecordSet.js";
-import { ImmediateDataSource } from "../../../src/engine/data/data/ImmediateDataSource.js";
+import { ImmediateDataSource } from "../../../src/engine/data/data/DataSources.js";
 import { Table } from "../../../src/engine/data/data/Table.js";
 import { ColumnId } from "../../../src/engine/identifiers/id/ColumnId.js";
 import { TableId } from "../../../src/engine/identifiers/id/TableId.js";

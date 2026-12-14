@@ -278,7 +278,11 @@ function findVisRowLabels(id: string): string
 // the correct Y position), then finds the row's label
 async function findRowLabel(a: RenderedApp, id: string, targetRow: number): Promise<HTMLElement | null>
 {
+    // (Java moved to the row before; then to the row itself, which leaves both in view whichever way the
+    // grid scrolled: moving down to the row before alone can leave the row itself just out of view)
     await scrollToRow(a, id, targetRow === 0 ? targetRow : targetRow - 1);
+    if (targetRow > 0)
+        await scrollToRow(a, id, targetRow);
     const find = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(`.row-labels-area[data-table="${CSS.escape(id)}"] .row-label`)]
         .filter(l => l.checkVisibility() && l.textContent?.trim() === String(1 + targetRow));
     // (The labels near the rows scrolled to are made once the grid has laid out again, which on CI can

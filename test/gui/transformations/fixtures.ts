@@ -74,12 +74,17 @@ export const centre = (selector: string): { x: number, y: number } =>
 };
 export const columnHeader = (id: string, column: string): DOMRect => [...document.querySelectorAll<HTMLElement>(`[data-table="${id}"] .column-name`)].find(e => e.textContent.trim() === column)!.getBoundingClientRect();
 
-// Clicks in the grid's picking pane (as a dialog picking from the grid lets the user)
+// Clicks in the grid's picking pane (as a dialog picking from the grid lets the user).  The pointer moves
+// there again until what is under it is highlighted, as a hand on the mouse would: what can be picked
+// depends on the dialog's focus, which may not be where it will be when the dialog has just opened.
 export async function pickAt(box: DOMRect): Promise<void>
 {
-    const pane = document.querySelector<HTMLElement>("[data-testid=pick-pane]")!;
+    const pane = (): HTMLElement | null => document.querySelector<HTMLElement>("[data-testid=pick-pane]");
     const point = { clientX: box.left + 5, clientY: box.top + 5 };
-    pane.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, ...point }));
-    await vi.waitUntil(() => document.querySelector(".pick-table-overlay.pick-select") !== null);
-    pane.dispatchEvent(new MouseEvent("click", { bubbles: true, ...point, button: 0 }));
+    await vi.waitUntil(() =>
+    {
+        pane()?.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, ...point }));
+        return document.querySelector(".pick-table-overlay.pick-select") !== null;
+    });
+    pane()!.dispatchEvent(new MouseEvent("click", { bubbles: true, ...point, button: 0 }));
 }

@@ -1820,6 +1820,13 @@ Steps (each a checkpoint with the project owner):
      browser it joins what is typed or clicked before it, and WebKit puts the caret after both. The test
      now leaves no character that joins the grapheme before it at the start of a string, and types "a z"
      only where no such character follows (Java's field, by UTF-16 unit, had no graphemes to join).
+   - Fixed in the tests, from CI's run for f3a0b26: `propTestInsertRow` (WebKit) moved to the row before
+     the one whose label it right-clicks, which, moving down, can leave that row just past the view and
+     the rows the grid has made (it now moves to the row itself after); and `pickAt` (Firefox, EditRDialog)
+     moved the pointer once, which a dialog that had not yet focused its expression ignored (it now moves
+     it again until what is under it is highlighted). Watched: three Firefox failures in one local run of
+     six GUI files (EditRDialog "from the hat" and "a table's error's details", Sort "a field losing
+     focus"), not seen in two runs since; their errors were not kept.
    - Found (not fixed, for the owner): loading a year-month of month 13 (`1990-13`) is an internal error, as
      in Java (its formatter takes the month, then `YearMonth.from` refuses it), but the port's message shows
      the parsed value as `[object Object]` where Java's shows `{MonthOfYear=13, Year=1990},ISO`.

@@ -2,6 +2,7 @@
 import "../../src/gui/styles/global.css";
 import { afterAll, beforeAll, expect, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import "./a11y/axeAudit.js";
 import { useClipboardReaderForBrowser } from "./base/clipboard.js";
 
 useClipboardReaderForBrowser();

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
 import { playwright } from "@vitest/browser-playwright";
@@ -48,6 +48,9 @@ export default defineConfig({
                 writeClipboardText: (ctx: { page: { evaluate(f: (text: string) => Promise<void>, text: string): Promise<void> } }, text: string): Promise<void> => ctx.page.evaluate(t => navigator.clipboard.writeText(t), text),
                 // The file pickers the page has asked for since the last call.  Once the page has a listener,
                 // Playwright intercepts its pickers, so none reaches the desktop (test/gui/setup.ts)
+                // The accessibility audit (test/gui/a11y/axeAudit.ts): whether it is on, and its findings
+                axeAuditEnabled: (): boolean => process.env.AXE_AUDIT === "1",
+                axeRecord: (_ctx: unknown, lines: string): void => appendFileSync(process.env.AXE_AUDIT_OUT ?? "axe-audit.ndjson", lines),
                 fileChoosersOpened: (ctx: { page: object }): number =>
                 {
                     const page = ctx.page as { on(event: "filechooser", f: () => void): void, __choosers?: number };

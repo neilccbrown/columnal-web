@@ -1833,6 +1833,46 @@ Steps (each a checkpoint with the project owner):
 5. Accessibility audit: keyboard reach of every control, focus order and visibility, roles and labels
    (dialogs, menus, the grid), contrast; with axe-core in the GUI tests. Findings to the owner, then the
    fixes they choose.
+   - The audit's tools: `test/gui/a11y/axeAudit.ts` (from `test/gui/setup.ts`) runs axe-core over the
+     whole GUI suite when `AXE_AUDIT=1` (findings to `AXE_AUDIT_OUT`, NDJSON): when a dialog, menu, list
+     or tooltip first appears in a test file, and at most twice a test otherwise (axe is slow on a big
+     grid); it also lists elements with a pointer cursor that the keyboard can't reach.
+     `test/gui/a11y/KeyboardAudit.test.ts` (which does nothing without `AXE_AUDIT=1`) tabs round the
+     main window and the dialogs, recording each stop, whether it looks focused, what Tab never reaches,
+     and what Enter, Escape, Shift+F10 and the Menu key do in the grid. Run (Chromium, 26 minutes):
+     `AXE_AUDIT=1 AXE_AUDIT_OUT=<file> npx vitest run --config vitest.browser.config.ts --browser.name=chromium`.
+   - Findings (for the owner; none fixed yet). What works: the menu bar by keyboard (Enter, arrows,
+     Escape back to its button); the dialogs (Reka: a named `dialog`, the focus kept in it and given back
+     on closing, a sensible Tab order, Escape closing all but the six that keep it for their fields, as
+     Java's did, whose Cancel Tab reaches); in the grid, Enter on a table's title opens its menu, on a
+     column's name or type or the add-column arrow the column dialog, on the add-row arrow adds a row, and
+     on an empty cell New….
+     1. The grid says nothing to a screen reader: no roles, and the focus stays on the scroller, so the
+        selected cell (and its value) isn't announced. Options: `role=grid` with `aria-activedescendant`
+        on the selected cell's element, or (simpler) a live region announcing the selection (table,
+        column, row, value).
+     2. Fields with no name (axe "critical"/"serious"): the table-name fields in the grid, the expression
+        and type editors (CodeMirror's textbox), the cell editor and the column dialog's default value,
+        the comment field, and the lists of the Types, Pick R tables and Transform type dialogs and the
+        autocomplete. Popups marked `dialog` with no name: the expression editor's autocomplete, the
+        OK-twice prompt, the expression info and error popups (`tooltip` or a name).
+     3. Wrong ARIA structure: the Units dialog's `grid` rows have no cells; the Open dialog's `listbox`
+        holds the "no projects" text, not options. The new-table and transformation buttons' names (title
+        and description) don't start with their visible text (the description could be a description).
+     4. Keyboard gaps: the right-click menus of columns (add, delete, transform type, recipes), rows
+        (insert, delete) and cells (cut, copy, paste, Why?) can't be opened from the keyboard (Shift+F10
+        and the Menu key do nothing; Java's JavaFX menus opened from the keyboard on Windows); a
+        transformation's hat (its "Click to change" links: sort columns, filter expression and so on) is
+        mouse-only, as in Java; the "?" help boxes are `role=button` but not focusable; the function
+        docs' insertable examples are click-only; the built-in units list can't be scrolled by keyboard;
+        tabbing into the grid shows no focus until a cell is selected.
+     5. Contrast below 4.5:1, all from Java's colours (`tokens.css`): row labels and the hats' text
+        (#808080 on #e6e6e6, 3.16), data tables' titles and their error text (white on #9ab7ed, 2.02),
+        transformations' titles and Re-run (white on #5e8053, 4.47), the function docs' "Click an
+        example" hint (2.09), and the initial window's "none"/"more" (2.99, 2.52).
+     6. Page structure: no `main` landmark and no level-one heading. Smooth scrolling ignores
+        `prefers-reduced-motion`.
+     Not covered: a real screen reader (VoiceOver, NVDA) by hand, and zoom or text-only enlargement.
 6. The book and tutorials. The book (`book/src/main/asciidoc`, about 600 lines of AsciiDoc, "Early
    Access", several sections "missing content") becomes pages served with the app, opened from the Help
    menu, without the analytics script in `book.ad`. The "tutorials" are video materials (a Google Web

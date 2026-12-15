@@ -605,7 +605,10 @@ defineExpose({
       <span
         class="check-summary-counts"
         :class="{ failing: checksSummary.failing }"
+        role="button"
+        tabindex="0"
         @click="leftPane = 'checks'"
+        @keydown.enter.space.prevent="leftPane = 'checks'"
       >{{ checksSummary.text }}</span>
     </footer>
     <OpenProjectDialog

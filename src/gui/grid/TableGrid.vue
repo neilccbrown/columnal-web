@@ -23,7 +23,7 @@ import { t } from "../i18n.js";
 import { useTableActions } from "./tableActions.js";
 import { CellEditDocument, ReadOnlyCellDocument } from "./CellEditDocument.js";
 import ContextMenu from "../components/menus/ContextMenu.vue";
-import type { MenuEntry } from "../components/menus/menus.js";
+import { separator, type MenuEntry } from "../components/menus/menus.js";
 import CommentView from "./CommentView.vue";
 import type { GridCommentDisplay } from "./GridCommentDisplay.js";
 import GridTable from "./GridTable.vue";
@@ -316,6 +316,38 @@ function openMenuAt(items: readonly MenuEntry[], point: { x: number, y: number }
     scroller.value?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: point.x, clientY: point.y }));
 }
 
+/**
+ * The selection's menu, from the keyboard (Shift+F10, or the Menu key), at its cell: a table title's, a
+ * column header's, or a data cell's, which also has its row's items (the row label's menu, which the
+ * keyboard can't reach otherwise).  Returns whether there was one.
+ */
+function openSelectionMenu(): boolean
+{
+    const pos = props.grid.getSelection()?.getActivateTarget() ?? null;
+    const display = pos === null ? undefined : props.displays.find(d => d.contains(pos));
+    if (pos === null || display === undefined || scroller.value === null)
+        return false;
+    const row = pos.rowIndex - display.getPosition().rowIndex;
+    const column = pos.columnIndex - display.getPosition().columnIndex;
+    let items: readonly MenuEntry[];
+    if (row === 0)
+        items = tableHeaderMenu(display);
+    else if (row < GridTableDisplay.HEADER_ROWS)
+        items = columnHeaderMenu(display, column);
+    else
+    {
+        const r = row - GridTableDisplay.HEADER_ROWS;
+        const cellItems = dataCellMenu(display, r, column, () => tableActions?.explain(display, { kind: "cell", column: display.info.columnNames[column]!, row: r }, pos));
+        const rowItems = rowLabelMenu(display, r);
+        items = rowItems.length === 0 ? cellItems : [...cellItems, separator(), ...rowItems];
+    }
+    if (items.length === 0)
+        return false;
+    const canvas = scroller.value.firstElementChild!.getBoundingClientRect();
+    openMenuAt(items, { x: canvas.left + (colLeft(pos.columnIndex) + colLeft(pos.columnIndex + 1)) / 2, y: canvas.top + (pos.rowIndex + 0.5) * ROW });
+    return true;
+}
+
 // Java: HeadedDisplay.selectionChanged, the table header's table-selected style
 function tableSelected(display: GridTableDisplay): boolean
 {
@@ -352,6 +384,16 @@ function onKeyDown(e: KeyboardEvent): void
         case "F11": grid.copySelection(); break;
         case "Enter": case " ": grid.activateSelection(); break;
         case "Delete": case "Backspace": grid.deleteSelection(); break;
+        // The selection's menu (as a right click's): the keys browsers give for a context menu, which
+        // otherwise open one for the whole grid
+        case "ContextMenu":
+            if (!openSelectionMenu())
+                return;
+            break;
+        case "F10":
+            if (!e.shiftKey || !openSelectionMenu())
+                return;
+            break;
         default:
             if (shortcut && e.key.toLowerCase() === "c" && !e.altKey)
                 grid.copySelection();
@@ -1057,6 +1099,7 @@ defineExpose({
       <div
         ref="scroller"
         class="grid-scroller"
+        :class="{ 'no-selection': selection === null }"
         tabindex="0"
         data-testid="grid"
         @scroll.passive="onScroll"
@@ -1216,6 +1259,11 @@ defineExpose({
     overflow: auto;
     outline: none;
     background: var(--table-empty-background);
+}
+/* (With the keyboard's focus and nothing selected, which would show where it is: Phase 13 step 5) */
+.grid-scroller.no-selection:focus-visible {
+    outline: 2px solid var(--focus-color);
+    outline-offset: -2px;
 }
 .grid-canvas {
     position: relative;

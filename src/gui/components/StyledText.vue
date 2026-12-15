@@ -52,6 +52,17 @@ function clicked(segment: Segment, e: MouseEvent): void
     segment.clickable?.click(MOUSE_BUTTONS[e.button] ?? "NONE", { x: e.screenX, y: e.screenY });
 }
 
+// From the keyboard (Enter or Space, once Tab has reached it: Phase 13 step 5), as a click at its middle
+function keyed(segment: Segment, e: KeyboardEvent): void
+{
+    if (!(e.currentTarget instanceof HTMLElement))
+        return;
+    e.preventDefault();
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    segment.clickable?.click("PRIMARY", { x: window.screenX + r.left + r.width / 2, y: window.screenY + r.top + r.height / 2 });
+}
+
 function entered(segment: Segment, e: MouseEvent): void
 {
     cancelHover();
@@ -80,6 +91,9 @@ onBeforeUnmount(cancelHover);
     :class="segment.classes"
     :style="segment.style"
     :title="segment.clickable.getTooltipKey() !== null ? t(segment.clickable.getTooltipKey()!) : undefined"
+    role="button"
+    tabindex="0"
+    @keydown.enter.space="keyed(segment, $event)"
     @click="clicked(segment, $event)"
     @auxclick="clicked(segment, $event)"
     @mouseenter="entered(segment, $event)"

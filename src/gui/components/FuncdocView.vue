@@ -34,7 +34,8 @@ watch([pages, current], async ([pages, current]) =>
         Log.error("Missing file: " + file);
     shown.value = page === undefined ? null : {
         ...page,
-        body: page.body.replaceAll("class=\"insertable-expression\"", "class=\"insertable-expression\" title=\"Click to insert into editor\""),
+        // (Buttons for the keyboard too: Tab reaches them, and Enter or Space inserts, as a click does)
+        body: page.body.replaceAll("class=\"insertable-expression\"", "class=\"insertable-expression\" title=\"Click to insert into editor\" role=\"button\" tabindex=\"0\""),
     };
     await nextTick();
     // (The HTML is the build's, from resources/funcdoc)
@@ -49,6 +50,16 @@ watch([pages, current], async ([pages, current]) =>
 function scrollTo(id: string): void
 {
     view.value?.querySelector(`[id="${CSS.escape(id)}"]`)?.scrollIntoView();
+}
+
+function keydown(event: KeyboardEvent): void
+{
+    if ((event.key === "Enter" || event.key === " ") && event.target instanceof Element && event.target.matches(".insertable-expression"))
+    {
+        event.preventDefault();
+        event.stopPropagation();
+        emit("insert", event.target.getAttribute("data-insert") ?? "");
+    }
 }
 
 function clicked(event: MouseEvent): void
@@ -84,6 +95,7 @@ function clicked(event: MouseEvent): void
     :class="shown?.bodyClass"
     data-testid="funcdoc"
     @click="clicked"
+    @keydown="keydown"
   />
 </template>
 

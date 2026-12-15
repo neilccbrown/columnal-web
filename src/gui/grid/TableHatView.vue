@@ -85,6 +85,18 @@ watch(() => [props.hat, props.tableLeft, props.tableTop, props.wholeTableWidth, 
 // (The fonts can change the text's size once they load)
 void document.fonts.ready.then(() => layout());
 
+// A link from the keyboard (Enter or Space, once Tab has reached it: Phase 13 step 5), as a click at its
+// middle
+function segmentKey(segment: HatSegment, e: KeyboardEvent): void
+{
+    if (segment.link === null || !(e.currentTarget instanceof HTMLElement))
+        return;
+    e.preventDefault();
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    emit("linkClicked", segment.link, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+}
+
 function segmentClicked(segment: HatSegment, e: MouseEvent): void
 {
     if (e.button === 0 && segment.link !== null)
@@ -159,6 +171,9 @@ function hatClicked(e: MouseEvent): void
     ><span
       :class="segment.classes"
       :title="segment.link === null ? undefined : segment.link.kind === 'source' ? t('source.link.tooltip') : segment.link.tooltipKey !== null ? t(segment.link.tooltipKey) : undefined"
+      :role="segment.link === null ? undefined : 'button'"
+      :tabindex="segment.link === null ? undefined : 0"
+      @keydown.enter.space="segmentKey(segment, $event)"
       @click="segmentClicked(segment, $event)"
       @auxclick="segmentClicked(segment, $event)"
       @mouseenter="segmentEntered(segment, $event)"
@@ -166,7 +181,11 @@ function hatClicked(e: MouseEvent): void
     >{{ segment.text }}</span></template><span
       class="table-hat-collapse"
       :title="collapsed ? 'Show detail' : 'Hide detail'"
+      role="button"
+      tabindex="0"
+      :aria-expanded="!collapsed"
       @click.stop="collapsed = !collapsed"
+      @keydown.enter.space.prevent.stop="collapsed = !collapsed"
     >{{ collapsed ? " ►" : " ◄" }}</span></span>
   </div>
 </template>

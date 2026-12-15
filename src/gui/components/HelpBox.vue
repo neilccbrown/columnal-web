@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Rebuild of xyz.columnal.utility.gui.HelpBox (utility-gui): a little question mark in a circle which
 // offers a short tooltip when hovered over, or a longer one if clicked (docs/gui-spec/help-box.md).
+// F1 in a dialog cycles the help box before the focused field (LightDialog sends it "cyclehelp"): as
+// Java's GUI.helpBox, which gave the field F1, with a dialog's rows laid out as label, help box, field.
 // The field it helps with calls cycleStates() on F1 (Java: GUI.helpBox), and sets relatedFocused
 // while it has the focus.
 import { PopoverAnchor, PopoverArrow, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui";
@@ -104,6 +106,7 @@ defineExpose({ cycleStates });
         @mouseenter="mouseEntered"
         @mouseleave="mouseExited"
         @click.stop="clicked"
+        @cyclehelp="cycleStates"
       ><span class="question">?</span></span>
     </PopoverAnchor>
     <PopoverPortal>

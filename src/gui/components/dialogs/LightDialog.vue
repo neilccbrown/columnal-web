@@ -129,6 +129,20 @@ function inControl(target: EventTarget | null): boolean
 // Enter presses OK (JavaFX: the default button), unless something else has handled it:
 function keydown(e: KeyboardEvent): void
 {
+    // F1: the help for the focused field, its help box being the last before it (HelpBox.vue)
+    if (e.key === "F1" && e.target instanceof Node)
+    {
+        const target = e.target;
+        const before = [...(content.value?.querySelectorAll("[data-testid=help-box]") ?? [])]
+            .filter(b => (b.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+        const box = before[before.length - 1];
+        if (box !== undefined)
+        {
+            e.preventDefault();
+            box.dispatchEvent(new CustomEvent("cyclehelp"));
+        }
+        return;
+    }
     const defaultButton = props.buttons.includes("ok") ? "ok" : props.buttons.includes("yes") ? "yes" : null;
     if (e.key === "Enter" && props.defaultButton && !props.okDisabled && !e.defaultPrevented && !e.isComposing && defaultButton !== null
         && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLButtonElement))

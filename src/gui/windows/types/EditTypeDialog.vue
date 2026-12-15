@@ -165,6 +165,7 @@ function calculateResult(): Either<Localized, TaggedTypeDefinition>
           <textarea
             v-model="plainTagList"
             class="type-entry-plain-tags-textarea"
+            :aria-label="t('edit.type.plain.tags')"
             @input="plainChanged"
           />
         </div>

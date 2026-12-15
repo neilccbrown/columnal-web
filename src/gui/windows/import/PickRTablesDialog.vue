@@ -63,6 +63,7 @@ const picked = computed(() => [...selected.value].sort((a, b) => a - b));
         ref="list"
         class="r-table-list"
         role="listbox"
+        :aria-label="t('importer.r.pickTables')"
         aria-multiselectable="true"
         tabindex="0"
       >

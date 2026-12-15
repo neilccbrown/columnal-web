@@ -276,6 +276,7 @@ watchEffect(() =>
         ref="nameField"
         v-model:text="nameText"
         class="table-name-text-field text-field"
+        :aria-label="t('edit.table.name')"
         :converter="nameConverter"
         :editable="display.info.canRename"
         tabindex="-1"

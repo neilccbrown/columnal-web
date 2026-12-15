@@ -694,6 +694,16 @@ interface EditState
 const EDITOR_WIDTH = 350;
 const EDITOR_HEIGHT = 110;
 const editing = shallowRef<EditState | null>(null);
+// The cell editor's accessible name: its column and row (1-based, as the row labels show)
+const editorLabel = computed(() =>
+{
+    const e = editing.value;
+    if (e === null)
+        return undefined;
+    const table = e.display.getPosition();
+    const row = e.pos.rowIndex - table.rowIndex - GridTableDisplay.HEADER_ROWS;
+    return t("a11y.cellEditor", e.display.info.columnNames[e.pos.columnIndex - table.columnIndex] ?? "", String(row + 1));
+});
 const editor = useTemplateRef<InstanceType<typeof DocumentTextField>>("editor");
 let editCount = 0;
 
@@ -830,7 +840,8 @@ function ensureVisible(target: CellPosition): void
     // Java: smoothScrollToEnsureVisible
     if (left !== s.scrollLeft || top !== s.scrollTop)
     {
-        s.scrollTo({ left, top, behavior: "smooth" });
+        // (Not smooth for those who ask for less motion: it is then done at once, with nothing to mark)
+        s.scrollTo({ left, top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
         // (Marked until it ends, for the GUI tests to wait for; not when it can't move, as it then has no
         // end: the scroll range's end can be a fraction, which the scroll stops short of)
         const reachable = { left: Math.max(0, Math.min(left, s.scrollWidth - s.clientWidth)), top: Math.max(0, Math.min(top, s.scrollHeight - s.clientHeight)) };
@@ -1096,6 +1107,7 @@ defineExpose({
             ref="editor"
             class="cell-editor table-data-cell"
             :document="editing.document"
+            :aria-label="editorLabel"
             expanded
             :style="editorStyle"
             @focus-lost="editorFocusLost"

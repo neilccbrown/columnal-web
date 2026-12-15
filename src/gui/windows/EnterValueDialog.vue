@@ -70,6 +70,7 @@ watch(open, isOpen =>
         <DocumentTextField
           ref="field"
           :document="document"
+          aria-label="Enter a value"
         />
         <ErrorLabel :error="error" />
       </div>

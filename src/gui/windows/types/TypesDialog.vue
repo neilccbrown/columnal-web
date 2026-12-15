@@ -127,6 +127,7 @@ function keydown(e: KeyboardEvent): void
         ref="list"
         class="types-list"
         role="listbox"
+        :aria-label="t('types.userDeclared')"
         tabindex="0"
         @keydown="keydown"
       >

@@ -130,9 +130,9 @@ defineExpose({
       type="button"
       class="sort-direction-button"
       :style="{ minWidth: minButtonWidth + 'px' }"
-      :aria-label="direction === 'ASCENDING' ? 'Ascending' : 'Descending'"
       @click="toggle"
     >
+      <span class="visually-hidden">{{ direction === "ASCENDING" ? "Ascending:" : "Descending:" }}</span>
       <span class="sort-direction-labels">
         <span>{{ direction === "ASCENDING" ? examples.small : examples.large }}</span>
         <span>{{ direction === "ASCENDING" ? examples.large : examples.small }}</span>

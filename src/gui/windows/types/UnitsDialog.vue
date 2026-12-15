@@ -108,10 +108,14 @@ function keydown(e: KeyboardEvent): void
           class="unit-list user-unit-list"
           role="grid"
           tabindex="0"
+          :aria-label="t('units.userDeclared')"
           @keydown="keydown"
         >
-          <div class="table-header">
-            <span>Name</span><span>Definition</span><span>Description</span>
+          <div
+            class="table-header"
+            role="row"
+          >
+            <span role="columnheader">Name</span><span role="columnheader">Definition</span><span role="columnheader">Description</span>
           </div>
           <div
             v-for="(unit, i) in userDeclared"
@@ -123,9 +127,18 @@ function keydown(e: KeyboardEvent): void
             @click="selected = i"
             @dblclick="editSingleSelectedItem"
           >
-            <span class="table-cell">{{ unit.getFirst() }}</span>
-            <span class="table-cell">{{ UnitsDialog.definitionText(unit.getSecond()) }}</span>
-            <span class="table-cell">{{ UnitsDialog.descriptionText(unit.getSecond()) }}</span>
+            <span
+              class="table-cell"
+              role="gridcell"
+            >{{ unit.getFirst() }}</span>
+            <span
+              class="table-cell"
+              role="gridcell"
+            >{{ UnitsDialog.definitionText(unit.getSecond()) }}</span>
+            <span
+              class="table-cell"
+              role="gridcell"
+            >{{ UnitsDialog.descriptionText(unit.getSecond()) }}</span>
           </div>
         </div>
         <div class="units-dialog-buttons">
@@ -156,19 +169,41 @@ function keydown(e: KeyboardEvent): void
       </div>
       <div class="units-dialog-built-in">
         <label>{{ t("units.builtIn") }}</label>
-        <div class="unit-list built-in-unit-list with-category">
-          <div class="table-header">
-            <span>Category</span><span>Name</span><span>Definition</span><span>Description</span>
+        <!-- (Focusable, so that the keyboard can scroll it) -->
+        <div
+          class="unit-list built-in-unit-list with-category"
+          role="table"
+          tabindex="0"
+          :aria-label="t('units.builtIn')"
+        >
+          <div
+            class="table-header"
+            role="row"
+          >
+            <span role="columnheader">Category</span><span role="columnheader">Name</span><span role="columnheader">Definition</span><span role="columnheader">Description</span>
           </div>
           <div
             v-for="unit in builtIn"
             :key="unit.getFirst()"
             class="table-row"
+            role="row"
           >
-            <span class="table-cell">{{ UnitsDialog.category(unit.getSecond()) }}</span>
-            <span class="table-cell">{{ unit.getFirst() }}</span>
-            <span class="table-cell">{{ UnitsDialog.definitionText(unit.getSecond()) }}</span>
-            <span class="table-cell">{{ UnitsDialog.descriptionText(unit.getSecond()) }}</span>
+            <span
+              class="table-cell"
+              role="cell"
+            >{{ UnitsDialog.category(unit.getSecond()) }}</span>
+            <span
+              class="table-cell"
+              role="cell"
+            >{{ unit.getFirst() }}</span>
+            <span
+              class="table-cell"
+              role="cell"
+            >{{ UnitsDialog.definitionText(unit.getSecond()) }}</span>
+            <span
+              class="table-cell"
+              role="cell"
+            >{{ UnitsDialog.descriptionText(unit.getSecond()) }}</span>
           </div>
         </div>
       </div>

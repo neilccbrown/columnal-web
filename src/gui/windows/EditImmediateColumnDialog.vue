@@ -245,6 +245,7 @@ function tableNameKeydown(e: KeyboardEvent): void
           <DocumentTextField
             class="default-value"
             :class="{ disabled: defaultDisabled }"
+            :aria-label="t('edit.column.defaultValue')"
             :document="defaultDocument"
             :inert="defaultDisabled"
             @focus-lost="clearError()"

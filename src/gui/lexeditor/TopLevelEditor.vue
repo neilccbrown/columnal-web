@@ -597,7 +597,7 @@ onMounted(() =>
                 decorations,
                 editable.of(EditorView.editable.of(props.disabled !== true)),
                 EditorView.lineWrapping,
-                EditorView.contentAttributes.of({ spellcheck: "false", autocorrect: "off", autocapitalize: "off", translate: "no" }),
+                EditorView.contentAttributes.of({ "spellcheck": "false", "autocorrect": "off", "autocapitalize": "off", "translate": "no", "aria-label": t(props.editorClass === "type-editor" ? "a11y.type" : props.editorClass === "unit-editor" ? "a11y.unit" : "a11y.expression") }),
                 EditorView.domEventHandlers({
                     keydown: (e) =>
                     {
@@ -740,6 +740,7 @@ onMounted(() => _test_editors.set(host.value!, api as unknown as TopLevelEditorA
         :avoid-collisions="false"
         class="expression-info-popup"
         :class="TopLevelEditor.DisplayType[info.type].toLowerCase()"
+        :aria-label="t(info.type === TopLevelEditor.DisplayType.ERROR ? 'error.popup.title.error' : info.type === TopLevelEditor.DisplayType.WARNING ? 'error.popup.title.warnings' : 'a11y.info')"
         @open-auto-focus.prevent
         @close-auto-focus.prevent
         @interact-outside.prevent
@@ -776,6 +777,7 @@ onMounted(() => _test_editors.set(host.value!, api as unknown as TopLevelEditorA
         :align-offset="-3"
         :avoid-collisions="false"
         class="lex-autocomplete-popover"
+        :aria-label="t('a11y.suggestions')"
         @open-auto-focus.prevent
         @close-auto-focus.prevent
         @interact-outside.prevent

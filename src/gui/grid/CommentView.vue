@@ -8,6 +8,7 @@ import { CellPosition } from "../../engine/data/data/CellPosition.js";
 import { DisplayDocument } from "../../gui-logic/stf/gui/dtf/DisplayDocument.js";
 import { VirtualGrid } from "../../gui-logic/stf/gui/grid/VirtualGrid.js";
 import DocumentTextField from "../components/DocumentTextField.vue";
+import { t } from "../i18n.js";
 import type { VersionCounter } from "../store/EngineStore.js";
 import type { GridCommentDisplay } from "./GridCommentDisplay.js";
 
@@ -140,6 +141,7 @@ function pointerUp(): void
       ref="field"
       class="grid-comment-field"
       :document="document"
+      :aria-label="t('a11y.comment')"
     />
   </div>
 </template>

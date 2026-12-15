@@ -460,6 +460,9 @@ onBeforeUnmount(() =>
     void session.value?.close();
 });
 
+// The project's name (for the page's heading)
+const projectName = computed(() => session.value?.name.value ?? "");
+
 // Java: View.addTitleListenerAndCallNow (the file's name and directory)
 watch(() => session.value?.name.value, name =>
 {
@@ -560,11 +563,17 @@ defineExpose({
 
 <template>
   <div class="main-window">
-    <MenuBar
-      :menus="menus"
-      @opened="menuShownAt = Date.now()"
-    />
-    <div class="main-view">
+    <!-- (Landmarks and a heading, for screen readers) -->
+    <header>
+      <MenuBar
+        :menus="menus"
+        @opened="menuShownAt = Date.now()"
+      />
+    </header>
+    <main class="main-view">
+      <h1 class="visually-hidden">
+        {{ projectName }}
+      </h1>
       <ChecksPane
         v-if="leftPane === 'checks'"
         :checks="checks"
@@ -588,8 +597,8 @@ defineExpose({
       >
         {{ bannerText }}
       </div>
-    </div>
-    <div
+    </main>
+    <footer
       v-if="checks.length > 0"
       class="status-bar"
     >
@@ -598,7 +607,7 @@ defineExpose({
         :class="{ failing: checksSummary.failing }"
         @click="leftPane = 'checks'"
       >{{ checksSummary.text }}</span>
-    </div>
+    </footer>
     <OpenProjectDialog
       v-model:open="opening"
       @chosen="openProject"

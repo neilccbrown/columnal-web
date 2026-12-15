@@ -51,6 +51,7 @@ function ok(): void
       <ListView
         v-model:selected="selected"
         class="destination-type-list"
+        :aria-label="t('transformType.header')"
         :items="types"
         placeholder="No suitable destination types"
       />

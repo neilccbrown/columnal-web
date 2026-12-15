@@ -112,6 +112,9 @@ function savedText(p: ProjectSummary): string
         <div
           v-if="projects.length === 0"
           class="project-none"
+          role="option"
+          aria-disabled="true"
+          :aria-selected="false"
         >
           {{ t("project.open.none") }}
         </div>

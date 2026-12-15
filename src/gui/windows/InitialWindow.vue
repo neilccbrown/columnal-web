@@ -64,8 +64,13 @@ function recentKeydown(e: KeyboardEvent): void
 
 <template>
   <div class="initial-window">
-    <MenuBar :menus="menus" />
-    <div class="initial-content">
+    <header>
+      <MenuBar :menus="menus" />
+    </header>
+    <main class="initial-content">
+      <h1 class="visually-hidden">
+        {{ t("us") }}
+      </h1>
       <div class="logo-container">
         <img
           :src="columnalImage"
@@ -136,7 +141,7 @@ function recentKeydown(e: KeyboardEvent): void
           </div>
         </section>
       </div>
-    </div>
+    </main>
     <OpenProjectDialog
       v-model:open="opening"
       @chosen="openProject"

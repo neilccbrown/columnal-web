@@ -6,6 +6,7 @@
 // values change.
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui";
 import { shallowRef, useTemplateRef, watch } from "vue";
+import { t } from "../../i18n.js";
 import type { DialogButton, Validity } from "./dialogs.js";
 import LightDialog from "./LightDialog.vue";
 
@@ -117,6 +118,7 @@ defineExpose({ notifyModified });
     <PopoverPortal>
       <PopoverContent
         class="ok-double-prompt"
+        :aria-label="t('a11y.okDouble')"
         side="top"
         :side-offset="6"
         @open-auto-focus.prevent

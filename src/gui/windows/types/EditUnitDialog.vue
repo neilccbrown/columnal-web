@@ -101,6 +101,7 @@ function calculateResult(): Either<Localized, Pair<UnitIdentifier, UnitsDialog.U
             v-model="name"
             type="text"
             class="unit-name-field"
+            :aria-label="t('unit.name')"
           >
         </div>
         <p class="unit-explanation">
@@ -129,6 +130,7 @@ function calculateResult(): Either<Localized, Pair<UnitIdentifier, UnitsDialog.U
             v-model="description"
             type="text"
             class="unit-description-field"
+            :aria-label="t('unit.full.description')"
             :disabled="!fullEnabled"
           >
           <label
@@ -149,6 +151,7 @@ function calculateResult(): Either<Localized, Pair<UnitIdentifier, UnitsDialog.U
               v-model="scale"
               type="text"
               class="unit-scale-field"
+              :aria-label="t('unit.full.definition')"
               :disabled="!definedAsEnabled"
             >
             <span> * </span>
@@ -185,6 +188,7 @@ function calculateResult(): Either<Localized, Pair<UnitIdentifier, UnitsDialog.U
             v-model="aliasTarget"
             type="text"
             class="unit-alias-target-field"
+            :aria-label="t('unit.alias.target')"
             :disabled="kind !== 'alias'"
           >
         </div>

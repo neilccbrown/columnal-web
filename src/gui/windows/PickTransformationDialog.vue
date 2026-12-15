@@ -70,7 +70,6 @@ function choose(c: Choice, e: MouseEvent): void
           class="explanation-button"
           :class="makeId(c.titleKey)"
           :disabled="!BUILT.has(c.name)"
-          :aria-label="t(c.titleKey) + '\n' + t(c.explanationKey)"
           @click="choose(c, $event)"
         >
           <span class="explanation-button-title">{{ t(c.titleKey) }}</span>

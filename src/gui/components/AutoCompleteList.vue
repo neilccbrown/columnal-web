@@ -4,6 +4,7 @@
 // (docs/gui-spec/autocomplete.md)
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui";
 import type { AutoComplete } from "../../gui-logic/dialogs-non-expression/gui/dialog/AutoComplete.js";
+import { t } from "../i18n.js";
 import type { AutoCompleteState } from "./autoComplete.js";
 
 const props = defineProps<{
@@ -33,6 +34,7 @@ function display(c: C): AutoComplete.CompletionContent
         :side-offset="0"
         :avoid-collisions="false"
         class="autocomplete-popover"
+        :aria-label="t('a11y.suggestions')"
         @open-auto-focus.prevent
         @close-auto-focus.prevent
         @interact-outside.prevent
@@ -42,6 +44,7 @@ function display(c: C): AutoComplete.CompletionContent
         <div
           class="autocomplete"
           role="listbox"
+          :aria-label="t('a11y.suggestions')"
           :style="{ height: Math.min(300, 2 + CELL_HEIGHT * state.completions.value.length) + 'px' }"
         >
           <div

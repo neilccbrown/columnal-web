@@ -14,6 +14,7 @@ import type { CellSelection } from "../../gui-logic/stf/gui/grid/CellSelection.j
 import { VirtualGrid } from "../../gui-logic/stf/gui/grid/VirtualGrid.js";
 import { RectangleBounds } from "../../gui-logic/stf/gui/grid/RectangleBounds.js";
 import { EntireTableSelection } from "../../gui-logic/table-gui/gui/table/EntireTableSelection.js";
+import { RectangularTableCellSelection } from "../../gui-logic/stf/gui/grid/RectangularTableCellSelection.js";
 import { isMac, isMenuShortcut } from "../shortcuts.js";
 import { VersionCounter } from "../store/EngineStore.js";
 import type { Document } from "../../gui-logic/stf/gui/dtf/Document.js";
@@ -138,6 +139,57 @@ const selection = computed<CellSelection | null>(() =>
 {
     selectionVersion.track();
     return props.grid.getSelection();
+});
+
+/**
+ * What a screen reader is told of the selection, in a live region (Phase 13 step 5): a table, a column's
+ * header, a cell and its value (once it has arrived), a block of cells, an add arrow, or an empty cell.
+ */
+function describeSelection(sel: CellSelection): string
+{
+    const pos = sel.getActivateTarget();
+    const display = props.displays.find(d => d.contains(pos));
+    if (display === undefined)
+        return t("a11y.emptyCell");
+    const name = display.info.id;
+    if (sel instanceof EntireTableSelection)
+        return t("a11y.table", name);
+    if (sel instanceof RectangularTableCellSelection && !sel.isExactly(pos))
+    {
+        const tl = sel.calcTopLeftIncl();
+        const br = sel.calcBottomRightIncl();
+        return t("a11y.cells", name, String(br.rowIndex - tl.rowIndex + 1), String(br.columnIndex - tl.columnIndex + 1));
+    }
+    const row = pos.rowIndex - display.getPosition().rowIndex;
+    const column = pos.columnIndex - display.getPosition().columnIndex;
+    if (row === 0)
+        return t("a11y.table", name);
+    if (column >= display.info.columnNames.length)
+        return t("a11y.addColumn", name);
+    const columnName = display.info.columnNames[column]!;
+    if (row < GridTableDisplay.HEADER_ROWS)
+        return t("a11y.columnHeader", name, columnName, display.info.columnTypes[column] ?? "");
+    const r = row - GridTableDisplay.HEADER_ROWS;
+    if (r >= display.currentKnownRows)
+        return t("a11y.addRow", name);
+    const cell = display.getCell(r, column);
+    if (cell === null)
+        return t("a11y.cellLoading", name, columnName, String(r + 1));
+    return t(cell.kind === "value" ? "a11y.cell" : "a11y.cellError", name, columnName, String(r + 1), cell.text);
+}
+
+const announcement = computed(() =>
+{
+    const sel = selection.value;
+    if (sel === null)
+        return "";
+    // (Again when the cells arrive, or the tables change)
+    for (const d of props.displays)
+    {
+        d.dataVersion.track();
+        d.sizeVersion.track();
+    }
+    return describeSelection(sel);
 });
 
 // Java: the selection's RectangleOverlayItem (.virt-grid-selection-overlay)
@@ -1051,6 +1103,14 @@ defineExpose({
 
 <template>
   <div class="table-grid">
+    <!-- (The selection, for screen readers) -->
+    <div
+      class="visually-hidden"
+      role="status"
+      data-testid="grid-announcement"
+    >
+      {{ announcement }}
+    </div>
     <div
       v-if="picking"
       class="pick-pane"
@@ -1100,6 +1160,8 @@ defineExpose({
         ref="scroller"
         class="grid-scroller"
         :class="{ 'no-selection': selection === null }"
+        role="region"
+        :aria-label="t('a11y.grid')"
         tabindex="0"
         data-testid="grid"
         @scroll.passive="onScroll"

@@ -29,4 +29,6 @@ Not showing → showing short → showing full (pinned).
 
 - The circle has the `button` role and the help title as its label, for screen readers, but (as in Java)
   isn't a tab stop.
+- F1 is the dialog's (`LightDialog`): it cycles the last help box before the focused element, as a
+  dialog's rows are laid out label, help box, field (Java gave each field its F1 in `GUI.helpBox`).
 - The popup doesn't take the focus, so typing in the field carries on.

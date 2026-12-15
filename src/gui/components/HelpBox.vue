@@ -208,7 +208,8 @@ defineExpose({ cycleStates });
 }
 .more {
     font-size: 80%;
-    color: hsl(0 0% 60%);
+    /* (Java's hsl(0 0% 60%), darkened for contrast: Phase 13 step 5) */
+    color: hsl(0 0% 42%);
 }
 .help-arrow {
     fill: white;

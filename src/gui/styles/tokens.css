@@ -21,10 +21,12 @@
     --base-color: #ececec;
     --pane-background: rgb(241 241 241); /* derive($base-color, 26.4%) */
     --text-color: #333;
-    --text-color-faint: rgb(128 128 128);
+    /* (Darker than Java's, rgb(128 128 128), for contrast of 4.5:1 on its light greys: Phase 13 step 5) */
+    --text-color-faint: rgb(98 98 98);
 
     /* Initial window and logo */
-    --initial-heading-color: #777;
+    /* (Java's #777, darkened for contrast of 4.5:1 on white: Phase 13 step 5) */
+    --initial-heading-color: #757575;
     --logo-border: rgb(153 153 153);
     --logo-background: white;
 
@@ -47,8 +49,10 @@
     --table-header-divider: rgb(153 153 153);
     --table-header-border: rgb(153 153 153);
     --table-header-text-color: white;
-    --table-header-background-color: rgb(154 183 237);
-    --table-header-transformation-background-color: rgb(94 128 83); /* hsb(105, 35%, 50%) */
+    /* (Darker than Java's, rgb(154 183 237) and rgb(94 128 83), hsb(105, 35%, 50%), for contrast of
+       4.5:1 with their white text: the same hues, lightness lowered: Phase 13 step 5) */
+    --table-header-background-color: rgb(54 113 221);
+    --table-header-transformation-background-color: rgb(92 125 82);
     --table-header-background-color-selected: var(--focus-color);
     --table-header-background-color-check-failing: rgb(128 31 34); /* hsb(358, 76%, 50%) */
     --table-header-name-border-color: rgb(217 217 217);
@@ -56,7 +60,9 @@
     --table-border-color: rgb(128 128 128);
     --table-row-label-background-color: rgb(230 230 230);
     --table-row-label-border-color: var(--table-border-color);
-    --table-row-label-text-color: rgb(128 128 128);
+    /* (Darker than Java's, rgb(128 128 128), for contrast of 4.5:1 on the labels' and hats' grey: Phase 13
+       step 5) */
+    --table-row-label-text-color: rgb(102 102 102);
     --table-pick-overlay-stroke: rgb(117 63 21);
     --table-pick-overlay-fill: rgb(117 63 21 / 0.5);
     --table-source-overlay-stroke: rgb(19 76 0);

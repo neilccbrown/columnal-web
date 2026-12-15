@@ -1873,6 +1873,35 @@ Steps (each a checkpoint with the project owner):
      6. Page structure: no `main` landmark and no level-one heading. Smooth scrolling ignores
         `prefers-reduced-motion`.
      Not covered: a real screen reader (VoiceOver, NVDA) by hand, and zoom or text-only enlargement.
+   - The owner chose all four groups of fixes: names and structure, keyboard gaps, the grid for screen
+     readers, and contrast. Done:
+     - Names and structure (2, 3, 6): names for the fields, lists and popups that had none (new text in
+       `web_en.properties`, `a11y.*`); the Units dialog's grid with cells and column headers, its
+       built-in list a table the keyboard can scroll; the Open dialog's "no projects" an option that
+       can't be chosen; the explanation buttons and the sort direction named by their text; header and
+       main landmarks and a hidden level-one heading (the project's name, or "Columnal"); no smooth
+       scrolling with `prefers-reduced-motion`.
+     - Keyboard (4): Shift+F10 or the Menu key opens the selection's menu at its cell (a data cell's
+       with its row's items, the row label's); Tab reaches a hat's links and collapse arrow, clickable
+       styled text and the function docs' examples, and Enter or Space presses them; F1 in a dialog
+       cycles the help box before the focused field (Java's `GUI.helpBox`, which hadn't been ported; a
+       first try, help boxes as tab stops, broke the ported tests' Tab from field to field, as Java's
+       weren't); the status bar's checks summary is a button; the grid shows its focus when nothing is
+       selected. (Java's hats were for the mouse only.)
+     - The grid for screen readers (1): a `region` named "Tables", and a live region (`role=status`)
+       saying what is selected (`TableGrid.describeSelection`).
+     - Contrast (5), changing Java's colours (each commented in `tokens.css` with Java's): the row
+       labels' and hats' text rgb(102 102 102), data tables' title rgb(54 113 221) and transformations'
+       rgb(92 125 82) (the same hues, darker), `--text-color-faint` rgb(98 98 98), the initial window's
+       headings #757575, the new-table and transformation dialogs' button explanations rgb(27% 27% 27%)
+       (on WebKit's darker button face), and the function docs' hint and the help popup's "more".
+     - Tests: `test/gui/a11y/Axe.test.ts` (axe finds nothing in the initial and main windows, the
+       new-table, transformation, Sort, column and menu bar's dialogs, and a menu, but for
+       `aria-hidden-focus`, Reka's modal pattern, and `region` for the floating popups), `Keyboard.test.ts`
+       and `Announcements.test.ts`.
+     - Left: the expression editor's completion list isn't focusable (its keys are the editor's); the
+       grid isn't an ARIA `grid` (the live region says what is selected instead); a screen reader by hand
+       (VoiceOver, NVDA) is for the owner at step 8.
 6. The book and tutorials. The book (`book/src/main/asciidoc`, about 600 lines of AsciiDoc, "Early
    Access", several sections "missing content") becomes pages served with the app, opened from the Help
    menu, without the analytics script in `book.ad`. The "tutorials" are video materials (a Google Web

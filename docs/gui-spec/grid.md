@@ -72,6 +72,14 @@ Web: `src/gui/grid/` (`EngineGrid.vue`, `TableGrid.vue`, `GridTable.vue`, `GridT
   whose left edge is nearest). The table name's field, column names and types, row labels and hats handle
   their own clicks (`tables.md`).
 - When the grid loses the focus, the selection goes.
+- Not in Java (Phase 13 step 5, for the keyboard and screen readers): Shift+F10 or the Menu key opens
+  the selection's menu at its cell, as a right click there would: a table title's, a column header's,
+  or a data cell's followed by its row's (the row label's insert and delete, which the keyboard can't
+  reach otherwise). Tab reaches a hat's links and its collapse arrow, and Enter or Space presses them.
+  The grid (a `region` named "Tables") shows a focus outline when it has the keyboard's focus and
+  nothing is selected. A visually hidden live region (`role=status`) says what is selected: a table,
+  a column header with its type, a cell with its value (or "loading", then the value), a block of
+  cells, an add arrow, or an empty cell.
 
 ## Moving tables
 

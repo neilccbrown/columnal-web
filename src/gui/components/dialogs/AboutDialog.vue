@@ -32,6 +32,7 @@ const info = t("about.version", VERSION) + "\n" + t("about.browser", navigator.u
     </div>
     <textarea
       class="about-info"
+      :aria-label="t('about.details')"
       readonly
       :value="info"
     />

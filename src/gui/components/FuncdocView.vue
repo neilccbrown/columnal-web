@@ -220,7 +220,8 @@ function clicked(event: MouseEvent): void
 .funcdoc .examples .examples-header-hint {
     display: block;
     font-size: 80%;
-    color: rgb(70% 70% 70%);
+    /* (Java's rgb(70% 70% 70%), darkened for contrast: Phase 13 step 5) */
+    color: rgb(117 117 117);
 }
 .funcdoc .examples .example {
     margin-top: 10pt;

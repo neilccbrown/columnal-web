@@ -132,6 +132,7 @@ function choose(b: ExplainedButton, e: MouseEvent): void
 .explanation-button-explanation {
     max-width: 85%;
     font-size: 8pt;
-    color: rgb(40% 40% 40%);
+    /* (Java's rgb(40% 40% 40%), darkened for contrast on WebKit's darker button face: Phase 13 step 5) */
+    color: rgb(27% 27% 27%);
 }
 </style>

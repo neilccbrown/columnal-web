@@ -1927,6 +1927,21 @@ Steps (each a checkpoint with the project owner):
        "consituent" (`types-records.ad`), the Join result table titled "Capital cities"
        (`transformations-join.ad`), and two "TODO"s (`data-immutability.ad`, `transformations-filter.ad`).
      - For step 7: the service worker caches the book's page too.
+   - CI (run 49782881489) failed in one WebKit job, on a slow machine (23 minutes, the other WebKit job
+     12): `testKeyboardMovement`, the selection out of view with the scroll stopped at 677 when 810 was
+     needed, and `importing/BugFixes`'s "found by its extension", the import dialog not open within 5 s
+     (watched; passes locally). The first was a bug of the port's, in every browser: the grid judged
+     whether a newly selected cell was in view from where a smooth scroll under way was, not where it
+     was going, so a cell selected during a scroll the other way, in view at that moment, wasn't
+     scrolled to, and the scroll carried it out of view. Java's scroll position moved to the
+     destination at once (its `SmoothScroller` animated a translation over it), so its
+     `smoothScrollToEnsureVisible` judged from the destination; now the port's does too
+     (`TableGrid.vue`'s `scrollDestination`, forgotten at the scroll's end or the user's wheel, and kept
+     within the scroll range, as the grid can shrink during a scroll). A
+     bare scroller showed that the browsers' own smooth scrolls weren't at fault: retargeting, repeating
+     and content resizing mid-scroll all arrive (though a `scrollTo` at the current position, or setting
+     `scrollTop`, stops one, which the grid doesn't do). Test: `test/gui/grid/ScrollToSelection.test.ts`,
+     which failed in each browser before (scrolled to 420, the cell at 4720).
 7. Offline. A web app manifest (installable, with the app's icon) and a service worker caching the app's
    files and webR's (50 MB), updated when a new version is deployed; ask the browser to keep the storage
    (`navigator.storage.persist`) so projects and packages aren't evicted. Tests: the app and R working

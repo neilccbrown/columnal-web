@@ -912,6 +912,12 @@ watch(editing, (state, old) =>
 
 // --- VirtualGrid's Display ---------------------------------------------------------------------
 
+// Where the smooth scroll under way is going (null when none is): what's in view is judged from there,
+// as Java's was, whose scroll position moved to the destination at once (the animation a translation
+// over it).  Judged from where the scroll is now, a cell selected during it could be in view, so not
+// scrolled to, and the scroll then carried it out of view.
+let scrollDestination: { left: number, top: number } | null = null;
+
 function ensureVisible(target: CellPosition): void
 {
     const s = scroller.value;
@@ -921,8 +927,11 @@ function ensureVisible(target: CellPosition): void
     const x1 = colLeft(target.columnIndex + 1);
     const y0 = target.rowIndex * ROW;
     const y1 = y0 + ROW;
-    let left = s.scrollLeft;
-    let top = s.scrollTop;
+    // (Within the scroll range as it is now: the grid may have shrunk since, which cuts the scroll short)
+    const from = scrollDestination === null ? { left: s.scrollLeft, top: s.scrollTop }
+        : { left: Math.max(0, Math.min(scrollDestination.left, s.scrollWidth - s.clientWidth)), top: Math.max(0, Math.min(scrollDestination.top, s.scrollHeight - s.clientHeight)) };
+    let left = from.left;
+    let top = from.top;
     if (x0 < left)
         left = x0;
     else if (x1 > left + s.clientWidth)
@@ -932,16 +941,17 @@ function ensureVisible(target: CellPosition): void
     else if (y1 > top + s.clientHeight)
         top = y1 - s.clientHeight;
     // Java: smoothScrollToEnsureVisible
-    if (left !== s.scrollLeft || top !== s.scrollTop)
+    if (left !== from.left || top !== from.top)
     {
         // (Not smooth for those who ask for less motion: it is then done at once, with nothing to mark)
         s.scrollTo({ left, top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
         // (Marked until it ends, for the GUI tests to wait for; not when it can't move, as it then has no
         // end: the scroll range's end can be a fraction, which the scroll stops short of)
         const reachable = { left: Math.max(0, Math.min(left, s.scrollWidth - s.clientWidth)), top: Math.max(0, Math.min(top, s.scrollHeight - s.clientHeight)) };
-        if (Math.abs(reachable.left - s.scrollLeft) >= 1 || Math.abs(reachable.top - s.scrollTop) >= 1)
+        if (s.dataset.smoothScrolling !== undefined || Math.abs(reachable.left - s.scrollLeft) >= 1 || Math.abs(reachable.top - s.scrollTop) >= 1)
         {
             s.dataset.smoothScrolling = "";
+            scrollDestination = reachable;
             stillSmoothScrolling();
         }
     }
@@ -980,11 +990,18 @@ function onScroll(): void
         stillSmoothScrolling();
 }
 
+// (The user's scroll stops a smooth scroll, which then goes nowhere further)
+function onWheel(): void
+{
+    scrollDestination = null;
+}
+
 function onScrollEnd(): void
 {
     if (smoothScrollStill !== null)
         clearTimeout(smoothScrollStill);
     smoothScrollStill = null;
+    scrollDestination = null;
     if (scroller.value !== null)
         delete scroller.value.dataset.smoothScrolling;
 }
@@ -1166,6 +1183,7 @@ defineExpose({
         data-testid="grid"
         @scroll.passive="onScroll"
         @scrollend.passive="onScrollEnd"
+        @wheel.passive="onWheel"
         @keydown="onKeyDown"
         @pointerdown="onPointerDown"
         @click="onClick"

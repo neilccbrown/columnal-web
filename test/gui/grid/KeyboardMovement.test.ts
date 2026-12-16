@@ -33,8 +33,9 @@ async function checkSelectionOnScreen(prefix: string, scroller: HTMLElement): Pr
         return sel !== undefined && sel.left < view.right && sel.right > view.left && sel.top < view.bottom && sel.bottom > view.top;
     };
     // (Up to 5 s: on CI's macOS machines the smooth scroll has taken more than 2.  Should it not arrive, what
-    // was seen: CI's WebKit has failed here where no local run has, and its screenshot is taken after the
-    // grid has gone)
+    // was seen, as the screenshot is taken after the grid has gone.  CI's WebKit failed here when a key
+    // came during a scroll, which the grid judged from where it was, not where it was going: fixed, and
+    // tested in ScrollToSelection.test.ts)
     const rect = (r: DOMRect | undefined): string => r === undefined ? "none" : `(${Math.round(r.left)}, ${Math.round(r.top)}) to (${Math.round(r.right)}, ${Math.round(r.bottom)})`;
     try
     {

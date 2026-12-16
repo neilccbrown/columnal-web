@@ -119,14 +119,46 @@ test("a comment is resized by dragging its bottom right corner; pasted into, and
     expect(await copyToClipboard()).toBe("Pasted note");
 });
 
+function describe(target: EventTarget | null): string
+{
+    if (!(target instanceof Element))
+        return String(target);
+    return target.tagName.toLowerCase() + (target.className === "" ? "" : "." + String(target.className).trim().split(/\s+/).join(".")) + (target.textContent.length < 20 ? ` "${target.textContent}"` : "");
+}
+
 test("hovering over a hat's source table highlights it, with an arrow", async () =>
 {
     const a = await start();
     const hat = await vi.waitUntil(() => document.querySelector<HTMLElement>('.table-hat[data-table="C"]'));
     const source = [...hat.querySelectorAll<HTMLElement>("span")].find(s => s.textContent === "T")!;
+    // (What the pointer's events reach, to report should the highlight not come: CI's Firefox on Linux
+    // has failed here since Phase 13 step 7, where no local run has)
+    const seen: string[] = [];
+    const started = performance.now();
+    const record = (e: Event): void => { seen.push(`${Math.round(performance.now() - started)}ms ${e.type}${e.target === source ? "" : " on " + describe(e.target)}`); };
+    for (const type of ["mouseenter", "mouseleave", "pointerenter", "pointerleave"])
+        source.addEventListener(type, record);
+    for (const type of ["mouseover", "mousemove"])
+        document.addEventListener(type, e => { if (seen.filter(x => x.includes(type)).length < 5) record(e); }, true);
     await userEvent.hover(source);
-    // (The default wait, 5 s: CI's Firefox, on a busy machine, has taken more than 2)
-    const overlay = await vi.waitUntil(() => document.querySelector<HTMLElement>(".pick-table-overlay.pick-source"));
+    let overlay: HTMLElement;
+    try
+    {
+        overlay = await vi.waitUntil(() => document.querySelector<HTMLElement>(".pick-table-overlay.pick-source"));
+    }
+    catch (e)
+    {
+        const r = source.getBoundingClientRect();
+        const atCentre = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const now = [...document.querySelectorAll<HTMLElement>('.table-hat[data-table="C"] span')].find(x => x.textContent === "T");
+        throw new Error([
+            "No source highlight. Events: " + (seen.length === 0 ? "none" : seen.join(", ")),
+            `link ${source.isConnected ? "still in the page" : "replaced"}${now === source ? "" : " (now " + describe(now ?? null) + ")"}, at (${Math.round(r.left)}, ${Math.round(r.top)}) ${Math.round(r.width)}x${Math.round(r.height)}`,
+            "at its centre: " + describe(atCentre),
+            "highlights: " + [...document.querySelectorAll(".pick-table-overlay")].map(describe).join(", "),
+            "focus: " + describe(document.activeElement) + `, ${navigator.userAgent}`,
+        ].join("; "), { cause: e });
+    }
     const t = a.mainWindow()!.grid()!.displays().find(d => d.info.id === "T")!;
     const tableBox = document.querySelector('[data-table="T"].table')!.getBoundingClientRect();
     const box = overlay.getBoundingClientRect();

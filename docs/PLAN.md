@@ -1641,7 +1641,8 @@ Steps (each a checkpoint with the project owner):
      GUI tests in Chromium, Firefox and WebKit, in 27 minutes. Watched since: `propTestInsertRow`
      (failed once locally in Chromium among many files, then passed 6 times alone), `propTestDeleteRow`,
      `testKeyboardMovement` (now reports what it saw), and GitHub's shortage of macOS machines (cancelled
-     WebKit jobs are re-run; `macos-15-intel` if it persists).
+     WebKit jobs are re-run; `macos-15-intel` if it persists). It persisted: after three runs in a row
+     (2026-12-16) with no `macos-latest` machine for the WebKit jobs, they run on `macos-15-intel`.
    - For the owner to check in Safari (step 8): copying from the grid (its write is now begun during the
      gesture, as Safari requires, with a `ClipboardItem` whose contents are promises: CI's WebKit refused
      the write made after the engine's answer). Also the "Paste" prompt Firefox and Safari show before a

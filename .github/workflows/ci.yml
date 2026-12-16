@@ -51,9 +51,10 @@ jobs:
             os: ubuntu-latest
           - browser: firefox
             os: ubuntu-latest
-          # WebKit on macOS, as Safari is (decided by the project owner in Phase 13)
+          # WebKit on macOS, as Safari is (decided by the project owner in Phase 13).  (Intel: GitHub
+          # found no macos-latest machine for three runs in a row, in December 2026)
           - browser: webkit
-            os: macos-latest
+            os: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -86,7 +87,7 @@ jobs:
           - browser: firefox
             os: ubuntu-latest
           - browser: webkit
-            os: macos-latest
+            os: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

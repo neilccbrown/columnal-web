@@ -125,7 +125,8 @@ test("hovering over a hat's source table highlights it, with an arrow", async ()
     const hat = await vi.waitUntil(() => document.querySelector<HTMLElement>('.table-hat[data-table="C"]'));
     const source = [...hat.querySelectorAll<HTMLElement>("span")].find(s => s.textContent === "T")!;
     await userEvent.hover(source);
-    const overlay = await vi.waitUntil(() => document.querySelector<HTMLElement>(".pick-table-overlay.pick-source"), { timeout: 2000 });
+    // (The default wait, 5 s: CI's Firefox, on a busy machine, has taken more than 2)
+    const overlay = await vi.waitUntil(() => document.querySelector<HTMLElement>(".pick-table-overlay.pick-source"));
     const t = a.mainWindow()!.grid()!.displays().find(d => d.info.id === "T")!;
     const tableBox = document.querySelector('[data-table="T"].table')!.getBoundingClientRect();
     const box = overlay.getBoundingClientRect();

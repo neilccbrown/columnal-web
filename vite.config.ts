@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
+import { VitePWA } from "vite-plugin-pwa";
 import { book } from "./scripts/book.js";
 import { webrFiles } from "./scripts/webrFiles.js";
 
@@ -23,8 +24,39 @@ function licences(): Plugin
     };
 }
 
+// Installable, and working offline once loaded (Phase 13 step 7): the web app manifest, and the service
+// worker (src/sw/sw.ts), which caches the app's files (but webR's, which it caches once R is used), and
+// is registered by the app (src/gui/offline.ts), which asks before moving to a new version:
+const pwa = VitePWA({
+    strategies: "injectManifest",
+    srcDir: "src/sw",
+    filename: "sw.ts",
+    injectRegister: false,
+    manifest: {
+        name: "Columnal",
+        short_name: "Columnal",
+        description: "Safer, smoother data table processing.",
+        start_url: ".",
+        scope: ".",
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: "#511bba",
+        icons: [
+            { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
+            { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
+        ],
+    },
+    includeManifestIcons: false,
+    injectManifest: {
+        globPatterns: ["**/*.{html,js,css,ttf,png,webmanifest,txt,md}"],
+        globIgnores: ["webr/**"],
+        // (The app's script is over 7 MB)
+        maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
+    },
+});
+
 export default defineConfig({
-    plugins: [vue(), licences(), webrFiles(), book()],
+    plugins: [vue(), licences(), webrFiles(), book(), pwa],
     // The version, for the About dialog:
     define: { __COLUMNAL_VERSION__: JSON.stringify((JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version) },
     resolve: {

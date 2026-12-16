@@ -6,6 +6,7 @@
 import { shallowRef, useTemplateRef, watch } from "vue";
 import LightDialog from "../components/dialogs/LightDialog.vue";
 import { t } from "../i18n.js";
+import { keepStorage } from "../offline.js";
 import { useAppContext } from "../project/appContext.js";
 import type { ProjectSummary } from "../project/ProjectStore.js";
 
@@ -62,6 +63,7 @@ async function uploaded(): Promise<void>
     const file = upload.value?.files?.[0];
     if (file === undefined)
         return;
+    keepStorage();
     const id = await context.store.create(file.name.replace(/\.clmnl$/i, ""), await file.text());
     upload.value!.value = "";
     choose(id);

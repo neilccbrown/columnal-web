@@ -1,14 +1,20 @@
 // A Vite plugin which serves webR's files (R compiled to WebAssembly, from the webr npm package) at
-// <base>webr/, untouched: by the dev server (and so in GUI tests), and copied into the build, with
-// webR's licence (its binaries are GPLv3) in licences/.  Vite
+// <base>webr/<webR's version>/, untouched: by the dev server (and so in GUI tests), and copied into the
+// build, with webR's licence (its binaries are GPLv3) in licences/.  Vite
 // mustn't transform them (it breaks webR's worker script), so they aren't imported as modules; the
-// engine loads webR's script itself by importing "webr", and webR fetches the rest from here.
-import { cpSync, createReadStream, existsSync, statSync } from "node:fs";
-import { extname, join, normalize } from "node:path";
+// engine loads webR's script itself by importing "webr", and webR fetches the rest from here.  The
+// directory is named after webR's version so that the service worker's cache of them (src/sw/sw.ts)
+// never mixes two versions; files.json in it lists them, for the service worker to cache them all.
+// The app finds the directory, relative to the base, in __WEBR_DIR__.
+import { cpSync, createReadStream, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { extname, join, normalize, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin, ResolvedConfig } from "vite";
 
 const distDir = fileURLToPath(new URL("../node_modules/webr/dist/", import.meta.url));
+const version = (JSON.parse(readFileSync(fileURLToPath(new URL("../node_modules/webr/package.json", import.meta.url)), "utf8")) as { version: string }).version;
+/** Where webR's files are, relative to the app's base. */
+export const webrDir = "webr/" + version + "/";
 
 // What webR loads (its REPL, tests, source maps and the other builds of its script aren't needed):
 function needed(relative: string): boolean
@@ -23,18 +29,35 @@ const types: Record<string, string> = {
     ".json": "application/json",
 };
 
+// Every file webR may load, relative to its directory, with / between names:
+function neededFiles(dir: string = distDir): string[]
+{
+    return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+    {
+        const path = join(dir, entry.name);
+        const rel = relative(distDir, path).split(/[\\/]/).join("/");
+        if (!needed(rel))
+            return [];
+        return entry.isDirectory() ? neededFiles(path) : [rel];
+    });
+}
+
 export function webrFiles(): Plugin
 {
     let config: ResolvedConfig;
     return {
         name: "columnal-webr-files",
+        config()
+        {
+            return { define: { __WEBR_DIR__: JSON.stringify(webrDir) } };
+        },
         configResolved(resolved)
         {
             config = resolved;
         },
         configureServer(server)
         {
-            const prefix = server.config.base + "webr/";
+            const prefix = server.config.base + webrDir;
             server.middlewares.use((req, res, next) =>
             {
                 const url = (req.url ?? "").split("?")[0]!;
@@ -43,9 +66,9 @@ export function webrFiles(): Plugin
                     next();
                     return;
                 }
-                const relative = normalize(decodeURIComponent(url.substring(prefix.length)));
-                const file = join(distDir, relative);
-                if (relative.startsWith("..") || !file.startsWith(distDir) || !needed(relative) || !existsSync(file) || !statSync(file).isFile())
+                const rel = normalize(decodeURIComponent(url.substring(prefix.length)));
+                const file = join(distDir, rel);
+                if (rel.startsWith("..") || !file.startsWith(distDir) || !needed(rel) || !existsSync(file) || !statSync(file).isFile())
                 {
                     res.statusCode = 404;
                     res.end();
@@ -58,9 +81,10 @@ export function webrFiles(): Plugin
         },
         writeBundle()
         {
-            const outDir = join(config.root, config.build.outDir, "webr");
+            const outDir = join(config.root, config.build.outDir, webrDir);
             cpSync(join(distDir, "..", "LICENSE.md"), join(config.root, config.build.outDir, "licences", "webR-LICENSE.md"));
             cpSync(distDir, outDir, { recursive: true, filter: source => source.replace(/[\\/]$/, "") === distDir.replace(/[\\/]$/, "") || needed(source.substring(distDir.length).replace(/^[\\/]/, "")) });
+            writeFileSync(join(outDir, "files.json"), JSON.stringify(neededFiles()));
         },
     };
 }

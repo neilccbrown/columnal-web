@@ -1946,6 +1946,33 @@ Steps (each a checkpoint with the project owner):
    files and webR's (50 MB), updated when a new version is deployed; ask the browser to keep the storage
    (`navigator.storage.persist`) so projects and packages aren't evicted. Tests: the app and R working
    offline once loaded.
+   - Done. The owner chose (after vite-plugin-pwa was tried on the build: ten lines of configuration
+     precached all 143 files, against about 150 lines for a service worker of our own): vite-plugin-pwa;
+     webR's files cached once R has been used, not with the app; a banner offering to reload into a new
+     version; and the storage kept from the first project made.
+     - `vite.config.ts`: the manifest (name, colours, the icons, `public/icons/`, made from Java's
+       `logo.png`), and the service worker, `src/sw/sw.ts` (Workbox, built by the plugin's
+       `injectManifest`, with its own `tsconfig.sw.json`, as it has no DOM). It precaches the app's files
+       (34, 18 MB: the page, scripts, styles, fonts, icons, the book and the licences), updated when a new
+       version is deployed, and takes the open tabs over once active.
+     - webR's files are now at `webr/<webR's version>/` (`scripts/webrFiles.ts`, `__WEBR_DIR__`), with a
+       `files.json` listing them, so that a cache never mixes versions. When R starts, the engine says so
+       (the `rStarted` event, from `WebRSession`'s `onStart`), and the app asks the worker to cache them
+       all (`cacheWebR`), into a cache of that directory, deleting other versions'. They're answered from
+       there, including the HEAD and range requests Emscripten makes for files it reads lazily (which
+       Workbox's routes don't take by default: without them R failed offline in Firefox and WebKit).
+     - `src/gui/offline.ts`: registers the worker (in the built app only), shows `UpdateBanner.vue` (a
+       status, bottom right: "A new version of Columnal is available." with Reload, which has the waiting
+       worker take over and reloads) when a new version is waiting, and `keepStorage` (asking once a tab,
+       not waited for, when a project is made, uploaded or a new one opened from the Project menu).
+     - Tests: `test/offline/Offline.test.ts` (`npm run test:offline`, a CI job per browser): Playwright
+       drives each browser at the built app under `vite preview`; a project with R is uploaded and R
+       runs, webR's files are cached, then offline the project, R, the book and the app open again; and
+       a second build under the server is offered in the banner, and Reload moves the tab to it.
+       `test/gui/windows/OfflineGui.test.ts`: the banner, and the storage asked for once.
+     - Workbox is MIT, bundled into `sw.js` (for step 9's licences page, with the other libraries).
+     - Not done: a check for a new version while a tab stays open for long (the browser checks when the
+       app is opened, and about daily).
 8. The owner tries it locally: the production build (`npm run build`, then `npm run preview`), with the
    `base` GitHub Pages needs (`/columnal-web/`) so that what's tried is what's deployed, in each browser.
    Then the fixes the owner asks for.

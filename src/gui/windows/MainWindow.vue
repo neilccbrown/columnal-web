@@ -37,6 +37,7 @@ import GotoRowDialog from "./GotoRowDialog.vue";
 import EngineGrid from "../grid/EngineGrid.vue";
 import TaskManagerWindow from "./TaskManagerWindow.vue";
 import { openBook } from "../book.js";
+import { cacheWebR, keepStorage } from "../offline.js";
 import { label, t } from "../i18n.js";
 import { useAppContext } from "../project/appContext.js";
 import { ProjectSession } from "../project/ProjectSession.js";
@@ -84,6 +85,9 @@ const stopListening = engine.client.listen(event =>
 {
     if (event.kind === "modified")
         session.value?.modified();
+    // (For working offline)
+    else if (event.kind === "rStarted")
+        cacheWebR();
     else if (event.kind === "alert")
         showAlert(event.alert);
     // Java: TableDisplay.promptForTransformationEdit
@@ -480,6 +484,7 @@ void refreshRecent();
 // Java: InitialWindow.newProject and openProject from a MainWindow, which open another window
 async function newProject(): Promise<void>
 {
+    keepStorage();
     context.openProjectInNewTab(await context.store.createUntitled());
 }
 

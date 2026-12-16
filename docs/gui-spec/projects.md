@@ -113,6 +113,12 @@ reloading the tab opens it again.
 
 ## Web differences
 
+- Installable, and working offline once loaded (Phase 13 step 7): a web app manifest and a service worker
+  (`src/sw/sw.ts`) caching the app's files; webR's once R has run. When a new version has been
+  downloaded, a banner (bottom right, "A new version of Columnal is available." and Reload) offers to
+  reload into it; until then the tab carries on with the old one. Making, uploading or opening a new
+  project asks the browser to keep the app's storage (`navigator.storage.persist`; Firefox asks the
+  user).
 - Help ▸ Book (not in Java, whose book was on its website) opens the book in a new tab, at
   `<base>book/`: a page of its own, built from `book/asciidoc` (Java's `book/src/main/asciidoc`, with the
   tutorials' video scripts as the chapters "Columnal in a minute" and "Columnal's three key features") by

@@ -662,7 +662,9 @@ export type EngineEvent =
     | { readonly kind: "tableImported", readonly id: string, readonly column: number }
     // Something saved in the file changed (Java: what called View.modified, or saved), so it should be
     // saved:
-    | { readonly kind: "modified" };
+    | { readonly kind: "modified" }
+    // R (webR) started, so its files are wanted offline (not in Java):
+    | { readonly kind: "rStarted" };
 
 export type ToEngine =
     { readonly kind: "request", readonly requestId: number, readonly method: EngineMethod, readonly args: readonly unknown[] };

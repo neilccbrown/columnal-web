@@ -52,6 +52,7 @@ import { TableHat } from "../../gui-logic/app/gui/table/app/TableHat.js";
 import { ENGINE_METHODS, type CellContent, type ColumnLookupInfo, type CheckResultInfo, type CheckTypeName, type ColumnRecipe, type RenameOnEditKind, type SortDirectionName, type TransformationDetails, type TransformationKind, type TypeTransformInfo, type EditResult, type EngineAlert, type EngineApi, type EngineError, type EngineEvent, type ExplanationInfo, type ExplanationTarget, type ExporterInfo, type ImportChoiceChange, type ImporterInfo, type ImportPreview, type ImportTrim, type FromEngine, type LoadResult, type NewColumnDetails, type TableDisplayMode, type TableInfo, type TaskInfo, type ToEngine, type TypeInfo } from "./protocol.js";
 import { columnLookupInfo } from "./columnLookupInfo.js";
 import { typeTransforms } from "./typeTransforms.js";
+import { webrUrl } from "./webrDir.js";
 import { entryInfo, manualEditEntries, type ManualEditEntry } from "./manualEditEntries.js";
 import { ComparableEither } from "../../engine/utility-adt/utility/adt/ComparableEither.js";
 import { Decimal } from "../../engine/java/JavaBigDecimal.js";
@@ -187,8 +188,8 @@ export class EngineHost implements EngineApi
         }());
         registerExporters();
         // R runs in webR, whose files the app serves (scripts/webrFiles.ts); installed packages are kept
-        // in IndexedDB:
-        WebRSession.configure({ baseUrl: new URL(import.meta.env.BASE_URL + "webr/", globalThis.location.href).href, library: { type: "IDBFS" } });
+        // in IndexedDB.  Once it has started, the GUI is told, to have webR's files cached for offline:
+        WebRSession.configure({ baseUrl: webrUrl(), library: { type: "IDBFS" }, onStart: () => this.sendEvent({ kind: "rStarted" }) });
     }
 
     /** A message from the GUI. */

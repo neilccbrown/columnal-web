@@ -25,6 +25,7 @@
     "pretest": "npm run gen",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:offline": "vitest run --config vitest.offline.config.ts",
     "test:gui": "vitest run --config vitest.browser.config.ts",
     "fetch-reference": "scripts/fetch-reference.sh",
     "port-status": "tsx scripts/port-status.ts",
@@ -43,6 +44,7 @@
     "reka-ui": "^2.11.0",
     "vue": "^3.5.44",
     "webr": "0.6.1",
+    "workbox-window": "^7.4.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
@@ -67,8 +69,13 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.2",
     "vite": "^8.3.4",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.0.4",
     "vitest-browser-vue": "^3.1.0",
-    "vue-tsc": "^3.3.13"
+    "vue-tsc": "^3.3.13",
+    "workbox-core": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-range-requests": "^7.4.1",
+    "workbox-routing": "^7.4.1"
   }
 }

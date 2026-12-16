@@ -72,3 +72,29 @@ jobs:
           # (.vitest is hidden, which upload-artifact otherwise leaves out)
           include-hidden-files: true
           retention-days: 14
+
+  # Working offline (Phase 13 step 7): the built app, with its service worker, in each browser, offline
+  offline:
+    needs: check
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            os: ubuntu-latest
+          - browser: firefox
+            os: ubuntu-latest
+          - browser: webkit
+            os: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: for try in 1 2 3; do npx playwright install --with-deps ${{ matrix.browser }} && exit 0; sleep 30; done; exit 1
+      - run: npm run test:offline
+        env:
+          OFFLINE_BROWSERS: ${{ matrix.browser }}

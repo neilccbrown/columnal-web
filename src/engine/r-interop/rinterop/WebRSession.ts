@@ -70,6 +70,7 @@ export class WebRSession
             }
             // Packages are found (and their dependencies installed) in Columnal's library first:
             await webR.evalRVoid(".libPaths(c(" + RUtility.escapeString(WebRSession.LIBRARY, true) + ", .libPaths()))");
+            WebRSession.config.onStart?.();
             return webR;
         })();
         // If it fails, try again next time:
@@ -165,6 +166,8 @@ export namespace WebRSession
         // Where installed packages are kept between sessions: IndexedDB in the browser, or a
         // directory in Node.  Without one, they are only kept until webR closes.
         readonly library?: { readonly type: "IDBFS" } | { readonly type: "NODEFS"; readonly root: string };
+        // Called each time webR has started (the GUI then has its files cached, for working offline):
+        readonly onStart?: () => void;
     }
 
     export class Timeout extends Error

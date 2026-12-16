@@ -7,5 +7,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["vite/client"]
   },
-  "include": ["src/**/*.ts", "src/**/*.vue"]
+  "include": ["src/**/*.ts", "src/**/*.vue"],
+  // (The service worker has its own, tsconfig.sw.json: it runs in a worker, without the DOM)
+  "exclude": ["src/sw/**"]
 }

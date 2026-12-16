@@ -8,6 +8,7 @@ import type { RValue } from "../../../src/engine/r-interop/rinterop/RValue.js";
 import { WebRSession } from "../../../src/engine/r-interop/rinterop/WebRSession.js";
 import { TypeManager } from "../../../src/engine/types/data/datatype/TypeManager.js";
 import { UnitManager } from "../../../src/engine/types/data/unit/UnitManager.js";
+import { webrUrl } from "../../../src/gui/engine/webrDir.js";
 
 function values(rValue: RValue): string[]
 {
@@ -19,7 +20,7 @@ afterAll(() => WebRSession.close());
 
 test("R runs in webR, served with the app, and installed packages are kept in IndexedDB", async () =>
 {
-    WebRSession.configure({ baseUrl: new URL(import.meta.env.BASE_URL + "webr/", location.href).href, library: { type: "IDBFS" } });
+    WebRSession.configure({ baseUrl: webrUrl(), library: { type: "IDBFS" } });
     expect(values(await RExecution.runRExpressionNow("c(6, 8)"))).toEqual(["6", "8"]);
     // tibble (always loaded first) was installed into Columnal's library; it's kept when R starts again:
     WebRSession.close();

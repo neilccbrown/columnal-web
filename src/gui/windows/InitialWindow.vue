@@ -8,6 +8,7 @@ import AboutDialog from "../components/dialogs/AboutDialog.vue";
 import MenuBar from "../components/menus/MenuBar.vue";
 import { makeId, menu, menuItem } from "../components/menus/menus.js";
 import { openBook } from "../book.js";
+import { keepStorage } from "../offline.js";
 import { t } from "../i18n.js";
 import { useAppContext } from "../project/appContext.js";
 import type { ProjectSummary } from "../project/ProjectStore.js";
@@ -25,6 +26,7 @@ document.title = t("us");
 // Java: InitialWindow.newProject, then hiding this window
 async function newProject(): Promise<void>
 {
+    keepStorage();
     context.showProject(await context.store.createUntitled());
 }
 

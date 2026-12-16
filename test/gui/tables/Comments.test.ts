@@ -132,14 +132,45 @@ test("hovering over a hat's source table highlights it, with an arrow", async ()
     const hat = await vi.waitUntil(() => document.querySelector<HTMLElement>('.table-hat[data-table="C"]'));
     const source = [...hat.querySelectorAll<HTMLElement>("span")].find(s => s.textContent === "T")!;
     // (What the pointer's events reach, to report should the highlight not come: CI's Firefox on Linux
-    // has failed here since Phase 13 step 7, where no local run has)
+    // has failed here since Phase 13 step 7, where no local run has.  There the pointer entered the
+    // link and, 18 ms later, left it, with no other element entered: so also where it went, what the
+    // window saw, and what changed in the page)
     const seen: string[] = [];
     const started = performance.now();
-    const record = (e: Event): void => { seen.push(`${Math.round(performance.now() - started)}ms ${e.type}${e.target === source ? "" : " on " + describe(e.target)}`); };
+    const counts = new Map<string, number>();
+    const record = (e: Event): void =>
+    {
+        const n = (counts.get(e.type) ?? 0) + 1;
+        counts.set(e.type, n);
+        if (n > 5)
+            return;
+        let detail = e.target === source ? "" : " on " + describe(e.target);
+        if (e instanceof MouseEvent)
+        {
+            detail += ` at (${e.clientX}, ${e.clientY})${e.isTrusted ? "" : " untrusted"}`;
+            if (e.type.endsWith("out") || e.type.endsWith("leave"))
+                detail += ` to ${describe(e.relatedTarget)}, now under it ${describe(document.elementFromPoint(e.clientX, e.clientY))}`;
+        }
+        seen.push(`${Math.round(performance.now() - started)}ms ${e.type}${detail}`);
+    };
     for (const type of ["mouseenter", "mouseleave", "pointerenter", "pointerleave"])
         source.addEventListener(type, record);
-    for (const type of ["mouseover", "mousemove"])
-        document.addEventListener(type, e => { if (seen.filter(x => x.includes(type)).length < 5) record(e); }, true);
+    for (const type of ["mouseover", "mousemove", "mouseout", "pointerover", "pointerout", "pointercancel", "lostpointercapture", "scroll", "visibilitychange"])
+        document.addEventListener(type, record, true);
+    for (const type of ["blur", "focus", "resize", "pagehide", "mouseout"])
+        window.addEventListener(type, record);
+    const mutations: string[] = [];
+    let mutationCount = 0;
+    const observer = new MutationObserver(records =>
+    {
+        for (const m of records)
+        {
+            mutationCount++;
+            if (mutations.length < 8)
+                mutations.push(`${Math.round(performance.now() - started)}ms ${m.type}${m.attributeName === null ? "" : " " + m.attributeName} on ${describe(m.target)}`);
+        }
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
     await userEvent.hover(source);
     let overlay: HTMLElement;
     try
@@ -151,13 +182,36 @@ test("hovering over a hat's source table highlights it, with an arrow", async ()
         const r = source.getBoundingClientRect();
         const atCentre = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         const now = [...document.querySelectorAll<HTMLElement>('.table-hat[data-table="C"] span')].find(x => x.textContent === "T");
+        let frame: string;
+        try
+        {
+            const f = window.frameElement?.getBoundingClientRect();
+            frame = f === undefined ? "no frame element" : `frame at (${Math.round(f.left)}, ${Math.round(f.top)}) ${Math.round(f.width)}x${Math.round(f.height)} in ${window.parent.innerWidth}x${window.parent.innerHeight}`;
+        }
+        catch (x)
+        {
+            frame = "frame unreadable: " + String(x);
+        }
         throw new Error([
             "No source highlight. Events: " + (seen.length === 0 ? "none" : seen.join(", ")),
+            "event counts: " + [...counts].map(([k, v]) => `${k} ${v}`).join(", "),
+            `${mutationCount} mutations: ` + mutations.join(", "),
             `link ${source.isConnected ? "still in the page" : "replaced"}${now === source ? "" : " (now " + describe(now ?? null) + ")"}, at (${Math.round(r.left)}, ${Math.round(r.top)}) ${Math.round(r.width)}x${Math.round(r.height)}`,
             "at its centre: " + describe(atCentre),
             "highlights: " + [...document.querySelectorAll(".pick-table-overlay")].map(describe).join(", "),
+            `window ${window.innerWidth}x${window.innerHeight}, ${frame}, has focus ${document.hasFocus()}, ${document.visibilityState}`,
             "focus: " + describe(document.activeElement) + `, ${navigator.userAgent}`,
         ].join("; "), { cause: e });
+    }
+    finally
+    {
+        observer.disconnect();
+        for (const type of ["mouseenter", "mouseleave", "pointerenter", "pointerleave"])
+            source.removeEventListener(type, record);
+        for (const type of ["mouseover", "mousemove", "mouseout", "pointerover", "pointerout", "pointercancel", "lostpointercapture", "scroll", "visibilitychange"])
+            document.removeEventListener(type, record, true);
+        for (const type of ["blur", "focus", "resize", "pagehide", "mouseout"])
+            window.removeEventListener(type, record);
     }
     const t = a.mainWindow()!.grid()!.displays().find(d => d.info.id === "T")!;
     const tableBox = document.querySelector('[data-table="T"].table')!.getBoundingClientRect();

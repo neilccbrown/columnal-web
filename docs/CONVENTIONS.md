@@ -308,6 +308,12 @@ the affected grammar file:
   `Parser.match`, or a `visitTerminal(TerminalContext)` alongside `ParseTreeVisitor.visitTerminal`. In
   `ExpressionParser` (v1), `constructor` is renamed to `constructorExpression`, because antlr-ng does not
   escape the child accessor it generates for that name.
+- In `ExpressionParser2`, the operator rules are left-factored: `topLevelExpression : expression
+  operatorRest?`, where each operator's rule (`addSubtractRest`, `timesRest` and so on) is what follows
+  its first operand. Java's rules each began with the first operand, so choosing one meant looking
+  ahead past the whole of it, at every level of nesting (seconds, and hundreds of megabytes of
+  prediction cache, for a long expression). The same text is accepted, and compiles to the same
+  expressions (`test/engine/parsers/ExpressionGrammar.test.ts`).
 - `\p{Alpha}` and `\p{Digit}` become `\p{Alphabetic}` and `\p{Nd}`. Java ANTLR resolves the aliases
   to exactly those sets; antlr-ng doesn't recognise the aliases.
 - A `@header` in an imported grammar (`StringLexerShared`) is inherited by every grammar that imports

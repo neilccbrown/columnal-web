@@ -1524,6 +1524,25 @@ Steps (each a checkpoint with the project owner):
    - Result: five full engine runs in a row passed (2985 tests) after the safeguard, two full GUI runs
      in a row passed (640 tests, 34 minutes each), and CI passed on every step (45 minutes; first time
      since 5 November).
+   - Later (2026-12-16, after step 7): CI's Node test job ran out of memory (4 GB) in
+     `PropLoadSaveExpression`. The cause was the expression grammar's operator rules, as in Java: each
+     began with its first operand, so choosing an operator (or none) meant ANTLR's prediction looked
+     past the whole first operand, at every level of nesting, caching what it saw in the shared
+     prediction cache, which only grew. `GenExpressionValueBackwards` makes expressions of up to 43,000
+     characters: one took 3.9 s to parse, needed up to 330 MB while parsing, and left 89 MB in the cache
+     (looking up to 5,904 tokens ahead). With the owner's go-ahead, first tests of what the grammar
+     accepts and rejects (`test/engine/parsers/ExpressionGrammar.test.ts`, 1,075 cases: each pair of
+     operators, each operator in each place, malformed text; checked against four broken grammars, one
+     of which, `/` chaining, all 1,638 older expression and function tests passed), then the grammar
+     left-factored (a port change, `ExpressionParser2.g4`): `topLevelExpression : expression
+     operatorRest?`, each operator's rule holding what follows the first operand, compiled in
+     `CompileExpression2.visitTop`. That expression now parses in 41 ms and leaves 3 MB, looking at
+     most 3 tokens ahead (tested); `testLoadSaveReal` takes 1.9 s and 0.4 GB (was 10–16 s and up to
+     1.6 GB). One golden output differs, in the token type a parse error gives (`FunctionsGolden`'s
+     known differences). The old version's grammar (`ExpressionParser.g4`, for files saved by early
+     Java versions) is unchanged. Left: `testEditNonsense` still peaks at about 1.2 GB, briefly, in the
+     editor's lexer (`ExpressionLexer`, not ANTLR), and `Utility.parseAsOne`'s safeguard against the
+     cache going wrong stays, though the cache is now far smaller.
 2. Cross-browser. Run the GUI tests in Firefox and WebKit too (Vitest's browser `instances`), and fix what
    differs: in the app, or in a test only where the browser's own behaviour differs (noted in the test).
    Includes R (webR in a worker started from the engine's worker, packages in IndexedDB), the clipboard,

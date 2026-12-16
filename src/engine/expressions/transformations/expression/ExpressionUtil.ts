@@ -595,9 +595,43 @@ class CompileExpression2 extends ExpressionParser2Visitor<Expression>
         this.functionLookup = functionLookup;
     }
 
+    // Port change: the grammar's operator rules hold what follows the first operand, which is
+    // topLevelExpression's (see ExpressionParser2.g4); Java had a visit method for each operator's rule.
     public visitTop(ctx: P2.TopLevelExpressionContext): Expression
     {
-        return this.visitChildren(ctx);
+        const first = this.visitExpressionCtx(ctx.expression());
+        const rest = ctx.operatorRest()?.getChild(0) ?? null;
+        if (rest === null)
+            return first;
+        const all = (others: readonly P2.ExpressionContext[]): Expression[] => [first, ...Utility.mapList(others, e => this.visitExpressionCtx(e))];
+        const second = (other: P2.ExpressionContext): Expression => this.visitExpressionCtx(other);
+        if (rest instanceof P2.AddSubtractRestContext)
+            return new AddSubtractExpression(all(rest.expression()), addSubtractOps(rest.ADD_OR_SUBTRACT()));
+        if (rest instanceof P2.TimesRestContext)
+            return new TimesExpression(all(rest.expression()));
+        if (rest instanceof P2.DivideRestContext)
+            return new DivideExpression(first, second(rest.expression()));
+        if (rest instanceof P2.RaisedRestContext)
+            return new RaiseExpression(first, second(rest.expression()));
+        if (rest instanceof P2.EqualRestContext)
+            return new EqualExpression(all(rest.expression()), rest.EQUALITY_PATTERN() !== null);
+        if (rest instanceof P2.NotEqualRestContext)
+            return new NotEqualExpression(first, second(rest.expression()));
+        if (rest instanceof P2.LessThanRestContext)
+            return new ComparisonExpression(all(rest.expression()), comparisonOperators(rest.LESS_THAN()));
+        if (rest instanceof P2.GreaterThanRestContext)
+            return new ComparisonExpression(all(rest.expression()), comparisonOperators(rest.GREATER_THAN()));
+        if (rest instanceof P2.AndRestContext)
+            return new AndExpression(all(rest.expression()));
+        if (rest instanceof P2.OrRestContext)
+            return new OrExpression(all(rest.expression()));
+        if (rest instanceof P2.PlusMinusRestContext)
+            return new PlusMinusPatternExpression(first, second(rest.expression()));
+        if (rest instanceof P2.StringConcatRestContext)
+            return new StringConcatExpression(all(rest.expression()));
+        if (rest instanceof P2.FieldAccessRestContext)
+            return FieldAccessExpression.fromBinary(first, second(rest.expression()));
+        throw new InternalException("Unknown operator: " + ctx.operatorRest()!.getText());
     }
 
     private visitExpressionCtx(ctx: P2.ExpressionContext): Expression
@@ -610,28 +644,6 @@ class CompileExpression2 extends ExpressionParser2Visitor<Expression>
     public override visitStringLiteral = (ctx: P2.StringLiteralContext): Expression => new StringLiteral(ctx.RAW_STRING().getText());
 
     public override visitBooleanLiteral = (ctx: P2.BooleanLiteralContext): Expression => new BooleanLiteral(booleanValueOf(ctx.getText()));
-
-    public override visitNotEqualExpression = (ctx: P2.NotEqualExpressionContext): Expression => new NotEqualExpression(this.visitExpressionCtx(ctx.expression(0)!), this.visitExpressionCtx(ctx.expression(1)!));
-
-    public override visitEqualExpression = (ctx: P2.EqualExpressionContext): Expression => new EqualExpression(Utility.mapList(ctx.expression(), e => this.visitExpressionCtx(e)), ctx.EQUALITY_PATTERN() !== null);
-
-    public override visitAndExpression = (ctx: P2.AndExpressionContext): Expression => new AndExpression(Utility.mapList(ctx.expression(), e => this.visitExpressionCtx(e)));
-
-    public override visitOrExpression = (ctx: P2.OrExpressionContext): Expression => new OrExpression(Utility.mapList(ctx.expression(), e => this.visitExpressionCtx(e)));
-
-    public override visitRaisedExpression = (ctx: P2.RaisedExpressionContext): Expression => new RaiseExpression(this.visitExpressionCtx(ctx.expression(0)!), this.visitExpressionCtx(ctx.expression(1)!));
-
-    public override visitDivideExpression = (ctx: P2.DivideExpressionContext): Expression => new DivideExpression(this.visitExpressionCtx(ctx.expression(0)!), this.visitExpressionCtx(ctx.expression(1)!));
-
-    public override visitAddSubtractExpression = (ctx: P2.AddSubtractExpressionContext): Expression => new AddSubtractExpression(Utility.mapList(ctx.expression(), e => this.visitExpressionCtx(e)), addSubtractOps(ctx.ADD_OR_SUBTRACT()));
-
-    public override visitGreaterThanExpression = (ctx: P2.GreaterThanExpressionContext): Expression => new ComparisonExpression(Utility.mapList(ctx.expression(), e => this.visitExpressionCtx(e)), comparisonOperators(ctx.GREATER_THAN()));
-
-    public override visitLessThanExpression = (ctx: P2.LessThanExpressionContext): Expression => new ComparisonExpression(Utility.mapList(ctx.expression(), e => this.visitExpressionCtx(e)), comparisonOperators(ctx.LESS_THAN()));
-
-    public override visitTimesExpression = (ctx: P2.TimesExpressionContext): Expression => new TimesExpression(Utility.mapList(ctx.expression(), e => this.visitExpressionCtx(e)));
-
-    public override visitStringConcatExpression = (ctx: P2.StringConcatExpressionContext): Expression => new StringConcatExpression(Utility.mapList(ctx.expression(), e => this.visitExpressionCtx(e)));
 
     public override visitIfThenElseExpression = (ctx: P2.IfThenElseExpressionContext): Expression => IfThenElseExpression.unrecorded(this.visitTop(ctx.topLevelExpression(0)!), this.visitTop(ctx.topLevelExpression(1)!), this.visitTop(ctx.topLevelExpression(2)!));
 
@@ -717,20 +729,11 @@ class CompileExpression2 extends ExpressionParser2Visitor<Expression>
         return IdentExpression.load(namespace, Utility.mapListI(ctx.singleIdent(), s => IdentifierUtility.fromParsed(s)));
     };
 
-    public override visitFieldAccessExpression = (ctx: P2.FieldAccessExpressionContext): Expression =>
-    {
-        const lhs = this.visitExpressionCtx(ctx.expression(0)!);
-        const rhs = this.visitExpressionCtx(ctx.expression(1)!);
-        return FieldAccessExpression.fromBinary(lhs, rhs);
-    };
-
     public override visitBracketedExpression = (ctx: P2.BracketedExpressionContext): Expression => this.visitTop(ctx.topLevelExpression());
 
     public override visitUnfinished = (ctx: P2.UnfinishedContext): Expression => new InvalidIdentExpression(GrammarUtility.processEscapes(ctx.RAW_STRING().getText(), false));
 
     public override visitImplicitLambdaParam = (_ctx: P2.ImplicitLambdaParamContext): Expression => new ImplicitLambdaArg();
-
-    public override visitPlusMinusPattern = (ctx: P2.PlusMinusPatternContext): Expression => new PlusMinusPatternExpression(this.visitExpressionCtx(ctx.expression(0)!), this.visitExpressionCtx(ctx.expression(1)!));
 
     public override visitAny = (_ctx: P2.AnyContext): Expression => new MatchAnythingExpression();
 

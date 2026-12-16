@@ -2,11 +2,14 @@
 // it rejects: no Java counterpart.  The load-and-save tests check that what is saved loads again;
 // these also check the text no save makes (an operator mixed with another without brackets, say),
 // which a hand-edited or damaged file can hold, and every place an operator may stand.
+import { CharStream, CommonTokenStream } from "antlr4ng";
 import { describe, expect, test } from "vitest";
 import { BracketedStatus } from "../../../src/engine/expressions/transformations/expression/BracketedStatus.js";
 import { Expression } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
 import { FunctionList } from "../../../src/engine/functions/transformations/function/FunctionList.js";
 import { TableAndColumnRenames } from "../../../src/engine/identifiers/id/TableAndColumnRenames.js";
+import { ExpressionLexer2 } from "../../../src/engine/parsers/generated/ExpressionLexer2.js";
+import { ExpressionParser2 } from "../../../src/engine/parsers/generated/ExpressionParser2.js";
 import { ParseException } from "../../../src/engine/utility/error/parse/ParseException.js";
 import { TFunctionUtil } from "../tests-functions/fixtures/functions/TFunctionUtil.js";
 import { assertEquals } from "../../support/junit.js";
@@ -247,11 +250,17 @@ describe("where an operator needs brackets", () =>
 describe("deep nesting", () =>
 {
     // Each level puts the one before inside an operator, in a call, in a list, in a record, in a condition
-    test("forty levels", () =>
+    function fortyLevels(): string
     {
         let src = "0 - 1";
         for (let level = 1; level <= 40; level++)
             src = `@if ${level} < 2 @then [(a: @call function\\\\abs((${src}) + ${level}))] @else [] @endif = []`;
+        return src;
+    }
+
+    test("forty levels", () =>
+    {
+        const src = fortyLevels();
         const expression = parse(src);
         assertEquals(expression, parse(save(expression)));
         expect(save(expression)).toBe(src);
@@ -264,5 +273,24 @@ describe("deep nesting", () =>
             const src = Array.from({ length: 200 }, (_, i) => "x" + i).join(` ${op} `);
             accepts(src, src);
         }
+    });
+
+    // Each choice the parser makes needs to look only a few tokens ahead, however deep the nesting.
+    // Java's grammar chose an operator by looking past the whole of its first operand, which with
+    // operands in operands took time, and memory in the parser's shared cache, growing with length
+    // times depth (a 43,000 character expression took 4 seconds, and kept 90 MB)
+    test("each choice looks a few tokens ahead", () =>
+    {
+        const src = fortyLevels();
+        const parser = new ExpressionParser2(new CommonTokenStream(new ExpressionLexer2(CharStream.fromString(src))));
+        // (Without what earlier parses left in the cache, whose lookahead is not counted again)
+        parser.interpreter.clearDFA();
+        parser.setProfile(true);
+        parser.completeExpression();
+        const decisions = parser.getParseInfo()!.getDecisionInfo().filter(d => d.invocations > 0);
+        expect(decisions.length).toBeGreaterThan(0);
+        const furthest = Math.max(...decisions.map(d => Math.max(d.sllMaxLook, d.llMaxLook)));
+        expect(furthest).toBeLessThanOrEqual(3);
+        expect(src.length).toBeGreaterThan(2000);
     });
 });

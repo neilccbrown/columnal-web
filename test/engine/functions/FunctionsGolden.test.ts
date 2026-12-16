@@ -85,6 +85,11 @@ const KNOWN_DIFFERENCES = new Map<string, string>([
     ["@call function\\\\datetimezoned from dtz(date{2020-01-01}, time{10:00}, \"Not/AZone\")", "@call function\\\\datetimezoned from dtz(date{2020-01-01}, time{10:00}, \"Not/AZone\") :: DateTimeZoned = !EvaluationException: Invalid time zone: Unknown time-zone ID: Not/AZone"],
     ["@call function\\\\datetimezoned from dtz(date{2020-01-01}, time{10:00}, \"+25:00\")", "@call function\\\\datetimezoned from dtz(date{2020-01-01}, time{10:00}, \"+25:00\") :: DateTimeZoned = !EvaluationException: Invalid time zone: Zone offset hours not in valid range: value 25 is not in the range -18 to 18"],
     ["@call function\\\\years between(date{2020-02-29}, date{2023-05-01})", "@call function\\\\years between(date{2020-02-29}, date{2023-05-01}) :: Number{year} = !EvaluationException: Cannot calculate years between 2020-02-29 and 2023-05-01: Invalid date 'February 29' as '2023' is not a leap year"],
+    // ExpressionParser2.g4's operator rules (a port change): the same error at the same token, but
+    // ParseException gives, in brackets, the type of the token the parser stood at, as Java did.
+    // Java's parser was still choosing the definition, at "y" (an IDENT, 42); the port's has reached
+    // the "*" (11).
+    ["@define x = 5, y = x * 2 @then x + y @enddefine", "!ParseException: Error while parsing on line 1:\n@define x = 5, y = x * 2 @then x + y @enddefine\n                     ^-- Unexpected\n\nFound: {*} '*' [11] 21"],
 ]);
 
 // Java shows a computed number with its scale (2.50); the port's numbers have no trailing zeros

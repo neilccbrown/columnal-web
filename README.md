@@ -31,6 +31,9 @@ npm run port-status         # regenerate docs/PORT-STATUS.md
 npm run gen:parsers         # regenerate the parsers after editing a grammar
 ```
 
+The book (Help ▸ Book) is AsciiDoc in `book/asciidoc/`, built into its own page, `book/`, by
+`scripts/book.ts` (with `npm run dev` too, where it reloads when the text changes).
+
 `scripts/golden/` contains scripts that generate expected test values by running the Java code on
 the JVM (requires Java 17+).
 

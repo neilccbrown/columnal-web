@@ -1,0 +1,81 @@
+/* The book's page (book/index.html): the app's fonts and colours, for Asciidoctor's HTML. */
+@import "../src/gui/styles/fonts.css";
+@import "../src/gui/styles/tokens.css";
+
+body {
+    max-width: 46em;
+    margin: 0 auto;
+    padding: 1em 1.5em 4em;
+    font-family: var(--font-main);
+    line-height: 1.5;
+    color: black;
+    background: white;
+}
+a {
+    color: var(--focus-color);
+}
+:focus-visible {
+    outline: 2px solid var(--focus-color);
+    outline-offset: 2px;
+}
+.skip-link {
+    position: absolute;
+    left: -10000px;
+}
+.skip-link:focus {
+    position: static;
+}
+.byline {
+    margin-top: 0;
+    color: var(--text-color-faint);
+}
+nav ul {
+    list-style: none;
+    padding-left: 1.2em;
+}
+nav > ul {
+    padding-left: 0;
+}
+/* A part (= Types), a chapter (== Tagged types), and their sections */
+h1.sect0 {
+    margin-top: 2em;
+    padding-bottom: 0.2em;
+    border-bottom: 2px solid var(--focus-color);
+}
+h2 {
+    margin-top: 1.6em;
+}
+code {
+    font-family: var(--font-code);
+    font-size: 95%;
+    background: var(--control-background-dark);
+    padding: 0 0.2em;
+}
+/* An example (.How not to do it: ...) */
+.exampleblock {
+    margin: 1em 0;
+    padding: 0.2em 1em;
+    border-left: 4px solid var(--focus-color);
+    background: var(--control-background-dark);
+}
+.exampleblock > .title,
+.ulist > .title {
+    font-weight: bold;
+}
+table.tableblock {
+    border-collapse: collapse;
+    margin: 1em 0;
+}
+table.tableblock th,
+table.tableblock td {
+    border: 1px solid var(--control-border);
+    padding: 0.2em 0.6em;
+    text-align: left;
+    vertical-align: top;
+}
+table.tableblock th {
+    background: var(--control-background-dark);
+}
+table.tableblock p {
+    margin: 0;
+}

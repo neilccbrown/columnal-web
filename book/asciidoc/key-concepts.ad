@@ -1,0 +1,31 @@
+// From the scripts of the two introductory videos (tutorials/intro_video_script.txt, "Script v2", and
+// tutorials/why_video_script.txt in the Java repository), made into a chapter for the web version.
+== Columnal in a minute
+
+Here are the key concepts of Columnal.
+
+Columnal is all about data values.  Every item of data in Columnal has a type, like number or date.
+
+Data are arranged into columns, which have a name.  All values in a column have the same type.
+
+Tables are a collection of columns of the same length, and also have a name.
+
+There are two kinds of table.  The first kind are data tables, which you can import from files or webpages, or type in directly.  The second kind are transformation tables, like sorting a table or filtering certain rows.
+
+You can chain transformations together, so for example you can apply a sum transformation to the results of the filter.
+
+All tables can be exported to a variety of formats.
+
+== Columnal's three key features
+
+=== Constructive, not destructive
+
+Have you ever loaded a spreadsheet, sorted or deleted data, then later wanted to undo it?  Columnal encourages you to never modify data values; instead you use transformations that sort or filter without ever losing the original data.  Plus, if the original data ever changes, you can replace the data and all of your transformations will recalculate instantly without needing to redo any changes manually.
+
+=== Safe
+
+Every data value has a type, which helps prevent mistakes like treating a number as text or adding two dates together.  Numbers can have units, which prevents mix-ups between currencies or different measurements.  Having the data in tables prevents forgetting to change a sum formula if the table grows longer.
+
+=== Interoperable
+
+Many people like to use a variety of tools to accomplish their goals, and Columnal aims to interoperate with them.  It offers easy data import and export, and its own file format is text-based, meaning it plays well with version control systems like Git.

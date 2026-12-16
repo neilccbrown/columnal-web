@@ -36,6 +36,7 @@ import ExportDialog from "./ExportDialog.vue";
 import GotoRowDialog from "./GotoRowDialog.vue";
 import EngineGrid from "../grid/EngineGrid.vue";
 import TaskManagerWindow from "./TaskManagerWindow.vue";
+import { openBook } from "../book.js";
 import { label, t } from "../i18n.js";
 import { useAppContext } from "../project/appContext.js";
 import { ProjectSession } from "../project/ProjectSession.js";
@@ -540,6 +541,7 @@ const menus = computed(() => [
         checkMenuItem("menu.view.nopane", leftPane.value === "none", () => { leftPane.value = "none"; }),
         checkMenuItem("menu.view.checks", leftPane.value === "checks", () => { leftPane.value = "checks"; })),
     menu("menu.help",
+        menuItem("menu.help.book", openBook),
         menuItem("menu.help.about", () => { about.value = true; })),
 ]);
 

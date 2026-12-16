@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- The book's page: scripts/book.ts fills in its book: comments from the book's AsciiDoc (book/asciidoc). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><!--book:title--></title>
+    <link rel="stylesheet" href="./book.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to the text</a>
+    <header>
+      <h1><!--book:title--></h1>
+      <p class="byline"><!--book:byline--></p>
+    </header>
+    <nav aria-labelledby="contents-heading">
+      <h2 id="contents-heading">Contents</h2>
+      <!--book:contents-->
+    </nav>
+    <main id="content">
+      <!--book:body-->
+    </main>
+  </body>
+</html>

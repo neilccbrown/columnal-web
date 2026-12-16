@@ -7,6 +7,7 @@ import { computed, shallowRef } from "vue";
 import AboutDialog from "../components/dialogs/AboutDialog.vue";
 import MenuBar from "../components/menus/MenuBar.vue";
 import { makeId, menu, menuItem } from "../components/menus/menus.js";
+import { openBook } from "../book.js";
 import { t } from "../i18n.js";
 import { useAppContext } from "../project/appContext.js";
 import type { ProjectSummary } from "../project/ProjectStore.js";
@@ -41,6 +42,7 @@ const menus = computed(() => [
         menuItem("menu.project.open", () => { opening.value = true; }),
         menu("menu.project.open.recent", ...recentProjectItems(recent.value, id => void openProject(id)))),
     menu("menu.help",
+        menuItem("menu.help.book", openBook),
         menuItem("menu.help.about", () => { about.value = true; })),
 ]);
 

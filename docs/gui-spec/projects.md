@@ -33,7 +33,7 @@ reloading the tab opens it again.
 
 ## Initial window
 
-- The menu bar: Project (New project, Open project..., Open recent ▸), Help (About).
+- The menu bar: Project (New project, Open project..., Open recent ▸), Help (Book, About).
 - The title and logo images on white, a grey line below; "New project" (heading) with a "Create new"
   button and "After making a new project, you can import existing data (CSV files, etc)"; "Open existing
   project" (heading) with "Open existing..." and "Recent projects" (subheading) over a list of the recent
@@ -51,7 +51,7 @@ reloading the tab opens it again.
   - View: Goto row... (`tables.md`), then Types... and Units... (`types-and-units.md`), Task Manager...
     (Alt+Shift+Esc), then "Close left pane" and "All check results" (radio items: the checks pane,
     `transformations.md`).
-  - Help: About.
+  - Help: Book, About.
   - Java's Edit ▸ Settings is dropped (see Web differences). (Java's Find is commented out.)
 - The Task Manager (Java: `TaskManagerWindow`; web: `src/gui/windows/TaskManagerWindow.vue`, the engine's
   `tasks`): not modal, a list of the engine's tasks, running then waiting, with columns "Task Name" and
@@ -113,6 +113,10 @@ reloading the tab opens it again.
 
 ## Web differences
 
+- Help ▸ Book (not in Java, whose book was on its website) opens the book in a new tab, at
+  `<base>book/`: a page of its own, built from `book/asciidoc` (Java's `book/src/main/asciidoc`, with the
+  tutorials' video scripts as the chapters "Columnal in a minute" and "Columnal's three key features") by
+  Asciidoctor.js (`scripts/book.ts`), in the app's fonts, with a table of contents.
 - Edit ▸ Settings is dropped (decided in Phase 12; Java: `EditSettingsDialog`, `View.editSettings`). Its
   two settings, "R executable" and "R libraries" ("Per-user directory (recommended)"), mean nothing with webR, which
   is R in the browser, installing packages into its own library (kept in IndexedDB). Java re-ran the

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
+import { book } from "./scripts/book.js";
 import { webrFiles } from "./scripts/webrFiles.js";
 
 const fontsDir = fileURLToPath(new URL("./resources/gui/fonts/", import.meta.url));
@@ -23,7 +24,7 @@ function licences(): Plugin
 }
 
 export default defineConfig({
-    plugins: [vue(), licences(), webrFiles()],
+    plugins: [vue(), licences(), webrFiles(), book()],
     // The version, for the About dialog:
     define: { __COLUMNAL_VERSION__: JSON.stringify((JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version) },
     resolve: {

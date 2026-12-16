@@ -1907,6 +1907,26 @@ Steps (each a checkpoint with the project owner):
    menu, without the analytics script in `book.ad`. The "tutorials" are video materials (a Google Web
    Designer animation, `Intro.html`, and two video scripts), not lessons: what to do with them is the
    owner's choice at this step.
+   - Done. The owner chose: Asciidoctor at build, the text as it is, the scripts as a chapter, and a new tab
+     from the Help menu.
+     - `book/asciidoc` is Java's `book/src/main/asciidoc` (at a11c9ff41), unchanged but for the analytics
+       script, left out, and a new chapter, `key-concepts.ad`: "Columnal in a minute" (the intro video's
+       script v2) and "Columnal's three key features" (the why video's script). The animation
+       (`Intro.html`, made for recording a video) isn't ported.
+     - `scripts/book.ts`, a Vite plugin, renders it with Asciidoctor.js (`@asciidoctor/core`, MIT, a
+       dev dependency) into `book/index.html`: a second page in the build (`dist/book/index.html`, plain
+       HTML, no scripts), and rendered per request by the dev server (and so in GUI tests), reloading
+       when the text changes. A warning from Asciidoctor (a missing include, say) fails it. The page
+       uses the app's fonts and colours (`book/book.css`), with a table of contents.
+     - Help ▸ Book, in both windows, opens it in a new tab (`src/gui/book.ts`).
+     - Tests: `test/scripts/book.test.ts` (renders whole, every contents link to a section, no
+       scripts) and `test/gui/windows/Book.test.ts` (the menu item, from both windows; the page served,
+       and axe finding nothing in it, in each browser).
+     - Slips in the book's text, kept as the owner chose: "Only valid times are allowed: 35:15" stops
+       mid-sentence (`types-temporal.ad`), "tracked through multiplication in division" (`types-units.ad`),
+       "consituent" (`types-records.ad`), the Join result table titled "Capital cities"
+       (`transformations-join.ad`), and two "TODO"s (`data-immutability.ad`, `transformations-filter.ad`).
+     - For step 7: the service worker caches the book's page too.
 7. Offline. A web app manifest (installable, with the app's icon) and a service worker caching the app's
    files and webR's (50 MB), updated when a new version is deployed; ask the browser to keep the storage
    (`navigator.storage.persist`) so projects and packages aren't evicted. Tests: the app and R working

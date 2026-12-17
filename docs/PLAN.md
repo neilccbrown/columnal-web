@@ -1931,10 +1931,14 @@ Steps (each a checkpoint with the project owner):
      Tab reached), and the main window gives the grid any focus lost to nothing from within it
      (`src/gui/windows/focusGuard.ts`; a window losing the focus doesn't count). Test: in
      `SortJoinConcatenateHide.test.ts`, by a click and by Enter on the link (fails without the fix).
-     Still open: CI's Firefox (Linux) fails `Comments.test.ts`'s hat highlight test, never locally. The
-     diagnostics show the pointer entering the link and then, about 20 ms later and without moving,
-     leaving it for nothing (to `null`), with no blur, resize, scroll or visibility change. A guess, not
-     yet checked: it passed into another document (the test page's parent, or a new frame).
+     Also: CI's Firefox (Linux) failed `Comments.test.ts`'s hat highlight test in every run since step 7
+     (shard 2 only), never locally. The diagnostics showed the pointer entering the link and then, about
+     20 ms later and without moving, leaving it for nothing (to `null`), with no blur, resize, scroll or
+     visibility change. The likely cause: step 7's `keepStorage` (`navigator.storage.persist`), called
+     when `Projects.test.ts` uploads a project, which in shard 2 runs just before. Firefox asks the user
+     first, and its prompt, never answered, stays open (locally `persist()` was still waiting after
+     3 s). Firefox's testing preferences now answer it, allowed, with no prompt
+     (`vitest.browser.config.ts`). Not reproduced locally (macOS), so CI is the check.
 6. The book and tutorials. The book (`book/src/main/asciidoc`, about 600 lines of AsciiDoc, "Early
    Access", several sections "missing content") becomes pages served with the app, opened from the Help
    menu, without the analytics script in `book.ad`. The "tutorials" are video materials (a Google Web

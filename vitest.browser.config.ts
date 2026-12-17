@@ -34,10 +34,15 @@ export default defineConfig({
             // testing preference, which stops it asking the user before a paste.  Firefox on Linux also
             // pastes the last selected text on a middle click (which the tests use to dismiss popups, as
             // Java's did), whatever the page does with the click's events: that, and its keeping the
-            // selected text to paste, are turned off.
+            // selected text to paste, are turned off.  And Firefox asks the user before keeping the page's
+            // storage (navigator.storage.persist, which the app calls when a project is made or uploaded):
+            // its prompt, never answered, stayed open for the rest of the run, and is the likely reason
+            // CI's Firefox on Linux saw the pointer leave the page beneath it (Comments.test.ts's hover,
+            // after Projects.test.ts uploaded a project).  Its testing preferences answer it, allowed, with
+            // no prompt.
             instances: [
                 { browser: "chromium", provider: playwright({ contextOptions: { permissions: ["clipboard-read", "clipboard-write"] } }) },
-                { browser: "firefox", provider: playwright({ launchOptions: { firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true, "dom.events.asyncClipboard.readText": true, "dom.events.asyncClipboard.clipboardItem": true, "middlemouse.paste": false, "clipboard.autocopy": false } } }) },
+                { browser: "firefox", provider: playwright({ launchOptions: { firefoxUserPrefs: { "dom.events.testing.asyncClipboard": true, "dom.events.asyncClipboard.readText": true, "dom.events.asyncClipboard.clipboardItem": true, "middlemouse.paste": false, "clipboard.autocopy": false, "dom.storageManager.prompt.testing": true, "dom.storageManager.prompt.testing.allow": true } } }) },
                 { browser: "webkit", provider: playwright({ contextOptions: { permissions: ["clipboard-read"] } }) },
             ],
             viewport: { width: 1280, height: 800 },

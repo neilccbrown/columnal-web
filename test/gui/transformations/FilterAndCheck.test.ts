@@ -33,6 +33,7 @@ import { selectGivenComboBoxItem } from "../base/comboUtil.js";
 import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { clickMenu, closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { columnHeader, pickAt } from "./fixtures.js";
 import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
@@ -139,11 +140,7 @@ describe("Filter", () =>
         await selectAll();
         await push("Delete");
         // B, clicked in T:
-        const pane = document.querySelector<HTMLElement>("[data-testid=pick-pane]")!;
-        const b = [...document.querySelectorAll<HTMLElement>('[data-table="T"] .column-name')].find(e => e.textContent.trim() === "B")!.getBoundingClientRect();
-        pane.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: b.left + 5, clientY: b.top + 5 }));
-        await vi.waitUntil(() => document.querySelector(".pick-table-overlay.pick-select") !== null);
-        pane.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, button: 0 }));
+        await pickAt(columnHeader("T", "B"));
         await vi.waitUntil(() => editorText() === "B");
         await write(">10");
         await userEvent.click(document.querySelector(".ok-button")!);
@@ -204,11 +201,7 @@ describe("Check", () =>
         expect(document.querySelector(".check-type-combo")?.textContent.trim()).toBe("For all rows");
         expect(editorText()).toBe("true");
         // A, clicked in T (the expression is selected, so it replaces it):
-        const pane = document.querySelector<HTMLElement>("[data-testid=pick-pane]")!;
-        const column = [...document.querySelectorAll<HTMLElement>('[data-table="T"] .column-name')].find(e => e.textContent.trim() === "A")!.getBoundingClientRect();
-        pane.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: column.left + 5, clientY: column.top + 5 }));
-        await vi.waitUntil(() => document.querySelector(".pick-table-overlay.pick-select") !== null);
-        pane.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: column.left + 5, clientY: column.top + 5, button: 0 }));
+        await pickAt(columnHeader("T", "A"));
         await vi.waitUntil(() => editorText() === "A");
         await write(">0");
         // Escape doesn't close it (only any completions); then Tab goes to OK:

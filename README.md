@@ -17,6 +17,7 @@ npm install                 # also generates the ANTLR parsers
 npm run dev                 # start the app at http://localhost:5173
 npm test                    # engine tests (Vitest)
 npm run test:gui            # GUI tests (Playwright; first run `npx playwright install chromium`)
+npm run test:gui:per-file -- --browser=webkit   # the same, a browser for each test file (as CI runs WebKit's)
 npm run test:offline        # the built app offline, with its service worker (OFFLINE_BROWSERS=chromium,...)
 npm run typecheck           # type-check everything (vue-tsc)
 npm run lint                # ESLint

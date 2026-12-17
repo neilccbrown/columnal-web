@@ -49,12 +49,17 @@ jobs:
         include:
           - browser: chromium
             os: ubuntu-latest
+            run: npm run test:gui --
           - browser: firefox
             os: ubuntu-latest
+            run: npm run test:gui --
           # WebKit on macOS, as Safari is (decided by the project owner in Phase 13).  (Intel: GitHub
-          # found no macos-latest machine for three runs in a row, in December 2026)
+          # found no macos-latest machine for three runs in a row, in December 2026)  Each test file in a
+          # browser of its own: WebKit keeps every file's memory until the browser closes, and a shard's
+          # files together crashed its page (scripts/gui-per-file.mjs).
           - browser: webkit
             os: macos-15-intel
+            run: npm run test:gui:per-file --
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -64,7 +69,7 @@ jobs:
       - run: npm ci
       # (Up to three tries: its downloads of the browser's system packages have timed out)
       - run: for try in 1 2 3; do npx playwright install --with-deps ${{ matrix.browser }} && exit 0; sleep 30; done; exit 1
-      - run: npm run test:gui -- --browser.name=${{ matrix.browser }} --shard=${{ matrix.shard }}/2
+      - run: ${{ matrix.run }} --browser.name=${{ matrix.browser }} --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

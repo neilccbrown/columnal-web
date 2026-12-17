@@ -27,6 +27,7 @@
     "test:watch": "vitest",
     "test:offline": "vitest run --config vitest.offline.config.ts",
     "test:gui": "vitest run --config vitest.browser.config.ts",
+    "test:gui:per-file": "node scripts/gui-per-file.mjs",
     "fetch-reference": "scripts/fetch-reference.sh",
     "port-status": "tsx scripts/port-status.ts",
     "cli": "node --import tsx --import ./scripts/cli/register-resources.mjs scripts/cli/columnal-cli.ts"

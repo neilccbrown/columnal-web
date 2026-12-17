@@ -1679,6 +1679,21 @@ Steps (each a checkpoint with the project owner):
      unless Safari's "Press Tab to highlight each item" is on; Option+Tab reaches each. Decided by the
      owner: the app follows Safari's setting (its controls get no `tabindex` to make Tab reach them), and
      the tests press Option+Tab in WebKit (`TAB` in `test/gui/base/keyboard.ts`).
+   - Later (2026-12-17, after step 7): CI's WebKit jobs failed now and then on slow waits
+     (`testKeyboardMovement`, `testBracket`, `ScrollToSelection`), and twice the page crashed ("ran out of
+     memory") or stopped responding partway through, failing every later file. Measured locally: WebKit's
+     page process keeps each test file's frame (each file runs in a new frame of the same page) until the
+     browser closes. Shard 2's files took it to 5.2 GB, rising all the way, where Chromium's renderers
+     rose and fell and ended at 1.9 GB. Twenty-four copies of a file that renders the app: WebKit 2.2 GB
+     (about 90 MB a file, never levelling off), Chromium about 0.9 GB, level. What is kept is about the
+     code the frame loaded (importing the app without rendering it: 75 MB a file; an empty file: about
+     14 MB); not Vite's hot reload connection, nor the in-page engine's message ports (closed). With
+     Vitest's `isolate: false` (one frame for all files) it was 0.85 GB, which confirms it is per frame;
+     why WebKit keeps a removed frame wasn't found. Vitest has no way to give each file a new page, so,
+     chosen by the owner, `scripts/gui-per-file.mjs` (`npm run test:gui:per-file -- --browser=webkit`)
+     runs Vitest once per file, each with a browser of its own (about 3 s more a file), and CI's WebKit
+     jobs use it. Shard 2 that way: 41 files passed in 9 minutes (9.3 in one run), WebKit at most 1.3 GB.
+     Chromium and Firefox still run in one browser each.
 3. The GUI carry-overs: the import dialog's scrolling when dragging near the grid's edge, and its movable
    split (`importing.md`); the blur over the grid behind the new-table dialog (Phase 9).
    From step 2 (agreed with the owner), the GUI tests waiting for a change's cause rather than polling

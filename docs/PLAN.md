@@ -1938,7 +1938,8 @@ Steps (each a checkpoint with the project owner):
      when `Projects.test.ts` uploads a project, which in shard 2 runs just before. Firefox asks the user
      first, and its prompt, never answered, stays open (locally `persist()` was still waiting after
      3 s). Firefox's testing preferences now answer it, allowed, with no prompt
-     (`vitest.browser.config.ts`). Not reproduced locally (macOS), so CI is the check.
+     (`vitest.browser.config.ts`). Not reproduced locally (macOS), but CI's Firefox shard 2 then passed
+     (run 50031938995), the first time since step 7, and the test's diagnostics were removed.
 6. The book and tutorials. The book (`book/src/main/asciidoc`, about 600 lines of AsciiDoc, "Early
    Access", several sections "missing content") becomes pages served with the app, opened from the Help
    menu, without the analytics script in `book.ad`. The "tutorials" are video materials (a Google Web

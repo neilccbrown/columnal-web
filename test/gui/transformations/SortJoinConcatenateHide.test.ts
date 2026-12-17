@@ -17,7 +17,9 @@ import { Concatenate } from "../../../src/engine/transformations/transformations
 import { HideColumns } from "../../../src/engine/transformations/transformations/HideColumns.js";
 import { Join } from "../../../src/engine/transformations/transformations/Join.js";
 import { Sort } from "../../../src/engine/transformations/transformations/Sort.js";
+import { Either } from "../../../src/engine/utility-adt/utility/adt/Either.js";
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
+import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
 import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
 import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
@@ -267,6 +269,56 @@ describe("Hide columns and Custom columns", () =>
         expect(items("hidden-columns-list-view")).toEqual(["P"]);
         await userEvent.click(document.querySelector(".ok-button")!);
         await vi.waitUntil(() => table<HideColumns>(a, "H").getHiddenColumns().map(c => c.getRaw()).join() === "P", { timeout: 5000 });
+    });
+
+    // (A regression of Phase 13 step 5, which made the hat's links focusable: one clicked took the focus,
+    // which the dialog gave back to it, and lost it to nothing when the edit made the hat again)
+    test("after an edit from the hat, by a click or by Enter on the link, the keys still move the grid's selection", async () =>
+    {
+        const a = await start(mgr =>
+        {
+            const columns: ((rs: RecordSet) => EditableColumn)[] = ["P", "Q", "R", "S"].map(c => (rs: RecordSet) => new MemoryStringColumn(rs, columnId(c), ["x", "y", "z"].map(v => Either.right<string, string>(v)), ""));
+            mgr.record(new ImmediateDataSource(mgr, at("V", 6, 1), new EditableRecordSet(columns, () => 3)));
+            mgr.record(new HideColumns(mgr, at("H", 6, 8), tableId("V"), [columnId("S")]));
+        });
+        const grid = a.mainWindow()!.grid()!.grid;
+        const scroller = document.querySelector<HTMLElement>("[data-testid=grid]")!;
+        const editLink = (): HTMLElement | null => document.querySelector('.table-hat[data-table="H"] .edit-hide-columns');
+        const first = new CellPosition(CellPosition.row(6 + GridTableDisplay.HEADER_ROWS), CellPosition.col(1));
+        const hideOne = async (column: string, open: () => Promise<void>): Promise<void> =>
+        {
+            const hidden = table<HideColumns>(a, "H").getHiddenColumns().length;
+            await open();
+            await vi.waitUntil(() => document.querySelector(".shown-columns-list-view [role=option]"), { timeout: 5000 });
+            await userEvent.dblClick([...document.querySelectorAll<HTMLElement>(".shown-columns-list-view [role=option]")].find(e => e.textContent.trim() === column)!);
+            await userEvent.click(document.querySelector(".ok-button")!);
+            await vi.waitUntil(() => table<HideColumns>(a, "H").getHiddenColumns().length === hidden + 1, { timeout: 5000 });
+            await vi.waitUntil(() => editLink() !== null, { timeout: 5000 });
+            await settled();
+        };
+        const movesDown = async (): Promise<void> =>
+        {
+            grid._test_keyboardMoveTo(first);
+            await settled();
+            await push("ArrowDown");
+            await vi.waitUntil(() => grid.getSelection()?.isExactly(first.offsetByRowCols(1, 0)), { timeout: 5000 });
+        };
+
+        // A click on the link leaves the focus in the grid:
+        scroller.focus();
+        await hideOne("P", async () => { await userEvent.click(await vi.waitUntil(editLink, { timeout: 5000 })); });
+        expect(document.activeElement).toBe(scroller);
+        await movesDown();
+
+        // Enter on the link (reached by Tab): the dialog gives the link the focus back, and the grid has
+        // it when the link loses it:
+        await hideOne("Q", async () =>
+        {
+            editLink()!.focus();
+            await push("Enter");
+        });
+        expect(document.activeElement).toBe(scroller);
+        await movesDown();
     });
 
     test("the table menu's Custom hides the columns chosen; the other display items clear the list", async () =>

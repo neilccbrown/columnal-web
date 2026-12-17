@@ -97,6 +97,15 @@ function segmentKey(segment: HatSegment, e: KeyboardEvent): void
     emit("linkClicked", segment.link, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
 }
 
+// The middle button does not scroll; and a press on a link or the collapse button does not take the
+// focus (as Java's, which only Tab reached), so it stays where it was, as in the grid.  (A link with the
+// focus can lose it to nothing when its edit makes the hat again: MainWindow's focus guard.)
+function hatPressed(e: MouseEvent): void
+{
+    if (e.button === 1 || (e.button === 0 && e.target instanceof Element && e.target.closest("[role=button]") !== null))
+        e.preventDefault();
+}
+
 function segmentClicked(segment: HatSegment, e: MouseEvent): void
 {
     if (e.button === 0 && segment.link !== null)
@@ -161,7 +170,7 @@ function hatClicked(e: MouseEvent): void
     :class="{ collapsed }"
     :data-table="tableId"
     :style="box === null ? { left: tableLeft + 20 + 'px', top: tableTop + 'px', visibility: 'hidden' } : { left: box.x + 'px', top: box.y + 'px', width: box.width + 'px', minHeight: box.height + 'px' }"
-    @mousedown="e => { if (e.button === 1) e.preventDefault(); }"
+    @mousedown="hatPressed"
     @auxclick="hatClicked"
   >
     <span class="table-hat-text-flow"><template v-if="collapsed"><span class="styled-text">{{ hat.collapsed }}</span></template><template

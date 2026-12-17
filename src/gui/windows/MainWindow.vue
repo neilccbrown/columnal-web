@@ -43,6 +43,7 @@ import { useAppContext } from "../project/appContext.js";
 import { ProjectSession } from "../project/ProjectSession.js";
 import type { ProjectSummary } from "../project/ProjectStore.js";
 import OpenProjectDialog from "./OpenProjectDialog.vue";
+import { useFocusGuard } from "./focusGuard.js";
 import { recentProjectItems } from "./recentMenu.js";
 import SaveAsDialog from "./SaveAsDialog.vue";
 
@@ -50,6 +51,7 @@ const props = defineProps<{ projectId: string }>();
 
 const context = useAppContext();
 const engine = provideEngine(context.makeTransport());
+const root = useTemplateRef<HTMLElement>("root");
 const engineGrid = useTemplateRef<InstanceType<typeof EngineGrid>>("engineGrid");
 const transformations = useTemplateRef<InstanceType<typeof TransformationDialogs>>("transformations");
 const imports = useTemplateRef<InstanceType<typeof ImportDialogs>>("imports");
@@ -401,7 +403,13 @@ function selectCell(position: CellPosition): void
     engineGrid.value?.grid.findAndSelect(Either.left(position));
 }
 
-provideDialogReturnFocus(() => document.querySelector<HTMLElement>("[data-testid=grid]")?.focus());
+function focusGrid(): void
+{
+    document.querySelector<HTMLElement>("[data-testid=grid]")?.focus();
+}
+provideDialogReturnFocus(focusGrid);
+// (Focus lost to nothing, as by a hat's link when its edit makes the hat again, goes to the grid)
+useFocusGuard(root, focusGrid);
 
 provideTableActions({
     // (Java: TableDisplay.addColumnOperation: a Calculate's is addColumnBefore_Calc, an Aggregate's
@@ -569,7 +577,10 @@ defineExpose({
 </script>
 
 <template>
-  <div class="main-window">
+  <div
+    ref="root"
+    class="main-window"
+  >
     <!-- (Landmarks and a heading, for screen readers) -->
     <header>
       <MenuBar

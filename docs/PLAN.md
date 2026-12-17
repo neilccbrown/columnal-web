@@ -1922,6 +1922,19 @@ Steps (each a checkpoint with the project owner):
      - Left: the expression editor's completion list isn't focusable (its keys are the editor's); the
        grid isn't an ARIA `grid` (the live region says what is selected instead); a screen reader by hand
        (VoiceOver, NVDA) is for the owner at step 8.
+   - Later (2026-12-17, after step 7): a regression of this step's, found from CI's `testHideColumns`
+     failures (Firefox and WebKit; any browser with seed 2140829922). A hat's link, focusable since this
+     step, took the focus when clicked; its dialog gave the focus back to it on closing, and the edit
+     made the hat again, which lost it to the page's body (the link was still there, so the dialog's
+     fallback, which looks once as it closes, didn't act), so the grid's keys did nothing. Fixed in its
+     own commit: a press on a hat's link or collapse arrow doesn't take the focus (as Java's, which only
+     Tab reached), and the main window gives the grid any focus lost to nothing from within it
+     (`src/gui/windows/focusGuard.ts`; a window losing the focus doesn't count). Test: in
+     `SortJoinConcatenateHide.test.ts`, by a click and by Enter on the link (fails without the fix).
+     Still open: CI's Firefox (Linux) fails `Comments.test.ts`'s hat highlight test, never locally. The
+     diagnostics show the pointer entering the link and then, about 20 ms later and without moving,
+     leaving it for nothing (to `null`), with no blur, resize, scroll or visibility change. A guess, not
+     yet checked: it passed into another document (the test page's parent, or a new frame).
 6. The book and tutorials. The book (`book/src/main/asciidoc`, about 600 lines of AsciiDoc, "Early
    Access", several sections "missing content") becomes pages served with the app, opened from the Help
    menu, without the analytics script in `book.ad`. The "tutorials" are video materials (a Google Web

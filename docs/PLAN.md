@@ -2029,6 +2029,16 @@ Steps (each a checkpoint with the project owner):
 8. The owner tries it locally: the production build (`npm run build`, then `npm run preview`), with the
    `base` GitHub Pages needs (`/columnal-web/`) so that what's tried is what's deployed, in each browser.
    Then the fixes the owner asks for.
+   - Before (2026-12-18): `vite.config.ts` sets `base` to `/columnal-web/` for the build and the preview
+     (the dev server stays at the root; the GUI tests have their own config). Checked: the built page's
+     scripts, styles, fonts, icons and manifest are under it; `sw.js`, `book/`, `webr/` and `licences/`
+     are served under it, and nothing at the root; the offline tests (which build the app and serve it
+     with `vite preview`, so at the base) pass in Chromium, Firefox and WebKit: the service worker takes
+     the page, R runs and is cached, the project, R and the book work offline, and a new version is
+     offered.
+   - For the owner: Safari itself (copying from the grid, the clipboard's "Paste" prompt); R in each
+     browser (packages kept after a reload); offline once installed; a screen reader (VoiceOver, NVDA);
+     and the findings left for the owner (the month-13 message, step 4; step 5's accessibility findings).
 9. Deploy to GitHub Pages: a GitHub Actions workflow that builds and publishes the site on a push to
    `main` (enabled with the owner, as it publishes); a licences page linking webR's source (GPLv3), the
    fonts' and Columnal's licences.

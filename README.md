@@ -22,7 +22,8 @@ npm run test:offline        # the built app offline, with its service worker (OF
 npm run typecheck           # type-check everything (vue-tsc)
 npm run lint                # ESLint
 npm run depcheck            # module layering rules (dependency-cruiser)
-npm run build               # production build into dist/
+npm run build               # production build into dist/, for GitHub Pages' path /columnal-web/
+npm run preview             # serve the build at http://localhost:4173/columnal-web/
 ```
 
 Porting tools:

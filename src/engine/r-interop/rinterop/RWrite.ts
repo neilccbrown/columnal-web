@@ -37,6 +37,12 @@ class RWriteVisitor implements RVisitor<null>
     // Java: writeHeader(int, RValue, RValue) and writeHeader(int, RValue, RValue, boolean isObject)
     private writeHeader(value: number, attributes: RValue | null, tag: RValue | null, isObject: boolean = false): void
     {
+        // PORT-NOTE: bug fix.  Java marked only a data frame as an object, which R takes from this
+        // header (not from the class attribute), and R's built-in generic functions only look for
+        // methods for objects: so as.character of a Date or a factor gave its numbers, and [ dropped
+        // its class.  A vector with a class is now marked as an object, as R marks it.
+        if (value !== RUtility.PAIR_LIST && attributes !== null && RUtility.pairListToMap(attributes).has("class"))
+            isObject = true;
         try
         {
             this.d.writeInt(value | (isObject ? 0x100 : 0) | (attributes !== null ? 0x200 : 0) | (tag !== null ? 0x400 : 0));
@@ -54,11 +60,23 @@ class RWriteVisitor implements RVisitor<null>
         }
     }
 
+    /**
+     * PORT-NOTE: bug fix.  Java wrote each missing value (NaN) as it was, which R reads as NaN rather
+     * than NA: is.na() was TRUE, but R showed NaN, and is.nan() was TRUE.  A Columnal number is never
+     * NaN, so every NaN written is a missing value, and is now written as R's NA: the NaN whose lower
+     * word is 1954.
+     */
     private writeDouble(value: number): void
     {
         try
         {
-            this.d.writeDouble(value);
+            if (Number.isNaN(value))
+            {
+                this.d.writeInt(0x7FF0_0000);
+                this.d.writeInt(1954);
+            }
+            else
+                this.d.writeDouble(value);
         }
         catch (e)
         {
@@ -147,8 +165,9 @@ class RWriteVisitor implements RVisitor<null>
                     if (value !== null)
                     {
                         const ldt = value as LocalDateTime;
-                        const seconds = ldt.toEpochSecond(ZoneOffset.UTC) + ldt.nano() / 1_000_000_000.0;
-                        this.writeDouble(seconds / (60.0 * 60.0 * 24.0));
+                        // PORT-NOTE: bug fix.  Java wrote days (the class was Date); now seconds,
+                        // for a POSIXct (see ConvertToR.temporalVector).
+                        this.writeDouble(ldt.toEpochSecond(ZoneOffset.UTC) + ldt.nano() / 1_000_000_000.0);
                     }
                     else
                         this.writeDouble(NaN);
@@ -272,9 +291,19 @@ class RWriteVisitor implements RVisitor<null>
         return null;
     }
 
+    /**
+     * PORT-NOTE: bug fix.  Java named the "levels" attribute with a string rather than a symbol (as
+     * every other attribute is named), and gave the vector no class, so R read a factor as a plain
+     * integer vector: levels() was NULL, and comparing with a level's name was always FALSE.  (RRead
+     * reads either.)  The attribute is now named by a symbol, followed by the class "factor", as R
+     * itself writes a factor.
+     */
     public visitFactorList(values: readonly number[], levelNames: readonly string[]): null
     {
-        const attributes = RUtility.makePairList([new PairListEntry(null, RUtility.string("levels", false), RUtility.stringVector(Utility.mapListI(levelNames, s => s), null))]);
+        const attributes = RUtility.makePairList([
+            new PairListEntry(null, RUtility.string("levels", true), RUtility.stringVector(Utility.mapListI(levelNames, s => s), null)),
+            new PairListEntry(null, RUtility.string("class", true), RUtility.stringVector("factor")),
+        ]);
         return this.visitIntList(values, attributes);
     }
 

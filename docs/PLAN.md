@@ -1563,6 +1563,19 @@ Steps (each a checkpoint with the project owner):
      17 would settle it. (2) `scripts/golden/importers.sh` deletes the hand-reviewed `port-*.txt`
      files with the rest of its directory; restore them after running it. (3) The grid's Page Up within
      a page of the top, and Delete on a column's type, do nothing, as in Java.
+   - Java bugs fixed (four approved; the fifth found while fixing the first, the same cause; in their own
+     commit, tests in `test/engine/r-interop/BugFixes.test.ts`), all in sending a table to R (an R
+     transformation, or an .rds export): (1) a factor (tags without values, such as iris's Species)
+     had its "levels" attribute named by a string, not a symbol, and no class, so R had plain
+     integers; (2) `RWrite` marked no vector as an object but a data frame, so R's built-in generics
+     ignored a vector's class (`as.character` of a date or factor gave numbers, `[` dropped the class);
+     (3) a date-time without a zone went as a Date of fractional days (R showed only the day, and it
+     came back nanoseconds out), now a POSIXct in seconds with no time zone, and each R run starts
+     with `TZ` set to UTC (not in Java, whose R had the computer's zone; webR has the browser's), the
+     zone `ConvertFromR` already read such a POSIXct in; (4) in an Optional column, a date-time with a
+     zone lost it (it went as a date-time without one); (5) a missing value in an Optional number,
+     date or time went as NaN, not R's NA. An .rds export opened in R elsewhere shows a date-time
+     without a zone in that R's zone. `scripts/compare-with-java.sh` lists these as known differences.
 2. Cross-browser. Run the GUI tests in Firefox and WebKit too (Vitest's browser `instances`), and fix what
    differs: in the app, or in a test only where the browser's own behaviour differs (noted in the test).
    Includes R (webR in a worker started from the engine's worker, packages in IndexedDB), the clipboard,

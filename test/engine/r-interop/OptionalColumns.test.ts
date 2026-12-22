@@ -36,9 +36,7 @@ const ROWS = 3;
 const id = (s: string): ExpressionIdentifier => s as ExpressionIdentifier;
 const date = (t: DateTimeInfo.DateTimeType): DataType => DataType.date(new DateTimeInfo(t));
 
-// Each column's inner type, and its values (null for None).  (The dates and times are whole
-// numbers of seconds, and the dates and times whole quarters of a day, which R's doubles hold
-// exactly as days.)
+// Each column's inner type, and its values (null for None)
 function columns(tm: TypeManager): [string, DataType, (Value | null)[]][]
 {
     const colour = tm.registerTaggedType(id("Colour"), [], [new TagType<JellyType>(id("Red"), null), new TagType<JellyType>(id("Green"), null)])!;
@@ -49,7 +47,7 @@ function columns(tm: TypeManager): [string, DataType, (Value | null)[]][]
         ["Day", date(DateTimeInfo.DateTimeType.YEARMONTHDAY), [LocalDate.of(2021, 3, 4), LocalDate.of(1960, 1, 1), null]],
         ["Month", date(DateTimeInfo.DateTimeType.YEARMONTH), [null, YearMonth.of(2020, 2), YearMonth.of(1999, 12)]],
         ["Time", date(DateTimeInfo.DateTimeType.TIMEOFDAY), [LocalTime.of(13, 45, 10), null, LocalTime.of(0, 0, 1)]],
-        ["When", date(DateTimeInfo.DateTimeType.DATETIME), [LocalDateTime.of(2005, 10, 21, 18, 0, 0, 0), null, LocalDateTime.of(1969, 12, 31, 6, 0, 0, 0)]],
+        ["When", date(DateTimeInfo.DateTimeType.DATETIME), [LocalDateTime.of(2005, 10, 21, 18, 47, 22, 0), null, LocalDateTime.of(1969, 12, 31, 6, 0, 0, 0)]],
         ["Zoned", date(DateTimeInfo.DateTimeType.DATETIMEZONED), [null, ZonedDateTime.of(2005, 10, 21, 18, 0, 0, 0, ZoneId.of("UTC")), ZonedDateTime.of(2001, 1, 2, 6, 0, 0, 0, ZoneId.of("UTC"))]],
         ["Colour", colour.instantiate([], tm), [new TaggedValue(1, null, colour), null, new TaggedValue(0, null, colour)]],
     ];
@@ -90,9 +88,8 @@ describe("Optional columns to R and back", () =>
         // R has no year and month, or time of day: they are the month's first day, and seconds
         expect(got["Month"]).toBe("Optional(Date): None ; Is(2020-02-01) ; Is(1999-12-01)");
         expect(got["Time"]).toBe("Optional(Number): Is(49510) ; None ; Is(1)");
-        expect(got["When"]).toBe("Optional(DateTime): Is(2005-10-21 18:00:00) ; None ; Is(1969-12-31 06:00:00)");
-        // (Each moment, in UTC, the zone the values were in)
-        expect(got["Zoned"]).toMatch(/^Optional\(DateTime(Zoned)?\): None ; Is\(2005-10-21 18:00:00( UTC)?\) ; Is\(2001-01-02 06:00:00( UTC)?\)$/);
+        expect(got["When"]).toBe("Optional(DateTime): Is(2005-10-21 18:47:22) ; None ; Is(1969-12-31 06:00:00)");
+        expect(got["Zoned"]).toBe("Optional(DateTimeZoned): None ; Is(2005-10-21 18:00:00 UTC) ; Is(2001-01-02 06:00:00 UTC)");
         // A type of tags without values is a factor, with its tags as the levels:
         expect(got["Colour"]).toBe("Optional(Colour <Red | Green>): Is(Green) ; None ; Is(Red)");
     }, R_TIMEOUT);

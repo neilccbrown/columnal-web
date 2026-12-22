@@ -312,12 +312,9 @@ export class RUtility
                 const date: TemporalAccessor = LocalDateTime.ofEpochSecond(Number(longValue(seconds)), Number(longValue(bd.minus(seconds).times(1e9))), ZoneOffset.UTC);
                 return date;
             });
-            return {
-                visit<T>(visitor: RVisitor<T>): T
-                {
-                    return visitor.visitTemporalList(DateTimeInfo.DateTimeType.DATETIME, dates, attr);
-                },
-            };
+            // (Java: visitTemporalList(DATETIME, dates, attr), with this Date's attributes; but a
+            // date-time is now written as a POSIXct, in seconds, which needs those attributes.)
+            return ConvertToR.temporalVector(new DateTimeInfo(DateTimeInfo.DateTimeType.DATETIME), dates);
         }
     }
 

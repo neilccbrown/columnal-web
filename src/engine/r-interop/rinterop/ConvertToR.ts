@@ -7,8 +7,8 @@ import { type Decimal, doubleValue } from "../../java/JavaBigDecimal.js";
 import { javaEnumName } from "../../java/JavaEnum.js";
 import { javaReplace } from "../../java/JavaString.js";
 import { TreeSet } from "../../java/TreeMap.js";
-import type { LocalDate, LocalDateTime, LocalTime, YearMonth, ZonedDateTime } from "../../java/time/JavaTime.js";
-import { javaSystemDefaultZone, ZoneOffset } from "../../java/time/JavaTime.js";
+import type { LocalDate, LocalTime, YearMonth, ZonedDateTime } from "../../java/time/JavaTime.js";
+import { javaSystemDefaultZone } from "../../java/time/JavaTime.js";
 import type { TemporalAccessor } from "../../java/time/TemporalAccessor.js";
 import type { DataType, DataTypeVisitorEx, TagType } from "../../types/data/datatype/DataType.js";
 import { DataTypeUtility } from "../../types/data/datatype/DataTypeUtility.js";
@@ -83,6 +83,13 @@ export class ConvertToR
                 }
                 else if (dateTimeInfo.getType() === DateTimeInfo.DateTimeType.TIMEOFDAY)
                     return visitor.visitTemporalList(dateTimeInfo.getType(), values, null);
+                // PORT-NOTE: bug fix.  Java gave a date-time (without a zone) the class Date, and
+                // RWrite wrote it as a number of days, so R showed only its day, and it came back
+                // from R with a few nanoseconds' error (the fraction of a day isn't exact).  It is
+                // now a POSIXct, written as seconds, without a time zone, which R shows in the
+                // session's time zone (WebRSession sets UTC) and ConvertFromR reads as a date-time.
+                else if (dateTimeInfo.getType() === DateTimeInfo.DateTimeType.DATETIME)
+                    return visitor.visitTemporalList(dateTimeInfo.getType(), values, RUtility.makeClassAttributes(["POSIXct", "POSIXt"], new Map()));
                 else
                     return visitor.visitTemporalList(dateTimeInfo.getType(), values, RUtility.makeClassAttributes("Date", new Map()));
             },
@@ -229,21 +236,13 @@ class ConvertListToRVisitor implements DataTypeVisitorGet<RValue>
                                 return RUtility.dateVector(inners.map(md => md === null ? NaN : (md as YearMonth).atDay(1).toEpochDay()), RUtility.makeClassAttributes("Date", new Map()));
                             case DateTimeInfo.DateTimeType.TIMEOFDAY:
                                 return RUtility.doubleVector(inners.map(mn => mn === null ? NaN : (mn as LocalTime).toNanoOfDay() / 1_000_000_000.0), null);
+                            // PORT-NOTE: bug fix.  Java gave these R a POSIXct without a time zone,
+                            // which RUtility.dateTimeZonedVector made a date-time without a zone,
+                            // which went to R as a Date (see temporalVector): a zoned date-time lost
+                            // its zone, and R showed only the day.  They are now as without Optional.
                             case DateTimeInfo.DateTimeType.DATETIMEZONED:
-                                return RUtility.dateTimeZonedVector(inners.map(md => {
-                                    if (md === null)
-                                        return NaN;
-                                    const zdt = md as ZonedDateTime;
-                                    return zdt.toEpochSecond() + (zdt.nano() / 1_000_000_000.0);
-                                }), RUtility.makeClassAttributes("POSIXct", new Map()));
                             case DateTimeInfo.DateTimeType.DATETIME:
-                                return RUtility.dateTimeZonedVector(inners.map(md => {
-                                    if (md === null)
-                                        return NaN;
-                                    const ldt = md as LocalDateTime;
-                                    const seconds = ldt.toEpochSecond(ZoneOffset.UTC) + ldt.nano() / 1_000_000_000.0;
-                                    return seconds;
-                                }), RUtility.makeClassAttributes("POSIXct", new Map()));
+                                return ConvertToR.temporalVector(dateTimeInfo, inners.map(md => md as TemporalAccessor | null));
                         }
                         throw new InternalException("Unsupported date-time type: " + javaEnumName(DateTimeInfo.DateTimeType, dateTimeInfo.getType()));
                     },

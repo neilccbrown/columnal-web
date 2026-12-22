@@ -94,7 +94,11 @@ export class WebRSession
         let timer: ReturnType<typeof setTimeout> | undefined;
         try
         {
-            const lines: string[] = [];
+            // (Not in Java, whose R had the computer's time zone.)  Each run is in UTC, the zone in
+            // which a date-time without a zone goes to R as a POSIXct (ConvertToR.temporalVector),
+            // and in which ConvertFromR reads one back, so that R shows and computes with the times
+            // given.  (webR otherwise has the zone of the browser or process.)
+            const lines: string[] = ["Sys.setenv(TZ = \"UTC\")"];
             // Java: if (!require(pkg)) { install.packages(pkg, ...); require(pkg);}
             for (const pkg of request.packages)
             {

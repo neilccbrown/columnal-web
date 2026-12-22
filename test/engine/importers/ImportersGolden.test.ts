@@ -116,7 +116,6 @@ const KNOWN_DIFFERENCES = new Map<string, string>([
     ["xlsx-notxml.xlsx", "7"],
     ["xlsx-port-rec-01-Test_0.xlsx", "10"],
     ["xlsx-port-rec-03-Test_0.xlsx", "10"],
-    ["xlsx-port-rec-05-Test_0.xlsx", "10"],
 ]);
 const TEXT_COUNT = 40;
 const HTML_COUNT = 16;
@@ -656,8 +655,10 @@ describe("ImportersGolden", () =>
         }
     });
 
-    // The port's Excel export of each table is read by Java (POI) just as Java's own export is:
-    for (const name of inputs.filter(n => n.startsWith("xlsx-port-")))
+    // The port's Excel export of each table is read by Java (POI) just as Java's own export is.  (But
+    // for rec-05's, where a date and time before 1900 in its third row (bug fix 8, below) changes
+    // Java's guess of the header rows; Java's reading of it is checked against the port's above.)
+    for (const name of inputs.filter(n => n.startsWith("xlsx-port-") && n !== "xlsx-port-rec-05-Test_0.xlsx"))
     {
         test("Java reads " + name + " as its own export", () =>
         {
@@ -672,7 +673,46 @@ describe("ImportersGolden", () =>
             // is no daylight saving time), where Java's rules carry on, so a date and time from then
             // can be an hour different (see CONVENTIONS.md "Dates and times").  Rows with one are left out:
             const withoutFarFuture = (dump: string): string => dump.split("\n").filter(l => !/\b(2[5-9]|[3-9]\d)\d\d-\d\d-\d\d\b/.test(l)).join("\n");
-            expect(withoutFarFuture(fromPort)).toEqual(withoutFarFuture(excelPart));
+            // Known difference (bug fix 8, "Excel export of dates and times" in BugFixes.test.ts): Java
+            // exported a date and time before 1900 as the number -1, where the port's export has it as
+            // text.  A cell like that is taken as Java's -1:
+            const cells = (line: string): string[] => line.split(" | ");
+            const asJavaExported = withoutFarFuture(fromPort).split("\n").map((line, i) =>
+            {
+                const javaLine = withoutFarFuture(excelPart).split("\n")[i];
+                if (javaLine === undefined)
+                    return line;
+                const javaCells = cells(javaLine);
+                return cells(line).map((c, j) => javaCells[j] === "\"-1.000000\"" && /^"(0\d\d\d|1[0-8]\d\d)-\d\d-\d\d \d\d:\d\d/.test(c) ? javaCells[j] : c).join(" | ");
+            }).join("\n");
+            expect(asJavaExported).toEqual(withoutFarFuture(excelPart));
         });
     }
+
+    // (Not in Java.)  The port's exporter still writes those files: each table of each saved file,
+    // exported again, has the same sheets and cells (type, value and number format) as the file
+    // stored when the inputs were generated, which Java read as its own export above:
+    const recs = inputs.filter(n => /^rec-\d+\.rec$/.test(n));
+    test.each(recs)("the Excel export of each table of %s is still the one Java reads", rec =>
+    {
+        const base = rec.replace(/\.rec$/, "");
+        const mgr = makeManager();
+        mgr.loadAll(readFileSync(DIR + rec, "utf8"), _w => {});
+        const cells = (bytes: Uint8Array): Record<string, unknown> =>
+        {
+            const wb = XLSX.read(bytes, { type: "array", cellNF: true });
+            return Object.fromEntries(wb.SheetNames.map(s => [s, Object.entries(wb.Sheets[s]!).filter(([ref]) => !ref.startsWith("!")).map(([ref, c]) =>
+            {
+                const cell = c as XLSX.CellObject;
+                return [ref, cell.t, cell.v, cell.z];
+            })]));
+        };
+        const tables = mgr.getAllTables();
+        expect(tables.length).toBeGreaterThan(0);
+        for (const table of tables)
+        {
+            const stored = DIR + "xlsx-port-" + base + "-" + table.getId().getRaw().replace(/[^A-Za-z0-9]/g, "_") + ".xlsx";
+            expect(cells(new ExcelExporter().exportData(table)), stored).toEqual(cells(new Uint8Array(readFileSync(stored))));
+        }
+    });
 });

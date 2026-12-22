@@ -1,11 +1,11 @@
 FILE xlsx-port-rec-05-Test_0.xlsx
-source trim <trim, vert +1 -0 horiz +0 -0> names [A, B, C, D, E]
+source trim <trim, vert +3 -0 horiz +0 -0> names [A, B, C, D, E]
   columns A|B|C|D|E
   types Text Text Text Text Text
   length 236
   "GenCol 27" | "GenCol 28" | "GenCol 29" | "GenCol 30" | "GenCol 31"
   "Right(-127)" | "[(a: 461358, nested: (num num: 956799, the text 0 item: ^q􊾒*^q)), (a: 13573159, nested: (num num: 0.543885, the text 0 item: ^qlrZZ Z0r^q))]" | "2020-11-02" | "(inner: (t 1: ^q􁞙~:Z 8^q, t 2: 705529326), z: 504945473330930697)" | "7601-12"
-  "Right(-32768)" | "[(a: 112, nested: (num num: 0.037401, the text 0 item: ^q=^q)), (a: 0, nested: (num num: -2147483648, the text 0 item: ^qBEGIN^q))]" | "-1.000000" | "(inner: (t 1: ^q𡭬f'𢦦^q, t 2: 840), z: 1)" | "2361-07"
+  "Right(-32768)" | "[(a: 112, nested: (num num: 0.037401, the text 0 item: ^q=^q)), (a: 0, nested: (num num: -2147483648, the text 0 item: ^qBEGIN^q))]" | "1417-04-04 02:55:44 -11:43" | "(inner: (t 1: ^q𡭬f'𢦦^q, t 2: 840), z: 1)" | "2361-07"
   "Left(-9223372036854775807)" | "[(a: 0.604594, nested: (num num: 0.545087, the text 0 item: ^qp r9r^q)), (a: 189, nested: (num num: -9223372036854775808, the text 0 item: ^qd𣩰r톦^q))]" | "1980-01-26" | "(inner: (t 1: ^q豳􏽵C􂒼^q, t 2: 0.906518), z: 1022437348)" | "6635-04"
   "Left(127)" | "[(a: 0, nested: (num num: 9223372036854775808, the text 0 item: ^qJCdY􊉏zo^q))]" | "2030-02-03" | "(inner: (t 1: ^qa'8g%Ok!󰩿#^q, t 2: 0.595867), z: -32767)" | "8180-05"
   "Left(2)" | "[(a: 8679619903515, nested: (num num: 0.862723, the text 0 item: ^qEND^q)), (a: -127, nested: (num num: 1, the text 0 item: ^q完𒒰^cc5^q)), (a: 312071, nested: (num num: -127, the text 0 item: ^qTEXTFILE^q)), (a: 32767, nested: (num num: 2147483647, the text 0 item: ^qFORMAT^q))]" | "7727-02-09" | "(inner: (t 1: ^q2nM^q, t 2: 8085235), z: 5270)" | "3605-04"
@@ -63,17 +63,15 @@ source trim <trim, vert +1 -0 horiz +0 -0> names [A, B, C, D, E]
   "Left(2147483647)" | "[(a: -2147483648, nested: (num num: 0.574356, the text 0 item: ^q󳤇􈙝Ul[(>&􃼚_cO^q)), (a: 0, nested: (num num: 0, the text 0 item: ^q􆖞󲼽Z+{'#궺C}t𤗺[]𨥋^q))]" | "1936-03-24" | "(inner: (t 1: ^q㗱Qf!eg󻗏^q, t 2: 5849250322033), z: 130216048609625978)" | "9938-02"
   "Left(53886901308828)" | "[(a: 0.808254, nested: (num num: 48, the text 0 item: ^q.x,/?4[b𦗙=XVJ^q))]" | "1947-08-11" | "(inner: (t 1: ^qZ^q, t 2: 32767), z: -9223372036854775808)" | "5079-07"
   "Left(2098930612883740671)" | "[(a: 1, nested: (num num: -2147483649, the text 0 item: ^qDateTime^q)), (a: 8804, nested: (num num: 1, the text 0 item: ^qTRANSFORMATION^q)), (a: 1, nested: (num num: -2147483649, the text 0 item: ^qn^q))]" | "1945-06-16" | "(inner: (t 1: ^qVERSION^q, t 2: -2147483649), z: -2147483649)" | "7385-03"
-dest <trim, vert +1 -0 horiz +0 -0>
-  column GenCol 27: Text
-  column GenCol 28: Text
-  column GenCol 29: Text
-  column GenCol 30: Text
-  column GenCol 31: Text
-  columns GenCol 27|GenCol 28|GenCol 29|GenCol 30|GenCol 31
+dest <trim, vert +3 -0 horiz +0 -0>
+  column Right 32768: Text
+  column a 112 nested num num 0 037401 the text 0 item a 0 nested num num 2147483648 the text 0 item BEGIN: Text
+  column N1417 04 04 02 55 44 11 43: Text
+  column inner t 1 𡭬f 𢦦 t 2 840 z 1: Text
+  column N2361 07: Text
+  columns Right 32768|a 112 nested num num 0 037401 the text 0 item a 0 nested num num 2147483648 the text 0 item BEGIN|N1417 04 04 02 55 44 11 43|inner t 1 𡭬f 𢦦 t 2 840 z 1|N2361 07
   types Text Text Text Text Text
-  length 235
-  "Right(-127)" | "[(a: 461358, nested: (num num: 956799, the text 0 item: ^q􊾒*^q)), (a: 13573159, nested: (num num: 0.543885, the text 0 item: ^qlrZZ Z0r^q))]" | "2020-11-02" | "(inner: (t 1: ^q􁞙~:Z 8^q, t 2: 705529326), z: 504945473330930697)" | "7601-12"
-  "Right(-32768)" | "[(a: 112, nested: (num num: 0.037401, the text 0 item: ^q=^q)), (a: 0, nested: (num num: -2147483648, the text 0 item: ^qBEGIN^q))]" | "-1.000000" | "(inner: (t 1: ^q𡭬f'𢦦^q, t 2: 840), z: 1)" | "2361-07"
+  length 233
   "Left(-9223372036854775807)" | "[(a: 0.604594, nested: (num num: 0.545087, the text 0 item: ^qp r9r^q)), (a: 189, nested: (num num: -9223372036854775808, the text 0 item: ^qd𣩰r톦^q))]" | "1980-01-26" | "(inner: (t 1: ^q豳􏽵C􂒼^q, t 2: 0.906518), z: 1022437348)" | "6635-04"
   "Left(127)" | "[(a: 0, nested: (num num: 9223372036854775808, the text 0 item: ^qJCdY􊉏zo^q))]" | "2030-02-03" | "(inner: (t 1: ^qa'8g%Ok!󰩿#^q, t 2: 0.595867), z: -32767)" | "8180-05"
   "Left(2)" | "[(a: 8679619903515, nested: (num num: 0.862723, the text 0 item: ^qEND^q)), (a: -127, nested: (num num: 1, the text 0 item: ^q完𒒰^cc5^q)), (a: 312071, nested: (num num: -127, the text 0 item: ^qTEXTFILE^q)), (a: 32767, nested: (num num: 2147483647, the text 0 item: ^qFORMAT^q))]" | "7727-02-09" | "(inner: (t 1: ^q2nM^q, t 2: 8085235), z: 5270)" | "3605-04"
@@ -132,3 +130,5 @@ dest <trim, vert +1 -0 horiz +0 -0>
   "Left(53886901308828)" | "[(a: 0.808254, nested: (num num: 48, the text 0 item: ^q.x,/?4[b𦗙=XVJ^q))]" | "1947-08-11" | "(inner: (t 1: ^qZ^q, t 2: 32767), z: -9223372036854775808)" | "5079-07"
   "Left(2098930612883740671)" | "[(a: 1, nested: (num num: -2147483649, the text 0 item: ^qDateTime^q)), (a: 8804, nested: (num num: 1, the text 0 item: ^qTRANSFORMATION^q)), (a: 1, nested: (num num: -2147483649, the text 0 item: ^qn^q))]" | "1945-06-16" | "(inner: (t 1: ^qVERSION^q, t 2: -2147483649), z: -2147483649)" | "7385-03"
   "Right(1096974090172)" | "[(a: 4842, nested: (num num: 0.83442, the text 0 item: ^qa^q)), (a: 0.106409, nested: (num num: -1, the text 0 item: ^qlr^q)), (a: 6, nested: (num num: 4, the text 0 item: ^qh0^q)), (a: 9223372036854775808, nested: (num num: 40449426, the text 0 item: ^qa^q))]" | "2049-11-07" | "(inner: (t 1: ^q+,&PjW(ib<^q, t 2: 205888204), z: 57410220)" | "9077-05"
+  "Right(-32768)" | "[(a: 0.999822, nested: (num num: 1, the text 0 item: ^qUNITS^q)), (a: -127, nested: (num num: -128, the text 0 item: ^q󶆵􇒠}^q)), (a: 0.418055, nested: (num num: 0, the text 0 item: ^qt^ccP^q)), (a: 0.000726, nested: (num num: 130922325, the text 0 item: ^q1󳝨^q))]" | "2010-05-17" | "(inner: (t 1: ^qDEFAULT^q, t 2: -9223372036854775807), z: 12753)" | "7789-09"
+  "Right(-9223372036854775808)" | "[(a: 32767, nested: (num num: 1, the text 0 item: ^qer 00ZrZa^q)), (a: 3199, nested: (num num: 36912, the text 0 item: ^qh n9ZZ00an^q)), (a: 15271, nested: (num num: -9223372036854775808, the text 0 item: ^qEND^q)), (a: 0.076321, nested: (num num: 1087, the text 0 item: ^q/|^q))]" | "4590-12-23" | "(inner: (t 1: ^qa^q, t 2: 32767), z: 0.335546)" | "6044-06"

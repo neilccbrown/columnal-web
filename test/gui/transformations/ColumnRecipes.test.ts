@@ -1,7 +1,7 @@
 // Port of test.gui.transformation.TestColumnRecipes (tests-gui-transformations): the column menu's Sum and
 // Average recipes, and its Transform type (PickTypeTransformDialog): the types offered for a column's
 // values, and the Calculate made (docs/gui-spec/transformations.md).
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { ImmediateDataSource } from "../../../src/engine/data/data/DataSources.js";
 import { ColumnUtility } from "../../../src/engine/data/data/ColumnUtility.js";
@@ -228,3 +228,55 @@ function getFunctionLookup(): FunctionLookup
 {
     return FunctionList.getFunctionLookup(new UnitManager());
 }
+
+// (Not in Java.)  The recipes' tables, as the grid shows them: Average, an Aggregate with a single row of
+// the column's mean; Frequency, an Aggregate with a row for each value and its count; and Sort, the rows in order.
+// (testAverageSum picks Sum or Average at random, and nothing else ran Frequency.)
+describe("the recipes' tables, as shown", () =>
+{
+    const values = [5, 2, 1, 2];
+    async function recipe(className: string): Promise<{ a: RenderedApp, made: Table }>
+    {
+        const content = savedFile(mgr =>
+        {
+            const column = ColumnUtility.makeImmediateColumn(DataType.NUMBER, new ColumnId("C"), values.map(v => Either.right<string, Value>(num(v))), num(0));
+            mgr.record(new ImmediateDataSource(mgr, new Table.InitialLoadDetails(new TableId("Table1"), null, null, null), new EditableRecordSet([column], () => values.length)));
+        });
+        const a = await open(content, 1);
+        const table = engineHost(a).tableManager.getAllTables()[0]!;
+        await showColumnMenu(a, table, new ColumnId("C"));
+        await userEvent.click(document.querySelector(className)!);
+        await vi.waitUntil(() => engineHost(a).tableManager.getAllTables().length === 2);
+        return { a, made: engineHost(a).tableManager.getAllTables().find(t => t !== table)! };
+    }
+    // The grid's text for the table's data, a list of rows:
+    async function shown(made: Table, rows: number, columns: number): Promise<string[][]>
+    {
+        const cell = (r: number, c: number): string | undefined => document.querySelector(`[data-table="${made.getId().getRaw()}"] .row[data-row="${r}"] .cell[data-col="${c}"]`)?.textContent.trim();
+        await vi.waitUntil(() => cell(rows - 1, columns - 1) !== undefined && cell(rows, 0) === undefined);
+        return Array.from({ length: rows }, (_r, r) => Array.from({ length: columns }, (_c, c) => cell(r, c)!));
+    }
+
+    test("Average: the mean, in a column named after the column", async () =>
+    {
+        const { made } = await recipe(".id-recipe-average");
+        expect(made).toBeInstanceOf(Aggregate);
+        expect(made.getData().getColumnIds().map(c => c.getRaw())).toEqual(["Average C"]);
+        expect(await shown(made, 1, 1)).toEqual([["2.5"]]);
+    });
+
+    test("Frequency: each value, with how many times it occurs", async () =>
+    {
+        const { made } = await recipe(".id-recipe-frequency");
+        expect(made).toBeInstanceOf(Aggregate);
+        expect((made as Aggregate).getSplitBy().map(c => c.getRaw())).toEqual(["C"]);
+        expect(made.getData().getColumnIds().map(c => c.getRaw())).toEqual(["C", "Freq C"]);
+        expect(await shown(made, 3, 2)).toEqual([["1", "1"], ["2", "2"], ["5", "1"]]);
+    });
+
+    test("Sort: the rows in ascending order", async () =>
+    {
+        const { made } = await recipe(".id-recipe-sort");
+        expect(await shown(made, 4, 1)).toEqual([["1"], ["2"], ["2"], ["5"]]);
+    });
+});

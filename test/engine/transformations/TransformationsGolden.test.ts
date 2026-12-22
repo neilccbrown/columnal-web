@@ -43,6 +43,7 @@ import { GenImmediateData } from "../tests-tables/fixtures/gen/GenImmediateData.
 import { GenNonsenseTransformation } from "../tests-tables/fixtures/gen/nonsenseTrans/GenNonsenseTransformation.js";
 
 const DIR = fileURLToPath(new URL("./golden/", import.meta.url));
+const HANDWRITTEN_DIR = fileURLToPath(new URL("./golden-handwritten/", import.meta.url));
 const INPUT_COUNT = 32;
 // Rows shown per column in the contents:
 const MAX_ROWS = 20;
@@ -52,6 +53,17 @@ function loadAndSave(src: string): Pair<string, string>
     const mgr = new DummyManager();
     mgr.loadAll(src, _w => {});
     return new Pair(TTableUtil.save(mgr), dumpTables(mgr, MAX_ROWS));
+}
+
+// Names the prefixes of a saved file's sections (as UNITS @BEGIN UU) P0, P1 and so on, in order:
+function renamePrefixes(saved: string): string
+{
+    let result = saved;
+    [...saved.matchAll(/@BEGIN ([A-Z]+)\n/g)].map(m => m[1]!).forEach((prefix, i) =>
+    {
+        result = result.replace(new RegExp("(^|@END |@BEGIN )" + prefix + "\\b", "gm"), "$1P" + String(i));
+    });
+    return result;
 }
 
 // Java shows a computed number with its scale (2.50); the port's numbers have no trailing zeros
@@ -277,28 +289,49 @@ else
             expect(inputs.length).toBe(INPUT_COUNT);
         });
 
-        test.each(inputs)("%s", input =>
-        {
-            const inputSrc = readFileSync(DIR + input, "utf8");
-            const javaSavedFile = DIR + input.replace("input-", "java-");
-            const javaSaved = existsSync(javaSavedFile) ? readFileSync(javaSavedFile, "utf8") : inputSrc;
-            const javaContents = readFileSync(DIR + input.replace("input-", "java-").replace(".rec", ".txt"), "utf8");
-            const ours = loadAndSave(inputSrc);
-            // The port saves the input as Java did:
-            expect(ours.getFirst()).toBe(javaSaved);
-            // And computes the same contents:
-            expect(normalise(ours.getSecond())).toBe(normalise(javaContents));
-            // The port reads the file saved by Java, and saves it as Java did (which is not always
-            // unchanged: java2-*.rec, if present), or as port2-*.rec has it, where the port fixes a Java
-            // bug (port2-31.rec: Java's Check resolved a reference to its source's column by name alone
-            // with the source's name, so its saves alternated between the two):
-            if (javaSaved !== inputSrc)
-            {
-                const java2File = DIR + input.replace("input-", "java2-");
-                const port2File = DIR + input.replace("input-", "port2-");
-                const expected = existsSync(port2File) ? port2File : existsSync(java2File) ? java2File : null;
-                expect(loadAndSave(javaSaved).getFirst()).toBe(expected !== null ? readFileSync(expected, "utf8") : javaSaved);
-            }
-        });
+        test.each(inputs)("%s", input => checkAgainstJava(DIR, input));
     });
+
+    // (Not in Java.)  Hand-written files as older versions of Columnal saved them (VERSION 1 and 2, with
+    // the old expression syntax: @column, @entire, @function, @tag, @call and so on), which the port
+    // loads (and saves as VERSION 3) as Java does:
+    const handwritten = readdirSync(HANDWRITTEN_DIR).filter(f => f.startsWith("input-")).sort();
+
+    describe("Old versions' files load as in Java", () =>
+    {
+        test("There are input files", () =>
+        {
+            expect(handwritten).toEqual(["input-version1.rec", "input-version2.rec"]);
+        });
+
+        test.each(handwritten)("%s", input => checkAgainstJava(HANDWRITTEN_DIR, input));
+    });
+}
+
+function checkAgainstJava(dir: string, input: string): void
+{
+    const inputSrc = readFileSync(dir + input, "utf8");
+    const javaSavedFile = dir + input.replace("input-", "java-");
+    const javaSaved = existsSync(javaSavedFile) ? readFileSync(javaSavedFile, "utf8") : inputSrc;
+    const javaContents = readFileSync(dir + input.replace("input-", "java-").replace(".rec", ".txt"), "utf8");
+    const ours = loadAndSave(inputSrc);
+    // The port saves the input as Java did (but for the prefixes of a VERSION 1 file's sections, which
+    // had none, and which Java and the port each make up at random):
+    if (inputSrc.startsWith("COLUMNAL\nVERSION 1\n"))
+        expect(renamePrefixes(ours.getFirst())).toBe(renamePrefixes(javaSaved));
+    else
+        expect(ours.getFirst()).toBe(javaSaved);
+    // And computes the same contents:
+    expect(normalise(ours.getSecond())).toBe(normalise(javaContents));
+    // The port reads the file saved by Java, and saves it as Java did (which is not always
+    // unchanged: java2-*.rec, if present), or as port2-*.rec has it, where the port fixes a Java
+    // bug (port2-31.rec: Java's Check resolved a reference to its source's column by name alone
+    // with the source's name, so its saves alternated between the two):
+    if (javaSaved !== inputSrc)
+    {
+        const java2File = dir + input.replace("input-", "java2-");
+        const port2File = dir + input.replace("input-", "port2-");
+        const expected = existsSync(port2File) ? port2File : existsSync(java2File) ? java2File : null;
+        expect(loadAndSave(javaSaved).getFirst()).toBe(expected !== null ? readFileSync(expected, "utf8") : javaSaved);
+    }
 }

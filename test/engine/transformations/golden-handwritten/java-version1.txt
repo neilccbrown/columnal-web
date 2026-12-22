@@ -1,0 +1,42 @@
+TABLE Calc
+LENGTH 2
+COLUMN Name : Text
+  0: "apple"
+  1: "banana"
+COLUMN Size : Number{widget}
+  0: 3
+  1: -1.5
+COLUMN Kind : Shape <Circle:Number | Dot>
+  0: Circle(2)
+  1: Dot
+COLUMN Area : Number
+  0: 4
+  1: 0
+COLUMN Shout : Text
+  0: "apple!"
+  1: "banana!"
+COLUMN Double : Number{widget}
+  0: 6
+  1: -3
+COLUMN Total : Number{widget}
+  0: 1.5
+  1: 1.5
+TABLE Kept
+LENGTH 1
+COLUMN Name : Text
+  0: "apple"
+COLUMN Size : Number{widget}
+  0: 3
+COLUMN Kind : Shape <Circle:Number | Dot>
+  0: Circle(2)
+TABLE Src
+LENGTH 2
+COLUMN Name : Text
+  0: "apple"
+  1: "banana"
+COLUMN Size : Number{widget}
+  0: 3
+  1: -1.5
+COLUMN Kind : Shape <Circle:Number | Dot>
+  0: Circle(2)
+  1: Dot

@@ -5,8 +5,9 @@ import { afterEach, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { TypeExpression } from "../../../src/engine/expressions/transformations/expression/type/TypeExpressions.js";
 import type { JavaRandom } from "../../../src/engine/java/JavaRandom.js";
-import type { TagType } from "../../../src/engine/types/data/datatype/DataType.js";
+import { TagType } from "../../../src/engine/types/data/datatype/DataType.js";
 import { TaggedTypeDefinition } from "../../../src/engine/types/data/datatype/TaggedTypeDefinition.js";
+import { TypeId } from "../../../src/engine/types/data/datatype/TypeId.js";
 import { TypeManager } from "../../../src/engine/types/data/datatype/TypeManager.js";
 import { UnitManager } from "../../../src/engine/types/data/unit/UnitManager.js";
 import type { JellyType } from "../../../src/engine/types/jellytype/JellyType.js";
@@ -292,3 +293,38 @@ function existsSelectedCell(content: string): boolean
 {
     return [...document.querySelectorAll(".types-list .list-cell.selected")].some(c => c.textContent?.trim() === content);
 }
+
+// (Not in Java.)  What the dialog says for a type name, a plain tag and a type argument that aren't
+// valid, with OK doing nothing until each is put right; then the type is declared.
+test("each error in a new type is shown, and OK does nothing until it is put right", async () =>
+{
+    const a = await open([]);
+    await openTypesDialog();
+    await userEvent.click(document.querySelector(".id-types-add")!);
+    await vi.waitUntil(() => document.activeElement?.classList.contains("type-name-field") === true);
+    const error = (): string => document.querySelector(".edit-type-dialog-content .error-label")?.textContent.trim() ?? "";
+    const field = (c: string): HTMLInputElement => document.querySelector<HTMLInputElement>(".edit-type-dialog-content ." + c)!;
+    const okRefused = async (expected: string): Promise<void> =>
+    {
+        await clickOk();
+        await vi.waitUntil(() => error() !== "");
+        expect(error()).toBe(expected);
+        expect(document.querySelector(".edit-type-dialog-content")).not.toBeNull();
+    };
+
+    await okRefused("Error: Not valid type identifier:");
+    await userEvent.fill(field("type-name-field"), "Fruit!");
+    await okRefused("Error: Not valid type identifier: Fruit!");
+    await userEvent.fill(field("type-name-field"), "Fruit");
+    await userEvent.fill(field("type-entry-plain-tags-textarea"), "Apple, Ban!ana");
+    await okRefused("Error: Invalid tag name: \"Ban!ana\"");
+    await userEvent.fill(field("type-entry-plain-tags-textarea"), "Apple, Banana");
+    // On the inner values tab (which has the plain tags), a type argument that isn't valid:
+    await userEvent.click(document.querySelector(".type-entry-tab-standard")!);
+    await userEvent.fill(field("type-entry-inner-type-args"), "t, {u!}");
+    await okRefused("Error: Invalid type argument: \"u!\"");
+    await userEvent.fill(field("type-entry-inner-type-args"), "");
+    await clickOk();
+    await vi.waitUntil(() => document.querySelector(".edit-type-dialog-content") === null);
+    expectTypes(await closeAndGetSavedTypes(a), [new TaggedTypeDefinition(new TypeId("Fruit"), [], [new TagType<JellyType>("Apple", null), new TagType<JellyType>("Banana", null)])]);
+});

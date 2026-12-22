@@ -11,6 +11,7 @@ import { ProjectStore } from "../../../src/gui/project/ProjectStore.js";
 import { isMac } from "../../../src/gui/shortcuts.js";
 import { allSaved, clickMenu, closeApp, renderApp, type RenderedApp, shownProject, waitForLoaded } from "../fixtures/app.js";
 import { GRID_FIXTURE } from "../fixtures/gridFixture.js";
+import VERSION_1_FILE from "../../engine/transformations/golden-handwritten/input-version1.rec?raw";
 import { settled } from "../base/settled.js";
 
 let app: RenderedApp | null = null;
@@ -162,6 +163,52 @@ describe("Projects", () =>
         expect(await content(a, id)).toContain("COLUMNWIDTH 2 150");
     });
 
+    // (Not in Java.)  The initial window's recent list and the Open dialog's list, by the keyboard: Down
+    // and Up move the selection (from none to the first, and no further than either end), and Enter
+    // (or, in the recent list, Space) opens the project selected.
+    test("the recent list and the Open dialog's list, by the keyboard", async () =>
+    {
+        const a = app = await renderApp([{ name: "First", content: GRID_FIXTURE }, { name: "Second", content: GRID_FIXTURE }, { name: "Third", content: GRID_FIXTURE }]);
+        for (const id of a.ids)
+        {
+            await a.store.usedProject(id);
+            await new Promise(r => setTimeout(r, 5));
+        }
+        a.rerender(null);
+        await vi.waitUntil(() => document.querySelectorAll(".recent-item").length === 3);
+        // (An item of the Open dialog's list also shows when it was saved)
+        const selected = (items: string): string[] => [...document.querySelectorAll(items + "[aria-selected=true]")].map(e => (e.querySelector(".project-name") ?? e).textContent.trim());
+        document.querySelector<HTMLElement>(".recent-list")!.focus();
+        // (Enter with none selected does nothing)
+        await userEvent.keyboard("{Enter}");
+        expect(document.querySelector(".initial-window")).not.toBeNull();
+        expect(selected(".recent-item")).toEqual([]);
+        await userEvent.keyboard("{ArrowDown}");
+        expect(selected(".recent-item")).toEqual(["Third"]);
+        await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+        expect(selected(".recent-item")).toEqual(["First"]);
+        await userEvent.keyboard("{ArrowUp}");
+        expect(selected(".recent-item")).toEqual(["Second"]);
+        await userEvent.keyboard(" ");
+        await waitForLoaded();
+        expect(shownProject()).toBe(a.ids[1]);
+
+        // The Open dialog, from the initial window:
+        a.rerender(null);
+        await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-initial-open")));
+        await vi.waitUntil(() => document.querySelectorAll(".project-item").length === 3 && document.activeElement?.classList.contains("project-list") === true);
+        // (Most recently saved first)
+        const names = [...document.querySelectorAll(".project-item .project-name")].map(e => e.textContent.trim());
+        expect(selected(".project-item")).toEqual([]);
+        await userEvent.keyboard("{ArrowUp}");
+        expect(selected(".project-item")).toEqual([names[0]]);
+        await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}");
+        expect(selected(".project-item")).toEqual([names[1]]);
+        await userEvent.keyboard("{Enter}");
+        await waitForLoaded();
+        expect(shownProject()).toBe(a.ids[["First", "Second", "Third"].indexOf(names[1]!)]);
+    });
+
     test("Open: choosing, uploading and deleting projects", async () =>
     {
         const a = app = await renderApp([{ name: "First", content: GRID_FIXTURE }, { name: "Second", content: GRID_FIXTURE }]);
@@ -231,6 +278,46 @@ describe("Projects", () =>
         await vi.waitUntil(() => document.querySelector(".project-list") === null);
         await userEvent.keyboard("{Alt>}{Shift>}N{/Shift}{/Alt}");
         await vi.waitUntil(() => a.openedInNewTab.length === 1);
+    });
+
+    // (Not in Java.)  A file saved by the first version of Columnal (VERSION 1: sections without
+    // prefixes, values without commas, and the old expression syntax) opens, with what its
+    // transformations compute shown, and is saved in the current version.
+    // (TransformationsGolden.test.ts checks the file loads as in Java.)
+    test("a file saved by an older version opens, and is saved in the current version", async () =>
+    {
+        const a = app = await renderApp([{ name: "Old", content: VERSION_1_FILE }], 0);
+        await waitForLoaded();
+        const id = shownProject()!;
+        const host = a.transports[0]!.host;
+        await vi.waitUntil(() => host.tableManager.getAllTables().length === 3);
+        // Calc's cells, by column name:
+        const cell = (table: string, column: string, row: number): string | undefined =>
+        {
+            const columns = host.tableManager.getAllTables().find(t => t.getId().getRaw() === table)!.getData().getColumnIds().map(c => c.getRaw());
+            return document.querySelector(`[data-table="${table}"] .row[data-row="${row}"] .cell[data-col="${columns.indexOf(column)}"]`)?.textContent.trim();
+        };
+        // (Once the cells have their contents)
+        await vi.waitUntil(() => [0, 1].every(r => ["Name", "Double", "Area", "Total", "Shout"].every(c => (cell("Calc", c, r) ?? "") !== "")));
+        expect([0, 1].map(r => [cell("Calc", "Name", r), cell("Calc", "Double", r), cell("Calc", "Area", r), cell("Calc", "Total", r), cell("Calc", "Shout", r)])).toEqual([
+            ["\"apple\"", "6", "4", "1.5", "\"apple!\""],
+            ["\"banana\"", "-3", "0", "1.5", "\"banana!\""],
+        ]);
+        await vi.waitUntil(() => (cell("Kept", "Name", 0) ?? "") !== "");
+        expect(cell("Kept", "Name", 0)).toBe("\"apple\"");
+        expect(cell("Kept", "Name", 1)).toBeUndefined();
+        expect([...document.querySelectorAll<HTMLTextAreaElement>(".grid-comment-field")].map(e => e.value)).toEqual(["A comment"]);
+        // Saved in the current version once open, with the expressions in the current syntax:
+        await vi.waitUntil(async () => (await content(a, id)).startsWith("COLUMNAL\nVERSION 3\n"), SAVED);
+        const saved = await content(a, id);
+        expect(saved).toContain(" CALCULATE Double @EXPRESSION column\\\\Size * 2\n");
+        expect(saved).toContain(" CALCULATE Total @EXPRESSION @call function\\\\number\\sum(table\\\\Src#Size)\n");
+        // And a change is computed, and saved:
+        const version = (host as unknown as { tables: Map<string, { version: number }> }).tables.get("Src")!.version;
+        host.edit("Src", version, 1, 0, "5");
+        await vi.waitUntil(() => cell("Calc", "Double", 0) === "10");
+        expect(cell("Calc", "Total", 0)).toBe("3.5");
+        await vi.waitUntil(async () => (await content(a, id)).includes("\"apple\" , 5 , "), SAVED);
     });
 
     test("a project that no longer exists", async () =>

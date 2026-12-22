@@ -6,6 +6,9 @@
 #  2. scripts/golden/java/TransformationsHarness.java loads each of those into the ORIGINAL
 #     TableManager and TransformationManager, saves it again as java-*.rec (only if that differs
 #     from the input, and that again as java2-*.rec if it differs), and writes the contents of every table to java-*.txt.
+#  3. The harness does the same for the hand-written files in test/engine/transformations/golden-handwritten/
+#     (input-*.rec, kept: files saved by older versions of Columnal, VERSION 1 and 2, with the old
+#     expression syntax), replacing only Java's outputs there.
 # TransformationsGolden.test.ts then checks that the port saves and computes the same.
 # Usage: scripts/golden/transformations.sh   (needs Java 21; builds the original classes if needed)
 set -euo pipefail
@@ -20,4 +23,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 javac -nowarn -d "$TMP" -cp "$CP" "$ROOT/scripts/golden/java/TransformationsHarness.java"
 java -Duser.language=en -Duser.country=US -Dlog4j2.level=OFF -cp "$TMP:$CP" golden.TransformationsHarness "$DIR"
+HAND="$ROOT/test/engine/transformations/golden-handwritten"
+rm -f "$HAND"/java-* "$HAND"/java2-*
+java -Duser.language=en -Duser.country=US -Dlog4j2.level=OFF -cp "$TMP:$CP" golden.TransformationsHarness "$HAND"
 du -sh "$DIR"

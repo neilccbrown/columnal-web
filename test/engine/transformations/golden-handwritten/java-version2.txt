@@ -1,0 +1,154 @@
+TABLE Calc
+LENGTH 3
+COLUMN Name : Text
+  0: "apple"
+  1: "banana"
+  2: "cherry"
+COLUMN Size : Number{widget}
+  0: 3
+  1: -1.5
+  2: 10
+COLUMN Kind : Shape <Circle:Number | Square:Number | Dot>
+  0: Circle(2)
+  1: Square(4)
+  2: Dot
+COLUMN Day : Date
+  0: 2021-03-04
+  1: 1999-12-31
+  2: 2000-02-29
+COLUMN Big : Text
+  0: "big"
+  1: "small"
+  2: "big"
+COLUMN Chain : Boolean
+  0: true
+  1: false
+  2: true
+COLUMN Doubled : [Number]
+  0: [2, 4]
+  1: [2, 4]
+  2: [2, 4]
+COLUMN Shape : Shape <Circle:Number | Square:Number | Dot>
+  0: Circle(3)
+  1: Circle(-1.5)
+  2: Circle(10)
+COLUMN Matches : Boolean
+  0: true
+  1: false
+  2: false
+COLUMN Defined : Number
+  0: 4
+  1: 4
+  2: 4
+COLUMN Label : Text
+  0: "apple is 3"
+  1: "banana is -1.5"
+  2: "cherry is 10"
+COLUMN Unfinished : Void <>
+  0: !UserException: Error in Unfinished expression: Invalid expression
+  1: !UserException: Error in Unfinished expression: Invalid expression
+  2: !UserException: Error in Unfinished expression: Invalid expression
+COLUMN Count : Number
+  0: 3
+  1: 3
+  2: 3
+COLUMN Double : Number{widget}
+  0: 6
+  1: -3
+  2: 20
+COLUMN Later : Date
+  0: 2021-03-05
+  1: 2000-01-01
+  2: 2000-03-01
+COLUMN Field : Text
+  0: "apple"
+  1: "banana"
+  2: "cherry"
+COLUMN Area : Number
+  0: 12
+  1: 16
+  2: 0
+COLUMN Incremented : [Number]
+  0: [2, 3]
+  1: [2, 3]
+  2: [2, 3]
+COLUMN Total : Number{widget}
+  0: 11.5
+  1: 11.5
+  2: 11.5
+COLUMN Either : Boolean
+  0: true
+  1: false
+  2: false
+COLUMN Distance : Number{widget}
+  0: 2
+  1: 6.5
+  2: 5
+COLUMN Fixed : Date
+  0: 2020-01-01
+  1: 2020-01-01
+  2: 2020-01-01
+TABLE Kept
+LENGTH 2
+COLUMN Name : Text
+  0: "apple"
+  1: "cherry"
+COLUMN Size : Number{widget}
+  0: 3
+  1: 10
+COLUMN Kind : Shape <Circle:Number | Square:Number | Dot>
+  0: Circle(2)
+  1: Dot
+COLUMN Day : Date
+  0: 2021-03-04
+  1: 2000-02-29
+TABLE Named
+LENGTH 1
+COLUMN result : Boolean
+  0: true
+TABLE Ordered
+LENGTH 2
+COLUMN Name : Text
+  0: "cherry"
+  1: "apple"
+COLUMN Size : Number{widget}
+  0: 10
+  1: 3
+COLUMN Kind : Shape <Circle:Number | Square:Number | Dot>
+  0: Dot
+  1: Circle(2)
+COLUMN Day : Date
+  0: 2000-02-29
+  1: 2021-03-04
+TABLE Src
+LENGTH 3
+COLUMN Name : Text
+  0: "apple"
+  1: "banana"
+  2: "cherry"
+COLUMN Size : Number{widget}
+  0: 3
+  1: -1.5
+  2: 10
+COLUMN Kind : Shape <Circle:Number | Square:Number | Dot>
+  0: Circle(2)
+  1: Square(4)
+  2: Dot
+COLUMN Day : Date
+  0: 2021-03-04
+  1: 1999-12-31
+  2: 2000-02-29
+TABLE Summary
+LENGTH 3
+COLUMN Kind : Shape <Circle:Number | Square:Number | Dot>
+  0: Circle(2)
+  1: Square(4)
+  2: Dot
+COLUMN Count : Number
+  0: 1
+  1: 1
+  2: 1
+COLUMN Biggest : Number{widget}
+  0: 3
+  1: -1.5
+  2: 10

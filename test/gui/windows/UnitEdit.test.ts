@@ -203,3 +203,64 @@ function existsSelectedCell(content: string): boolean
 {
     return [...document.querySelectorAll(".user-unit-list .table-row.selected .table-cell")].some(c => c.textContent === content);
 }
+
+// (Not in Java.)  What the dialog says for each thing that can be wrong with a unit, with OK doing
+// nothing until it is put right (and typing taking the error away); then the unit is declared.
+test("each error in a new unit is shown, and OK does nothing until it is put right", async () =>
+{
+    const a = await open([]);
+    await openUnitsDialog();
+    await userEvent.click(document.querySelector(".id-units-userDeclared-add")!);
+    await vi.waitUntil(() => document.activeElement?.classList.contains("unit-name-field") === true);
+    const error = (): string => document.querySelector(".edit-unit-dialog .error-label")?.textContent.trim() ?? "";
+    const field = (c: string): HTMLInputElement => document.querySelector<HTMLInputElement>(".edit-unit-dialog ." + c)!;
+    const okRefused = async (expected: string): Promise<void> =>
+    {
+        await clickOk();
+        await vi.waitUntil(() => error() !== "");
+        expect(error()).toBe(expected);
+        expect(document.querySelector(".edit-unit-dialog")).not.toBeNull();
+    };
+
+    // No name, then one that isn't a name:
+    await okRefused("Error: Invalid name.  Names must be only letters, optionally with single underscores in the middle.");
+    await userEvent.fill(field("unit-name-field"), "two words");
+    expect(error()).toBe("");
+    await okRefused("Error: Invalid name.  Names must be only letters, optionally with single underscores in the middle.");
+    await userEvent.fill(field("unit-name-field"), "widget");
+    // Neither a new unit nor an alias:
+    await okRefused("Error: Must select new unit or alias");
+    // An alias of nothing:
+    await userEvent.click(field("id-unit-alias"));
+    await okRefused("Error: Invalid alias target name.  Names must be only letters, optionally with single underscores in the middle.");
+    // A new unit, equal to a scale which isn't a number:
+    await userEvent.click(field("id-unit-full"));
+    await userEvent.fill(field("unit-description-field"), "A widget");
+    await userEvent.click(field("unit-equivalent-tick"));
+    await userEvent.fill(field("unit-scale-field"), "lots");
+    await vi.waitUntil(() => error() === "");
+    await clickOk();
+    await vi.waitUntil(() => error() !== "");
+    expect(error()).toMatch(/^Error: Invalid scale: /);
+    // A scale, times a unit that doesn't exist:
+    await userEvent.fill(field("unit-scale-field"), "12");
+    await userEvent.click(document.querySelector(".edit-unit-dialog .unit-definition-editor [contenteditable]")!);
+    await write("zzz");
+    await clickOk();
+    await vi.waitUntil(() => error() !== "");
+    expect(error()).toBe("Error: Unknown unit: \"zzz\"");
+    expect(document.querySelector(".edit-unit-dialog")).not.toBeNull();
+    // Put right, it is declared:
+    await userEvent.click(document.querySelector(".edit-unit-dialog .unit-definition-editor [contenteditable]")!);
+    await userEvent.keyboard(isMac() ? "{Meta>}a{/Meta}" : "{Control>}a{/Control}");
+    await push("Backspace");
+    await write("m");
+    await clickOk();
+    await vi.waitUntil(() => document.querySelector(".edit-unit-dialog") === null);
+    const units = await closeAndGetSavedUnits(a);
+    expect([...units.keys()]).toEqual(["widget"]);
+    const declaration = units.get("widget")!.getRight("");
+    expect(declaration.getDefined().getDescription()).toBe("A widget");
+    expect(declaration.getEquivalentTo()!.getFirst().toString()).toBe("12");
+    expect(declaration.getEquivalentTo()!.getSecond().toString()).toBe("m");
+});

@@ -1543,6 +1543,26 @@ Steps (each a checkpoint with the project owner):
      Java versions) is unchanged. Left: `testEditNonsense` still peaks at about 1.2 GB, briefly, in the
      editor's lexer (`ExpressionLexer`, not ANTLR), and `Utility.parseAsOne`'s safeguard against the
      cache going wrong stays, though the cache is now far smaller.
+   - Later (2026-12-22, asked by the owner): tests for what was untested or barely tested, found by a
+     coverage run (V8 coverage of the engine and GUI runs, not kept). GUI: the Average, Frequency and
+     Sort recipes; the expression editor's documentation window (dragged, closed) and its completion
+     list's Page Up, Page Down and Up; each error of the unit and type dialogs; the grid's Home, End,
+     Page Up and Page Down (with Shift), and Delete on a column's name (`GridKeys.test.ts`); export to
+     HTML, Excel and R through the table's menu, reading each file back (`Export.test.ts`); a VERSION 1
+     file opened, shown and saved as VERSION 3, and the keyboard in the project lists. Engine: files of
+     the old versions (VERSION 1 and 2, with the old expression syntax, which no test loaded), written
+     by hand in `test/engine/transformations/golden-handwritten/`, loaded, computed and saved as Java
+     does (`scripts/golden/transformations.sh` runs Java on them); the Excel export of every
+     importers golden table checked cell by cell against the stored export, which found those exports
+     stale (from before Phase 6's bug fix 8, Excel's dates and times, in 3447ccc), so they were
+     regenerated (with `TZ=Europe/London`); Optional columns, with missing
+     values, to R and back (`test/engine/r-interop/OptionalColumns.test.ts`). Found: (1) the golden
+     harnesses run Java 21, but Columnal targets Java 17, and Java 19 changed how a copied `HashMap`
+     sizes its table, so the order of 3, 6, 12, … entries can differ (the port follows Java 17; the
+     hand-written VERSION 1 file has four calculated columns to avoid it); building the reference for
+     17 would settle it. (2) `scripts/golden/importers.sh` deletes the hand-reviewed `port-*.txt`
+     files with the rest of its directory; restore them after running it. (3) The grid's Page Up within
+     a page of the top, and Delete on a column's type, do nothing, as in Java.
 2. Cross-browser. Run the GUI tests in Firefox and WebKit too (Vitest's browser `instances`), and fix what
    differs: in the app, or in a test only where the browser's own behaviour differs (noted in the test).
    Includes R (webR in a worker started from the engine's worker, packages in IndexedDB), the clipboard,

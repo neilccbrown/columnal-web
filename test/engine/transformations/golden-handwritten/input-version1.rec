@@ -1,0 +1,58 @@
+COLUMNAL
+VERSION 1
+
+UNITS @BEGIN
+@UNIT widget "A test unit"
+@END UNITS
+
+TYPES @BEGIN
+@TYPE Shape @tagged ( Circle ( Number ) | Dot )
+@END TYPES
+
+DATA Src FORMAT @BEGIN
+@COLUMN Name @TYPE Text @DEFAULT ""
+@COLUMN Size @TYPE Number {widget} @DEFAULT 0
+@COLUMN Kind @TYPE Shape @DEFAULT Dot
+@END FORMAT
+VALUES @BEGIN
+"apple" 3 Circle(2)
+"banana" -1.5 Dot
+@END VALUES
+DISPLAY @BEGIN
+POSITION 1 1
+SHOWCOLUMNS ALL
+@END DISPLAY
+@END Src
+
+TRANSFORMATION Calc calculate
+SOURCE Src
+@BEGIN
+CALCULATE Double @EXPRESSION @column Size * 2
+CALCULATE Area @EXPRESSION @match @column Kind @case @call @tag Shape\Circle(r) @then r * r @case _ @then 0 @endmatch
+CALCULATE Total @EXPRESSION @call @function sum(@entire Src\Size)
+CALCULATE Shout @EXPRESSION @column Name ; "!"
+@END
+DISPLAY @BEGIN
+POSITION 1 6
+SHOWCOLUMNS ALL
+@END DISPLAY
+@END Calc
+
+TRANSFORMATION Kept filter
+SOURCE Src
+@BEGIN
+KEEPIF @column Size > 0{widget}
+@END
+@END Kept
+
+COMMENT CONTENT @BEGIN
+A comment
+@END CONTENT
+DISPLAY @BEGIN
+POSITION 1 20 3 4
+@END DISPLAY
+@END COMMENT
+
+DISPLAY @BEGIN
+COLUMNWIDTH 0 25.5
+@END DISPLAY

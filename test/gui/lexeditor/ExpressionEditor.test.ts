@@ -232,6 +232,46 @@ describe("ExpressionEditor", () =>
         await vi.waitUntil(() => document.querySelector(".doc-window") === null);
     });
 
+    test("a documentation window moves when its title is dragged (not from its close button), and its close button closes it", async () =>
+    {
+        const { root } = await mount();
+        await focus(root);
+        await keys("abs(");
+        await vi.waitUntil(() => popupText().startsWith("abs(original)"));
+        await userEvent.click([...popup()!.querySelectorAll("span")].find(s => s.textContent === "show doc")!);
+        const docWindow = await vi.waitUntil(() => document.querySelector<HTMLElement>(".doc-window"));
+        const title = docWindow.querySelector<HTMLElement>(".doc-window-title")!;
+        const close = docWindow.querySelector<HTMLElement>(".doc-window-close")!;
+        const drag = (from: Element, by: { x: number, y: number }): void =>
+        {
+            const b = from.getBoundingClientRect();
+            const at = (dx: number, dy: number, type: string, buttons: number): void =>
+            {
+                from.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: b.left + 5 + dx, clientY: b.top + 5 + dy, button: 0, buttons, pointerId: 1 }));
+            };
+            at(0, 0, "pointerdown", 1);
+            at(by.x / 2, by.y / 2, "pointermove", 1);
+            at(by.x, by.y, "pointermove", 1);
+            at(by.x, by.y, "pointerup", 0);
+        };
+        const before = docWindow.getBoundingClientRect();
+        drag(title, { x: 60, y: 40 });
+        await vi.waitUntil(() => docWindow.getBoundingClientRect().left === before.left + 60);
+        expect(docWindow.getBoundingClientRect().top).toBe(before.top + 40);
+        // Moving the mouse after the button is let go doesn't move it:
+        title.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 0, clientY: 0, pointerId: 1 }));
+        await sleep(50);
+        expect(docWindow.getBoundingClientRect().left).toBe(before.left + 60);
+        // A drag starting on the close button doesn't move it:
+        drag(close, { x: 30, y: 30 });
+        await sleep(50);
+        expect(docWindow.getBoundingClientRect().left).toBe(before.left + 60);
+        // The close button closes it, though its editor is still showing:
+        await userEvent.click(close);
+        await vi.waitUntil(() => document.querySelector(".doc-window") === null);
+        expect(root.isConnected).toBe(true);
+    });
+
     test("choosing a guide completion opens the guide in a documentation window", async () =>
     {
         const { root } = await mount();
@@ -273,6 +313,39 @@ describe("ExpressionEditor", () =>
         const selected = list.querySelector<HTMLElement>(".lex-completion.selected")!;
         expect(inView(selected)).toBe(true);
         expect(list.scrollTop).toBeGreaterThan(0);
+    });
+
+    test("the completion list's keys: Page Down and Page Up go group to group, Up from a group's first row to the last of the group before, and off the top to none", async () =>
+    {
+        const { editor, root } = await mount();
+        await focus(root);
+        // The matches (S1, ..., sum), then the operators, then help:
+        await keys("S");
+        const selected = (): string | null => document.querySelector(".lex-completion.selected:not(.lex-completion-header) .lex-completion-text-flow")?.textContent ?? null;
+        expect(completionTexts().slice(0, 5)).toEqual(["S1", "seconds between(…)", "select(…)", "split text(…)", "sum(…)"]);
+        expect(selected()).toBeNull();
+        await keys("{PageDown}");
+        expect(selected()).toBe("S1");
+        await keys("{PageDown}");
+        expect(selected()).toBe("*");
+        await keys("{PageDown}");
+        expect(selected()).toBe("Expressions");
+        // (No group after: it stays)
+        await keys("{PageDown}");
+        expect(selected()).toBe("Expressions");
+        await keys("{PageUp}");
+        expect(selected()).toBe("*");
+        await keys("{ArrowUp}");
+        expect(selected()).toBe("sum(…)");
+        await keys("{PageUp}");
+        expect(selected()).toBeNull();
+        await keys("{ArrowDown}{ArrowDown}{ArrowUp}{ArrowUp}");
+        expect(selected()).toBeNull();
+        // Up and down move through the matches, and Enter chooses one:
+        await keys("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}");
+        expect(selected()).toBe("split text(…)");
+        await keys("{Enter}");
+        expect(editor._test_getRawText()).toMatch(/^split text\(/);
     });
 
     test("clicks just after choosing a completion by clicking are ignored for 400 ms", async () =>

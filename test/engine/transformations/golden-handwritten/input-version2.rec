@@ -1,0 +1,112 @@
+COLUMNAL
+VERSION 2
+
+UNITS @BEGIN UU
+UU @UNIT widget "A test unit"
+@END UU UNITS
+
+TYPES @BEGIN TT
+TT @TYPE Shape @tagged ( Circle ( Number ) | Square ( Number ) | Dot )
+@END TT TYPES
+DATA @BEGIN AAA
+AAA Src
+AAA FORMAT @BEGIN
+AAA @COLUMN Name @TYPE Text @DEFAULT ""
+AAA @COLUMN Size @TYPE Number {widget} @DEFAULT 0
+AAA @COLUMN Kind @TYPE Shape @DEFAULT Dot
+AAA @COLUMN Day @TYPE Date @DEFAULT 2000-01-01
+AAA @END FORMAT
+AAA VALUES @BEGIN
+AAA "apple", 3, Circle(2), 2021-03-04
+AAA "banana", -1.5, Square(4), 1999-12-31
+AAA "cherry", 10, Dot, 2000-02-29
+AAA @END VALUES
+AAA DISPLAY @BEGIN
+AAA POSITION 1 1
+AAA SHOWCOLUMNS ALL
+AAA @END DISPLAY
+@END AAA DATA
+
+TRANSFORMATION @BEGIN BBB
+BBB Calc
+BBB calculate
+BBB SOURCE Src
+BBB @BEGIN
+BBB CALCULATE Double @EXPRESSION @column Size * 2
+BBB CALCULATE Label @EXPRESSION @column Name ; " is " ; @call @function to text(@column Size)
+BBB CALCULATE Big @EXPRESSION @if @column Size > 2{widget} @then "big" @else "small" @endif
+BBB CALCULATE Area @EXPRESSION @match @column Kind @case @call @tag Shape\Circle(r) @then 3 * r * r @case @call @tag Shape\Square(s) @then s * s @case @tag Shape\Dot @orcase _ @then 0 @endmatch
+BBB CALCULATE Total @EXPRESSION @call @function sum(@entire Src\Size)
+BBB CALCULATE Field @EXPRESSION (a: @column Size, b: @column Name)#b
+BBB CALCULATE Later @EXPRESSION @call @function add days(@column Day, 1{day})
+BBB CALCULATE Fixed @EXPRESSION date{2020-01-01}
+BBB CALCULATE Count @EXPRESSION @call @function list length([1, 2, 3])
+BBB CALCULATE Distance @EXPRESSION @call @function abs(@column Size - 5{widget})
+BBB CALCULATE Incremented @EXPRESSION @call @function apply each([1, 2], ? + 1)
+BBB CALCULATE Doubled @EXPRESSION @call @function apply each([1, 2], @function(x) @then x * 2 @endfunction)
+BBB CALCULATE Defined @EXPRESSION @define n :: type{Number}, n = 3 @then n + 1 @enddefine
+BBB CALCULATE Chain @EXPRESSION (1{widget} < 2{widget} <= @column Size) & (@column Name <> "x")
+BBB CALCULATE Either @EXPRESSION (@column Name = "apple") | false
+BBB CALCULATE Matches @EXPRESSION @column Name =~ ("a" ; _)
+BBB CALCULATE Shape @EXPRESSION @call @tag Shape\Circle(@column Size / 1{widget})
+BBB CALCULATE Unfinished @EXPRESSION @unfinished "oops"
+BBB @END
+BBB DISPLAY @BEGIN
+BBB POSITION 1 7
+BBB SHOWCOLUMNS ALL
+BBB @END DISPLAY
+@END BBB TRANSFORMATION
+
+TRANSFORMATION @BEGIN CCC
+CCC Kept
+CCC filter
+CCC SOURCE Src
+CCC @BEGIN
+CCC KEEPIF @column Size > 0{widget}
+CCC @END
+CCC DISPLAY @BEGIN
+CCC POSITION 1 30
+CCC SHOWCOLUMNS ALL
+CCC @END DISPLAY
+@END CCC TRANSFORMATION
+
+TRANSFORMATION @BEGIN DDD
+DDD Summary
+DDD aggregate
+DDD SOURCE Src
+DDD @BEGIN
+DDD SUMMARY Count @EXPRESSION group count
+DDD SUMMARY Biggest @EXPRESSION @call @function maximum(@column Size)
+DDD SPLIT Kind
+DDD @END
+DDD DISPLAY @BEGIN
+DDD POSITION 1 40
+DDD SHOWCOLUMNS ALL
+DDD @END DISPLAY
+@END DDD TRANSFORMATION
+
+TRANSFORMATION @BEGIN EEE
+EEE Named
+EEE check
+EEE SOURCE Src
+EEE @BEGIN
+EEE CHECK ALLROWS @EXPRESSION @column Name <> ""
+EEE @END
+EEE DISPLAY @BEGIN
+EEE POSITION 1 50
+EEE SHOWCOLUMNS ALL
+EEE @END DISPLAY
+@END EEE TRANSFORMATION
+
+TRANSFORMATION @BEGIN FFF
+FFF Ordered
+FFF sort
+FFF SOURCE Kept
+FFF @BEGIN
+FFF DESCENDING Size
+FFF @END
+FFF DISPLAY @BEGIN
+FFF POSITION 1 55
+FFF SHOWCOLUMNS ALL
+FFF @END DISPLAY
+@END FFF TRANSFORMATION

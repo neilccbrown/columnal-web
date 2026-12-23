@@ -139,7 +139,10 @@ export class GenDataAndTransforms extends Generator<TableManager>
         }
         if (chosen.length < 2)
             return null;
-        const handling = [Concatenate.IncompleteColumnHandling.DEFAULT, Concatenate.IncompleteColumnHandling.OMIT, Concatenate.IncompleteColumnHandling.WRAPMAYBE][r.nextInt(3)]!;
+        // OMIT drops the columns that aren't in every source, so it needs a column which is (or the result has no
+        // columns at all, which ManualEdit can't use):
+        const inEverySource = [...typeOf.keys()].some(name => chosen.every(t => t.getData().getColumns().some(c => c.getName().getRaw() === name)));
+        const handling = [Concatenate.IncompleteColumnHandling.DEFAULT, inEverySource ? Concatenate.IncompleteColumnHandling.OMIT : Concatenate.IncompleteColumnHandling.DEFAULT, Concatenate.IncompleteColumnHandling.WRAPMAYBE][r.nextInt(3)]!;
         // The marker column is called "Source", which would be a duplicate (an error) if a source has one
         // already (e.g. it is a concatenation with a marker column itself):
         const markerAllowed = !typeOf.has("Source");

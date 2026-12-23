@@ -2173,7 +2173,9 @@ Test-generator improvements (started 2026-12-23; done so far: `PropRunTransforma
   differing column types, with each way of handling incomplete columns).
 - `GenDataAndTransforms.ts` (done): a Join is of two different tables (the Java's problem was joining a table
   with itself, which gives its columns the same names) on a pair of same-typed columns; a Concatenate is of
-  tables whose same-named columns have the same type. One more case was found: concatenating a table that
+  tables whose same-named columns have the same type (and, to omit incomplete columns, with at least one
+  column in every source: CI's WebKit found a concatenation of an aggregate and a data table with no columns at
+  all, which `propManualEdit` can't use). One more case was found: concatenating a table that
   has a "Source" marker column, with the marker on, gives "Duplicate column names" (the engine's own TODO,
   `Concatenate.ts:193`). The generator avoids it; whether the engine should instead rename the marker is
   for the owner to decide.

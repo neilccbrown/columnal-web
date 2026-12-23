@@ -2170,8 +2170,10 @@ Test-generator improvements (started 2026-12-23; done so far: `PropRunTransforma
   `GenFormattedData.ts:76` (X-or-blank columns) and `:78` (random spaces, random content): all change what
   `GuessFormat` has to guess, so they need the owner's view on what it should do. `GenImmediateData.ts:55`
   also open.
-- Other: `PropTypecheck.test.ts:137`; `PropTypecheckIndividual.test.ts:358`; `TestUnit.test.ts:132`;
-  `TestLoadSaveExpression.test.ts:27`.
+- Other, done: `PropTypecheck.test.ts:137` (no longer applies: the port's `NumberInfo` is only a unit, the
+  display info being the numeric column type's); `PropTypecheckIndividual.test.ts:358` (`propAddSubtract` and
+  `propTimes`; the tag expressions are still not typechecked there); `TestUnit.test.ts:132` (more failing
+  conversions); `TestLoadSaveExpression.test.ts:27` (`testParseUnits`).
 
 ## 5. Main risks and how to handle them
 

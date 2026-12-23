@@ -3,6 +3,8 @@
 import { describe, test } from "vitest";
 import type { ExpressionIdentifier } from "../../../../src/engine/anns/Annotations.js";
 import { BracketedStatus } from "../../../../src/engine/expressions/transformations/expression/BracketedStatus.js";
+import { SingleUnitExpression, UnitDivideExpression, UnitExpressionIntLiteral, UnitRaiseExpression, UnitTimesExpression, type UnitExpression } from "../../../../src/engine/expressions/transformations/expression/UnitExpressions.js";
+import type { UnitIdentifier } from "../../../../src/engine/anns/Annotations.js";
 import { AddSubtractExpression, BooleanLiteral, CallExpression, Expression, IdentExpression, NotEqualExpression, NumericLiteral, StringLiteral } from "../../../../src/engine/expressions/transformations/expression/Expressions.js";
 import { FunctionList } from "../../../../src/engine/functions/transformations/function/FunctionList.js";
 import { ColumnId } from "../../../../src/engine/identifiers/id/ColumnId.js";
@@ -24,7 +26,6 @@ describe("TestLoadSaveExpression", () =>
 {
     test("testParseSimple", () =>
     {
-        //TODO add tests with units
         assertBothWays(
             IdentExpression.column(col("Card")),
             "column\\\\Card",
@@ -41,6 +42,20 @@ describe("TestLoadSaveExpression", () =>
         assertEquals(
             IdentExpression.column(col("Card")),
             TFunctionUtil.parseExpression("column\\\\Card", typeManager, FunctionList.getFunctionLookup(typeManager.getUnitManager())),
+        );
+    });
+
+    test("testParseUnits", () =>
+    {
+        const unit = (name: string): UnitExpression => new SingleUnitExpression(name as UnitIdentifier);
+        const withUnit = (n: number, u: UnitExpression): NumericLiteral => new NumericLiteral(new Decimal(n), u);
+        assertBothWays(withUnit(5, unit("m")), "5{m}");
+        assertBothWays(withUnit(3, new UnitDivideExpression(unit("m"), unit("s"))), "3{m/s}");
+        assertBothWays(withUnit(2, new UnitTimesExpression([unit("m"), unit("s")])), "2{m*s}");
+        assertBothWays(withUnit(4, new UnitRaiseExpression(unit("m"), new UnitExpressionIntLiteral(2))), "4{m^2}");
+        assertBothWays(
+            new AddSubtractExpression([withUnit(1, unit("kg")), withUnit(2, unit("kg"))], [AddSubtractOp.ADD]),
+            "1{kg} + 2{kg}",
         );
     });
 

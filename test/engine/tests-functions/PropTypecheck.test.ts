@@ -134,7 +134,8 @@ describe("PropTypecheck", () =>
 
     propertyTest("checkNumber", [new GenUnit(), new GenUnit()], (unitA: Unit, unitB: Unit) =>
     {
-        // TODO test with non-null NumberDisplayInfo
+        // (Java's TODO to test with a non-null NumberDisplayInfo no longer applies: here NumberInfo is just a unit,
+        // and the display info belongs to NumericColumnType.)
         assertEquals(new NumberInfo(unitA), new NumberInfo(unitA));
         assertEquals(new NumberInfo(unitB), new NumberInfo(unitB));
 

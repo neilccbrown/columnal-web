@@ -7,7 +7,7 @@ import { CanonicalSpan } from "../../../src/engine/expressions/transformations/e
 import type { ErrorAndTypeRecorder } from "../../../src/engine/expressions/transformations/expression/ErrorAndTypeRecorder.js";
 import { ErrorAndTypeRecorderStorer } from "../../../src/engine/expressions/transformations/expression/ErrorAndTypeRecorderStorer.js";
 import type { EvaluateState } from "../../../src/engine/expressions/transformations/expression/EvaluateState.js";
-import { AndExpression, ArrayExpression, ComparisonExpression, DivideExpression, EqualExpression, Expression, MatchExpression, NonOperatorExpression, NotEqualExpression, OrExpression, RaiseExpression } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
+import { AddSubtractExpression, AndExpression, ArrayExpression, ComparisonExpression, DivideExpression, EqualExpression, Expression, MatchExpression, NonOperatorExpression, NotEqualExpression, OrExpression, RaiseExpression, TimesExpression } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
 import type { TypeState } from "../../../src/engine/expressions/transformations/expression/TypeState.js";
 import type { ExpressionVisitor } from "../../../src/engine/expressions/transformations/expression/visitor/ExpressionVisitor.js";
 import { FunctionList } from "../../../src/engine/functions/transformations/function/FunctionList.js";
@@ -355,7 +355,44 @@ describe("PropTypecheckIndividual", () =>
         assertEquals(null, check(new ComparisonExpression([new DummyExpression(main), new DummyExpression(main), new DummyExpression(other)], [ComparisonOperator.LESS_THAN, ComparisonOperator.LESS_THAN_OR_EQUAL_TO])));
     });
 
-    // TODO typecheck all the compound expressions (addsubtract, times, tag)
+    propertyTest("propAddSubtract", [new GenUnit(), new GenUnit(), new GenDataType()], (unit: Unit, other: Unit, nonNumber: DataType) =>
+    {
+        assumeFalse(DataTypeUtility.isNumber(nonNumber));
+        const num = (u: Unit): Expression => new DummyExpression(DataType.number(new NumberInfo(u)));
+        const Op = AddSubtractExpression.AddSubtractOp;
+
+        // Same units all the way along is fine, and gives that unit:
+        assertEquals(DataType.number(new NumberInfo(unit)), checkConcrete(new AddSubtractExpression([num(unit), num(unit)], [Op.ADD])));
+        assertEquals(DataType.number(new NumberInfo(unit)), checkConcrete(new AddSubtractExpression([num(unit), num(unit), num(unit)], [Op.SUBTRACT, Op.ADD])));
+        // Differing units are an error, wherever the odd one is:
+        if (!unit.equals(other))
+        {
+            assertEquals(null, checkConcrete(new AddSubtractExpression([num(unit), num(other)], [Op.ADD])));
+            assertEquals(null, checkConcrete(new AddSubtractExpression([num(other), num(unit)], [Op.SUBTRACT])));
+            assertEquals(null, checkConcrete(new AddSubtractExpression([num(unit), num(unit), num(other)], [Op.ADD, Op.SUBTRACT])));
+            assertEquals(null, checkConcrete(new AddSubtractExpression([num(unit), num(other), num(unit)], [Op.ADD, Op.ADD])));
+        }
+        // Non-numbers are an error, wherever they are:
+        assertEquals(null, checkConcrete(new AddSubtractExpression([num(unit), new DummyExpression(nonNumber)], [Op.ADD])));
+        assertEquals(null, checkConcrete(new AddSubtractExpression([new DummyExpression(nonNumber), num(unit)], [Op.SUBTRACT])));
+        assertEquals(null, checkConcrete(new AddSubtractExpression([num(unit), num(unit), new DummyExpression(nonNumber)], [Op.ADD, Op.ADD])));
+    });
+
+    propertyTest("propTimes", [new GenUnit(), new GenUnit(), new GenDataType()], (unitA: Unit, unitB: Unit, nonNumber: DataType) =>
+    {
+        assumeFalse(DataTypeUtility.isNumber(nonNumber));
+        const num = (u: Unit): Expression => new DummyExpression(DataType.number(new NumberInfo(u)));
+
+        // The units multiply, whatever they are:
+        assertEquals(DataType.number(new NumberInfo(unitA.times(unitB))), checkConcrete(new TimesExpression([num(unitA), num(unitB)])));
+        assertEquals(DataType.number(new NumberInfo(unitA.times(unitB).times(unitA))), checkConcrete(new TimesExpression([num(unitA), num(unitB), num(unitA)])));
+        // Non-numbers are an error, wherever they are:
+        assertEquals(null, checkConcrete(new TimesExpression([num(unitA), new DummyExpression(nonNumber)])));
+        assertEquals(null, checkConcrete(new TimesExpression([new DummyExpression(nonNumber), num(unitA)])));
+        assertEquals(null, checkConcrete(new TimesExpression([num(unitA), num(unitB), new DummyExpression(nonNumber)])));
+    });
+
+    // TODO typecheck the tag expressions (the other compound ones, addsubtract and times, are above)
 
     propertyTest("checkMatch", [new GenDataTypeMaker()], (typeMaker: GenDataTypeMaker.DataTypeMaker) =>
     {

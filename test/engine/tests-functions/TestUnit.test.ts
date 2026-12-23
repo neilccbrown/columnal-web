@@ -128,8 +128,6 @@ describe("TestUnit", () =>
         testConvert("817684.876315", "inch^3/minute", "223.32424", "l/s");
         testConvert("817684.876315", "inch^3/minute", "223324.24", "ml/s");
         testConvert("817684.876315", "(inch*inch*inch)/minute", "223.32424", "l*s^-1");
-
-        //TODO add failure tests, like converting scalar to/from units, or unrelated units, or m/s to m/s^2 etc
     });
 
     test("testAsFail", () =>
@@ -140,6 +138,15 @@ describe("TestUnit", () =>
         assertThrows(UserException, () => test_("1", "1", "1", "m/s"));
         assertThrows(UserException, () => test_("1", "1", "1", "m"));
         assertThrows(UserException, () => test_("1", "m", "1", "1"));
+        // Same base units but different powers, or one a power of the other:
+        assertThrows(UserException, () => test_("1", "m/s", "1", "m/s^2"));
+        assertThrows(UserException, () => test_("1", "m/s^2", "1", "m/s"));
+        assertThrows(UserException, () => test_("1", "m^2", "1", "m"));
+        assertThrows(UserException, () => test_("1", "mile/hour^2", "1", "mile/hour"));
+        // Unrelated compound units, or the same units the other way up:
+        assertThrows(UserException, () => test_("1", "m/s", "1", "kg/s"));
+        assertThrows(UserException, () => test_("1", "m/s", "1", "s/m"));
+        assertThrows(UserException, () => test_("1", "inch^3/minute", "1", "inch^2/minute"));
     });
 
     // Java: test(expected, destUnit, src, srcUnit)

@@ -2147,7 +2147,7 @@ Docs and resources:
 
 Tests that Java ignores, or that were never written:
 - Ignored in Java, tried again (2026-12-23): `testUnmatchedIfFix1`-`3` (both the `test/gui` and `test/gui-logic`
-  copies) and `testLoadSaveInvalid` (`ExpressionEditorInvalid`, 20 trials) pass, so are restored. Still skipped
+  copies) pass, so are restored. (`testLoadSaveInvalid`, `ExpressionEditorInvalid`, passed 20 trials in each browser but failed on CI's WebKit with `@function:1.2a<=z&1z&@then1.2azz::a(@case`, which loads back without its `@function`, so it is skipped again: Java's ignore was probably for this, and it is a load/save bug to look at.) Still skipped
   and why: `testColumnToListFix1` ("TODO re-enable this and get it passing") and `testAsType1` ("TODO fix the
   scoping issue") fail, as the fixes aren't offered, so each is a feature to build; `testUnclosedInternal3b`
   (`ExpressionEditor.test.ts:184`, bare "TODO") fails (the editor shows `@iffunction\\number\abs(5@then[0@else…`

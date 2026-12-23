@@ -2133,8 +2133,17 @@ Type system and engine gaps:
 Docs and resources:
 - Book: `data-immutability.ad:19,21` (mention manual edit, and a bare TODO); `transformations-filter.ad:37`
   (examples); `types-tagged.ad:31` (screenshot).
-- Function docs: more examples (`conversion.xml:102`); list tables (`operators.xml:171`, `:194`); a join
-  example (`:56`); special cases for types (`:277`, `:288`); `mini` mandatory in `funcdoc.xsd:145`.
+- Function docs (`resources/funcdoc/` is now ours to edit: `scripts/golden/funcdoc.sh` applies the original
+  stylesheets to it, and not to the reference copy; after any edit run it, and commit the goldens). Done:
+  more `to text` examples (`conversion.xml:102`), and the "Or" example, which was the "And" one copied (it used
+  `&`, and did not show Or's short-circuiting). Not done:
+  - Tables in the And/Or examples (`operators.xml:171`, `:194`) and the join-text example (`:56`): the
+    original `extract-tests.xsl` takes `exampleGroup`s (the tables) only inside a `function`, not a
+    `naryOperatorGroup`, so such examples would be shown in the docs but not tested. Doing it needs the
+    stylesheet (and `scripts/funcdoc/funcdoc.mjs`) changed too. For the owner to decide.
+  - The type special cases for `*` and `>>` (`operators.xml:277`, `:288`): commented-out blocks that need a
+    design of how to document operators with type-level results.
+  - `mini` mandatory in `funcdoc.xsd:145`: no function has a `mini` yet, so each would need its text written.
 
 Tests that Java ignores, or that were never written:
 - Ignored in Java: `ExpressionQuickFixSyntax` (four tests) and `ExpressionQuickFixType` ("fix the scoping

@@ -30,7 +30,7 @@
 ((@call function\\list length([6, 7]) >= 2) & (@call function\\element([6, 7], 2) = 5)) = (false)
 (("a" = "a") & ("a" <> "b")) = (true)
 (true & true & false) = (false)
-((@call function\\list length([6, 7]) >= 2) & (@call function\\element([6, 7], 2) = 5)) = (false)
+((@call function\\list length([6, 7]) < 3) | (@call function\\element([6, 7], 3) = 5)) = (true)
 (("a" = "b") | ("a" <> "b")) = (true)
 (true | true | false) = (true)
 (1 < @call function\\abs(-2) < 3) = (true)

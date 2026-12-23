@@ -192,9 +192,9 @@
         </description>
         <example>
             <!-- TODO have a table to provide list -->
-            <description>Will not cause an error because list size is checked before getting the item.</description>
-            <input>(@call function\\list length([6, 7]) &gt;= 2) &amp; (@call function\\element([6, 7], 2) = 5)</input>
-            <output>false</output>
+            <description>Will not cause an error because list size is checked before getting the item, and so the third item (which would be an error) is never looked at.</description>
+            <input>(@call function\\list length([6, 7]) &lt; 3) | (@call function\\element([6, 7], 3) = 5)</input>
+            <output>true</output>
         </example>
         <example>
             <input>("a" = "b") | ("a" &lt;&gt; "b")</input>

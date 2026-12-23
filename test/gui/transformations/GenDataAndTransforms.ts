@@ -13,6 +13,9 @@ import { TypeState } from "../../../src/engine/expressions/transformations/expre
 import { ColumnId } from "../../../src/engine/identifiers/id/ColumnId.js";
 import { Aggregate } from "../../../src/engine/transformations/transformations/Aggregate.js";
 import { Calculate } from "../../../src/engine/transformations/transformations/Calculate.js";
+import { Concatenate } from "../../../src/engine/transformations/transformations/Concatenate.js";
+import { Join } from "../../../src/engine/transformations/transformations/Join.js";
+import type { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
 import { Filter } from "../../../src/engine/transformations/transformations/Filter.js";
 import { HideColumns } from "../../../src/engine/transformations/transformations/HideColumns.js";
 import { Sort } from "../../../src/engine/transformations/transformations/Sort.js";
@@ -72,17 +75,75 @@ export class GenDataAndTransforms extends Generator<TableManager>
             },
             // Filter:
             () => new Filter(mgr, TFunctionUtil.ILD, this.pickSrc(mgr, r).getId(), new BooleanLiteral(true)),
-            // Join: (Java: commented out, TODO avoid issue with duplicate column names from merging with self)
+            // Join: (Java: commented out, TODO avoid issue with duplicate column names from merging with self.
+            // Here the two sources are different tables, and small enough that the join stays small.)
+            () => this.makeJoin(mgr, r) ?? new Filter(mgr, TFunctionUtil.ILD, this.pickSrc(mgr, r).getId(), new BooleanLiteral(true)),
             // Hide:
             () => new HideColumns(mgr, TFunctionUtil.ILD, this.pickSrc(mgr, r).getId(), []),
             // Calculate:
             () => new Calculate(mgr, TFunctionUtil.ILD, this.pickSrc(mgr, r).getId(), new HashMap()),
-            // Concatenate: (Java: commented out, TODO fix issues with columns having different types)
+            // Concatenate: (Java: commented out, TODO fix issues with columns having different types.
+            // Here the sources are picked so that columns with the same name have the same type.)
+            () => this.makeConcatenate(mgr, r) ?? new Filter(mgr, TFunctionUtil.ILD, this.pickSrc(mgr, r).getId(), new BooleanLiteral(true)),
             // Aggregate:
             () => new Aggregate(mgr, TFunctionUtil.ILD, this.pickSrc(mgr, r).getId(), [new Pair(new ColumnId("Count"), IdentExpression.load(TypeState.GROUP_COUNT))], []),
             // R: (Java: commented out)
         ];
         mgr.record(genTransforms[r.nextInt(genTransforms.length)]!());
+    }
+
+    // A join of two different tables on a pair of columns of the same type, or null if there is no such pair.
+    private makeJoin(mgr: TableManager, r: SourceOfRandomness): Join | null
+    {
+        const tables = mgr.getAllTables();
+        const primary = tables[r.nextInt(tables.length)]!;
+        // Not the same table: the columns of both sides would get the same names:
+        const others = tables.filter(t => !t.getId().equals(primary.getId()));
+        if (others.length === 0)
+            return null;
+        const secondary = others[r.nextInt(others.length)]!;
+        const primaryData = primary.getData();
+        const secondaryData = secondary.getData();
+        // Joins are rows(primary) * rows(secondary) at worst, so stop them growing without limit:
+        if (primaryData.getLength() * secondaryData.getLength() > 400)
+            return null;
+        const pairs: Pair<ColumnId, ColumnId>[] = [];
+        for (const p of primaryData.getColumns())
+            for (const q of secondaryData.getColumns())
+                if (p.getType().getType().equals(q.getType().getType()))
+                    pairs.push(new Pair(p.getName(), q.getName()));
+        if (pairs.length === 0)
+            return null;
+        return new Join(mgr, TFunctionUtil.ILD, primary.getId(), secondary.getId(), r.nextBoolean(), [pairs[r.nextInt(pairs.length)]!]);
+    }
+
+    // A concatenation of two or three tables whose columns of the same name all have the same type, or null.
+    private makeConcatenate(mgr: TableManager, r: SourceOfRandomness): Concatenate | null
+    {
+        const tables = mgr.getAllTables();
+        const chosen: Table[] = [tables[r.nextInt(tables.length)]!];
+        const typeOf = new Map<string, DataType>();
+        for (const c of chosen[0]!.getData().getColumns())
+            typeOf.set(c.getName().getRaw(), c.getType().getType());
+        const wanted = r.nextInt(2, 4);
+        for (const t of tables)
+        {
+            if (chosen.length >= wanted)
+                break;
+            if (t.getData().getColumns().every(c => !typeOf.has(c.getName().getRaw()) || typeOf.get(c.getName().getRaw())!.equals(c.getType().getType())))
+            {
+                chosen.push(t);
+                for (const c of t.getData().getColumns())
+                    typeOf.set(c.getName().getRaw(), c.getType().getType());
+            }
+        }
+        if (chosen.length < 2)
+            return null;
+        const handling = [Concatenate.IncompleteColumnHandling.DEFAULT, Concatenate.IncompleteColumnHandling.OMIT, Concatenate.IncompleteColumnHandling.WRAPMAYBE][r.nextInt(3)]!;
+        // The marker column is called "Source", which would be a duplicate (an error) if a source has one
+        // already (e.g. it is a concatenation with a marker column itself):
+        const markerAllowed = !typeOf.has("Source");
+        return new Concatenate(mgr, TFunctionUtil.ILD, chosen.map(t => t.getId()), handling, markerAllowed && r.nextBoolean());
     }
 
     private pickSrc(mgr: TableManager, r: SourceOfRandomness): Table

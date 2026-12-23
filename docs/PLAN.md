@@ -2146,9 +2146,14 @@ Tests that Java ignores, or that were never written:
   GUI).
 
 Test-generator improvements (started 2026-12-23; done so far: `PropRunTransformation.test.ts:54`, a
-`testSortMultiple` test, and `TestRExecution.test.ts:178`, `:190`, the values of the AOV results):
-- `RowOps.test.ts:231`, `:259`; `PropRunTransformation.test.ts:242`; `TableEdits.test.ts:196`;
-  `GenDataAndTransforms.ts:75` (Join, duplicate column names) and `:80` (Concatenate, different types).
+`testSortMultiple` test, and `TestRExecution.test.ts:178`, `:190`, the values of the AOV results; `GenDataAndTransforms.ts` now generates Joins and Concatenates, see below):
+- `RowOps.test.ts:231`, `:259`; `PropRunTransformation.test.ts:242`; `TableEdits.test.ts:196`.
+- `GenDataAndTransforms.ts` (done): a Join is of two different tables (the Java's problem was joining a table
+  with itself, which gives its columns the same names) on a pair of same-typed columns; a Concatenate is of
+  tables whose same-named columns have the same type. One more case was found: concatenating a table that
+  has a "Source" marker column, with the marker on, gives "Duplicate column names" (the engine's own TODO,
+  `Concatenate.ts:193`). The generator avoids it; whether the engine should instead rename the marker is
+  for the owner to decide.
 - Expressions: `GenExpressionValueForwards.ts:132` (RaiseExpression back), `:633` (match expressions);
   `GenValueBaseE.ts:18`, `:23`; `BackwardsFunction.ts:152`; `BackwardsMatch.ts:115`, `:121`;
   `BackwardsNumbers.ts:86` (division by zero); `GenNonsenseExpression.ts:181`; `TFunctionUtil.ts:149`.

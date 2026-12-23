@@ -6,6 +6,8 @@
  @call function\\from text to(type{[(a:Boolean, b:Number{m})]}, "[(a:True, b:0), (a:FALSE, b:-1.6)]") = ([(a:true, b:0{m}), (a:false, b:-1.6{m})])
  @call function\\to text(true) = ("true")
  @call function\\to text(65{m}) = ("65")
+ @call function\\to text(-1.5{m}) = ("-1.5")
+ @call function\\to text([1, 2, 3]) = ("[1, 2, 3]")
 
 ==* t//Readable//Showable//Equatable
 == x//@typevar t

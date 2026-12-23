@@ -12,6 +12,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 JARS="$ROOT/reference/jars"
 XML="$ROOT/reference/columnal/xml/src/main"
+# The stylesheets are the original's (in $XML/xslt); the documents they are applied to are ours, in
+# resources/funcdoc and resources/help (once identical to the original's, and now edited here).
+DOCS="$ROOT/resources"
 OUT="$ROOT/test/engine/functions/golden/funcdoc"
 
 fetch() # path file
@@ -37,8 +40,8 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-java -cp "$CP" net.sf.saxon.Transform -xi:on -s:"$XML/funcdoc/_all.xml" -xsl:"$XML/xslt/funcdoc-types-and-mini.xsl" -o:"$TMP/dummy.txt" myOutputDir="$OUT"
-for f in "$XML"/funcdoc/*.xml; do
+java -cp "$CP" net.sf.saxon.Transform -xi:on -s:"$DOCS/funcdoc/_all.xml" -xsl:"$XML/xslt/funcdoc-types-and-mini.xsl" -o:"$TMP/dummy.txt" myOutputDir="$OUT"
+for f in "$DOCS"/funcdoc/*.xml; do
     name="$(basename "$f" .xml)"
     [ "$name" = "_all" ] && continue
     java -cp "$CP" net.sf.saxon.Transform -xi:on -s:"$f" -xsl:"$XML/xslt/extract-tests.xsl" -o:"$OUT/$name.test"
@@ -48,7 +51,7 @@ ls "$OUT"
 HELP_OUT="$ROOT/test/gui-logic/utility-gui/golden/help"
 rm -rf "$HELP_OUT"
 mkdir -p "$HELP_OUT" "$TMP/help"
-for f in "$XML"/help/*.xml; do
+for f in "$DOCS"/help/*.xml; do
     java -cp "$CP" net.sf.saxon.Transform -s:"$f" -xsl:"$XML/xslt/make-help-indiv.xsl" -o:"$TMP/dummy.txt" myOutputDir="$TMP/help"
 done
 cp "$TMP"/help/*_en.properties "$HELP_OUT"/
@@ -59,8 +62,8 @@ ls "$HELP_OUT"
 # file whose root is functionDocumentation.  scripts/funcdoc/funcdocHtml.mjs should give the same.
 PAGES_OUT="$ROOT/test/gui-logic/lex-editor/golden"
 mkdir -p "$PAGES_OUT" "$TMP/pages"
-java -cp "$CP" net.sf.saxon.Transform -xi:on -s:"$XML/funcdoc/_all.xml" -xsl:"$XML/xslt/funcdoc-indiv-html.xsl" -o:"$TMP/dummy.txt" myOutputDir="$TMP/pages"
-for f in "$XML"/funcdoc/*.xml; do
+java -cp "$CP" net.sf.saxon.Transform -xi:on -s:"$DOCS/funcdoc/_all.xml" -xsl:"$XML/xslt/funcdoc-indiv-html.xsl" -o:"$TMP/dummy.txt" myOutputDir="$TMP/pages"
+for f in "$DOCS"/funcdoc/*.xml; do
     grep -q "<functionDocumentation" "$f" || continue
     java -cp "$CP" net.sf.saxon.Transform -s:"$f" -xsl:"$XML/xslt/funcdoc-joined-html.xsl" -o:"$TMP/pages/$(basename "$f" .xml).html"
 done

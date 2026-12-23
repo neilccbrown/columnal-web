@@ -99,7 +99,14 @@
             <inputArg>65{m}</inputArg>
             <output>"65"</output>
         </example>
-        <!-- TODO add more examples -->
+        <example>
+            <inputArg>-1.5{m}</inputArg>
+            <output>"-1.5"</output>
+        </example>
+        <example>
+            <inputArg>[1, 2, 3]</inputArg>
+            <output>"[1, 2, 3]"</output>
+        </example>
     </function>
     
     <function name="extract number">

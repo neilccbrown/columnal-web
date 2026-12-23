@@ -253,7 +253,9 @@ describe("the recipes' tables, as shown", () =>
     async function shown(made: Table, rows: number, columns: number): Promise<string[][]>
     {
         const cell = (r: number, c: number): string | undefined => document.querySelector(`[data-table="${made.getId().getRaw()}"] .row[data-row="${r}"] .cell[data-col="${c}"]`)?.textContent.trim();
-        await vi.waitUntil(() => cell(rows - 1, columns - 1) !== undefined && cell(rows, 0) === undefined);
+        // (The cells exist before their text is drawn, so also wait for each to have its text: all the values
+        // these tests expect are non-blank.)
+        await vi.waitUntil(() => cell(rows, 0) === undefined && Array.from({ length: rows }, (_r, r) => Array.from({ length: columns }, (_c, c) => cell(r, c))).flat().every(t => t !== undefined && t !== ""));
         return Array.from({ length: rows }, (_r, r) => Array.from({ length: columns }, (_c, c) => cell(r, c)!));
     }
 

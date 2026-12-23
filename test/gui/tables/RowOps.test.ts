@@ -228,7 +228,7 @@ test("propTestInsertRow", () => checkProperty([new GenImmediateData(), new GenRa
     // Position when sorted is simply the number before it in sort order:
     const positionPostSort = beforeDefault;
 
-    // TODO check for default data in inserted spot
+    // (The default data in the inserted spot is checked by the exports of both tables, below.)
 
     await scrollToRow(a, srcData.getId().getRaw(), targetNewRow === 0 ? targetNewRow : targetNewRow - 1);
     // Row still there, but data from the row after it.  (Java's checkVisibleRowData looked for the
@@ -256,8 +256,20 @@ test("propTestInsertRow", () => checkProperty([new GenImmediateData(), new GenRa
     }
 
     await exportToCSVAndCheck(grid(a).grid, display(a, srcData.getId().getRaw()), "After inserting " + targetNewRow, expectedSrcContent);
-    // TODO sort expected output
-    //exportToCSVAndCheck("After inserting " + targetNewRow, expectedCalcContent, calculated.getId());
+
+    // The sorted table: the source's rows with the new default row in, stably sorted by the sort column (so
+    // the default row comes after any equal rows that were before it, as beforeDefault above counts):
+    const sortColumnIndex = srcData.getData().getColumns().findIndex(c => c.getName().equals(sortBy.getName()));
+    const valuesByColumn = srcData.getData().getColumns().map(column =>
+    {
+        const values = Array.from({ length: srcData.getData().getLength() }, (_, i) => column.getType().getCollapsed(i));
+        values.splice(targetNewRow, 0, column.getDefaultValue()!);
+        return values;
+    });
+    const sortedOrder = valuesByColumn[0]!.map((_, i) => i).sort((x, y) => Utility.compareValues(valuesByColumn[sortColumnIndex]![x]!, valuesByColumn[sortColumnIndex]![y]!));
+    const expectedCalcContent: (readonly [string, readonly string[]])[] = srcData.getData().getColumns().map((column, c) =>
+        [column.getName().getRaw(), sortedOrder.map(i => DataTypeUtility.valueToString(valuesByColumn[c]![i]!))] as const);
+    await exportToCSVAndCheck(grid(a).grid, display(a, calculated.getId().getRaw()), "Sorted after inserting " + targetNewRow, expectedCalcContent);
 }, { trials: 5 }), 300_000);
 
 async function triggerRowLabelContextMenu(a: RenderedApp, id: string, targetRow: number): Promise<void>

@@ -20,6 +20,7 @@ import { Decimal } from "../../../src/engine/java/JavaBigDecimal.js";
 import { HashMap } from "../../../src/engine/java/HashMap.js";
 import { JavaRandom } from "../../../src/engine/java/JavaRandom.js";
 import { Aggregate } from "../../../src/engine/transformations/transformations/Aggregate.js";
+import { Concatenate } from "../../../src/engine/transformations/transformations/Concatenate.js";
 import { Calculate } from "../../../src/engine/transformations/transformations/Calculate.js";
 import { Filter } from "../../../src/engine/transformations/transformations/Filter.js";
 import { ManualEdit } from "../../../src/engine/transformations/transformations/ManualEdit.js";
@@ -193,9 +194,15 @@ function addTransforms(manager: TableManager, srcId: TableId, depth: number, tar
         assertSameLastIdent(newCol, (t as Aggregate).getColumnExpressions()[0]!.getSecond());
     });
 
-    // TODO concatenate some of the others
+    // A concatenation of the source with itself, which has the same columns and so is checked for renames
+    // by name alone.  (It isn't built upon further, to keep the number of tables down.)
+    const concatId = new TableId(ch(r) + srcId.getRaw() + " then Concatenate");
+    const concat = new Concatenate(manager, new Table.InitialLoadDetails(concatId, null, targetPos, null), [srcId, srcId], Concatenate.IncompleteColumnHandling.DEFAULT, false);
+    manager.record(concat);
+    transformPositions.set(concatId.getRaw(), targetPos);
+    targetPos = nextPos(concat);
 
-    const derived = [sortId, filterId, calculateId, manualId, agg1Id, agg2Id];
+    const derived = [sortId, filterId, calculateId, manualId, agg1Id, agg2Id, concatId];
     for (const tableId of derived)
     {
         const list = unavailableTables.get(srcId.getRaw()) ?? [];
@@ -209,8 +216,8 @@ function addTransforms(manager: TableManager, srcId: TableId, depth: number, tar
     {
         for (const tableId of derived)
         {
-            // Can't build on Aggregate as different columns:
-            if (!tableId.equals(agg1Id) && !tableId.equals(agg2Id))
+            // Can't build on Aggregate as different columns (or on the concatenation, for size):
+            if (!tableId.equals(agg1Id) && !tableId.equals(agg2Id) && !tableId.equals(concatId))
                 targetPos = addTransforms(manager, tableId, depth, targetPos, unavailableTables, r, transformPositions, postRenameChecks);
         }
     }

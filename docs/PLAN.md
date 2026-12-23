@@ -2147,8 +2147,10 @@ Tests that Java ignores, or that were never written:
 
 Test-generator improvements (started 2026-12-23; done so far: `PropRunTransformation.test.ts:54`, a
 `testSortMultiple` test, and `TestRExecution.test.ts:178`, `:190`, the values of the AOV results; `GenDataAndTransforms.ts` now generates Joins and Concatenates, see below):
-- `RowOps.test.ts:231`, `:259`; `TableEdits.test.ts:196`. (`PropRunTransformation.test.ts:242` is done: `testConcatFailures`,
-  a missing source and differing column types, with each way of handling incomplete columns.)
+- Done: `RowOps.test.ts:231`, `:259` (`propTestInsertRow` also checks the sorted table's export, with the new
+  default row stably sorted into place); `TableEdits.test.ts:196` (a Concatenate of the source with itself
+  among the derived tables); `PropRunTransformation.test.ts:242` (`testConcatFailures`: a missing source and
+  differing column types, with each way of handling incomplete columns).
 - `GenDataAndTransforms.ts` (done): a Join is of two different tables (the Java's problem was joining a table
   with itself, which gives its columns the same names) on a pair of same-typed columns; a Concatenate is of
   tables whose same-named columns have the same type. One more case was found: concatenating a table that

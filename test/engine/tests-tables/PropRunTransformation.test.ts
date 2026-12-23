@@ -3,10 +3,10 @@ import { describe } from "vitest";
 import type { TableDataRowIndex } from "../../../src/engine/anns/Annotations.js";
 import type { Column } from "../../../src/engine/data/data/Column.js";
 import type { RecordSet } from "../../../src/engine/data/data/RecordSet.js";
-import { CallExpression, ComparisonExpression, IdentExpression, NumericLiteral, type Expression } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
+import { BooleanLiteral, CallExpression, ComparisonExpression, IdentExpression, NumericLiteral, type Expression } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
 import { FunctionList } from "../../../src/engine/functions/transformations/function/FunctionList.js";
 import { ColumnId } from "../../../src/engine/identifiers/id/ColumnId.js";
-import type { TableId } from "../../../src/engine/identifiers/id/TableId.js";
+import { TableId } from "../../../src/engine/identifiers/id/TableId.js";
 import { HashMap } from "../../../src/engine/java/HashMap.js";
 import { Decimal, ZERO } from "../../../src/engine/java/JavaBigDecimal.js";
 import { immutableMapBuilderPut } from "../../../src/engine/java/JavaCollections.js";
@@ -22,10 +22,11 @@ import type { DataTypeValue } from "../../../src/engine/types/data/datatype/Data
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
 import { UserException } from "../../../src/engine/utility-error/error/UserException.js";
 import { IdentifierUtility } from "../../../src/engine/utility/utility/IdentifierUtility.js";
+import { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
 import { Utility } from "../../../src/engine/utility/utility/Utility.js";
 import type { Value } from "../../../src/engine/utility/utility/Value.js";
 import { assertThat, Matchers } from "../../support/hamcrest.js";
-import { assertEquals, assertTrue, assumeTrue, fail } from "../../support/junit.js";
+import { assertEquals, assertThrows, assertTrue, assumeTrue, fail } from "../../support/junit.js";
 import { BooleanGenerator, propertyTest } from "../../support/quickcheck.js";
 import { TBasicUtil } from "../tests-basic/fixtures/data/TBasicUtil.js";
 import { GenRandom } from "../tests-basic/fixtures/gen/GenRandom.js";
@@ -271,7 +272,27 @@ describe("PropRunTransformation", () =>
         }
     });
 
-    // TODO test more concat failure cases
+    propertyTest("testConcatFailures", [new GenImmediateData(), new GenRandom()], (original: GenImmediateData.ImmediateData_Mgr, r: JavaRandom) =>
+    {
+        const src = original.dataFirst();
+
+        // A source which doesn't exist:
+        const missing = new Concatenate(original.mgr, TFunctionUtil.ILD, [src.getId(), new TableId("No such table")], IncompleteColumnHandling.DEFAULT, false);
+        assertThrows(UserException, () => missing.getData());
+
+        // Same column name with differing types in the sources (a calculated copy with one column made boolean):
+        const columns = src.getData().getColumns().filter(c => !c.getType().getType().equals(DataType.BOOLEAN));
+        assumeTrue(columns.length > 0);
+        const changed = columns[r.nextInt(columns.length)]!.getName();
+        const calculated = new Calculate(original.mgr, TFunctionUtil.ILD, src.getId(), new HashMap([[changed, new BooleanLiteral(true)]]));
+        original.mgr.record(calculated);
+        for (const handling of [IncompleteColumnHandling.DEFAULT, IncompleteColumnHandling.OMIT, IncompleteColumnHandling.WRAPMAYBE])
+        {
+            const differing = new Concatenate(original.mgr, TFunctionUtil.ILD, [src.getId(), calculated.getId()], handling, false);
+            const error = assertThrows(UserException, () => differing.getData());
+            assertTrue("Error should mention the differing types, was: " + error.getLocalizedMessage(), error.getLocalizedMessage().includes("differing types"));
+        }
+    });
 
     propertyTest("testSuccessfulHide", [new GenImmediateData()], (original: GenImmediateData.ImmediateData_Mgr) =>
     {

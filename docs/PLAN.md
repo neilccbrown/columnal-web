@@ -2076,6 +2076,86 @@ Steps (each a checkpoint with the project owner):
    `main` (enabled with the owner, as it publishes); a licences page linking webR's source (GPLv3), the
    fonts' and Columnal's licences.
 
+### Carry-overs: TODOs found in the code (scanned 2026-12-23)
+
+A scan of the code for `TODO` notices, kept here as the list of what was intended to be done next. Most are
+carried over from the Java. None is scheduled; each is a candidate for a later phase. Locations are
+`file:line` as of the scan, so lines may have moved.
+
+**Query the owner first.** Before doing any item below, ask the owner if it is non-obvious (the intended
+behaviour isn't clear from the code or the Java), or if it would change behaviour in a way that conflicts
+with the Java app or with another item here. Don't pick an answer silently. In particular, ask before:
+the paste, the Excel and number-parsing items (they change what is accepted), and restoring the tests that
+Java ignores (some may be ignored because the behaviour is wrong, not just unfinished).
+
+User-facing features and behaviour:
+- Pasting into selected cells does nothing (Java's was a TODO too): `RectangularTableCellSelection.ts:48`,
+  `docs/gui-spec/grid.md:104`.
+- Excel import: report an error (`ExcelImporter.ts:55`); offer the sheet list as an import choice (`:89`).
+- Import dialogs: show progress while downloading (`ImportURLDialog.vue:109`); a tickbox for excluding
+  nested HTML tables (`HTMLImporter.ts:109`); "TODO display" in `TextImporter.ts:100`.
+- Linked tables: prompt to transform to a non-linked table (`LinkedDataSource.ts:52`).
+- Data loading: check that data rows have an even length and error if not, allowing and ignoring blank
+  lines (`DataSource.ts:70`, `:102`); warn on bad content but keep it for writing again
+  (`TableManager.ts:364`).
+- Number parsing: make the comma-stripping a parameter (`NumericColumnStorage.ts:61`); support `.` as the
+  thousands separator and `,` as the decimal point (`GuessFormat.ts:652`).
+- Concatenate: guard against a duplicate "Source" column name (`Concatenate.ts:193`).
+- Calculate: allow renames backwards through dependencies (`Calculate.ts:241`).
+- Expression editor: quick fixes for `<>` (`NotEqualExpression.ts:32`) and for wrapping an operand in
+  `to.string` (`StringConcatExpression.ts:68`); replacement within match clauses (`MatchExpression.ts:175`);
+  hyperlink truncated items to show their full value (`Expression.ts:130`); keep the scroll position in the
+  completion list (`LexCompletionList.ts:179`); the "see the Java" stub (`ExpressionSaver.ts:728`).
+- Other GUI: whether the table hat shows the calculations when there are one or two (`TableHat.ts:126`);
+  selecting an entire table (`EntireTableSelection.ts:33`); take the number-format settings from
+  NumberEntry (`NumberColumnFormatter.ts:43`).
+
+Type system and engine gaps:
+- Return the actual type literal once the GADT is defined: `TypeLiteralExpression.ts:120`, `:136`, `:142`,
+  `UnitLiteralExpression.ts:55`, `TypeOf.ts:32`, `TypeManager.ts:63`, `:66`.
+- Unit variables: `UnitExpression.ts:131`, `TypeManager.ts:248`.
+- `IfThenElseExpression.ts:175`, `:180` (stub returns); `IdentExpression.ts:60` (resolver listener) and
+  `:276` (a more specific `checkType` error).
+- Units: save the string source, not just the canonical rational (`UnitManager.ts:434`).
+- Smaller: type-variable substitutions for `IdentTypeExpression.ts:38`; list truncation
+  (`DataTypeUtility.ts:762`); a styled string (`:822`); `@typevar` resolving like a plain ident
+  (`JellyType.ts:172`); check that units and types match (`ClipboardUtils.ts:86`); remove the prefix, and
+  treat "maybe blank" as a tagged type (`ImporterUtility.ts:63-64`).
+- Utility: log and send back the error (`Utility.ts:451`); the last column isn't handled, and the comment
+  says it should fail a test (`Utility.ts:1322`); the delay is wrong if the delay feature is used
+  (`Workers.ts:36`).
+- Performance and cleanup: compress (`RWrite.ts:326`); `BigDecimalMath.ts:178` special cases; fewer `add`
+  calls (`NumericColumnStorage.ts:218`); the signature in its own file (`FunctionDefinition.ts:121`); deep
+  copy of patterns (`MatchExpression.ts:336`).
+- Functions: document and put back the string functions and the date conversion functions
+  (`FunctionList.ts:109`, `:130`).
+
+Docs and resources:
+- Book: `data-immutability.ad:19,21` (mention manual edit, and a bare TODO); `transformations-filter.ad:37`
+  (examples); `types-tagged.ad:31` (screenshot).
+- Function docs: more examples (`conversion.xml:102`); list tables (`operators.xml:171`, `:194`); a join
+  example (`:56`); special cases for types (`:277`, `:288`); `mini` mandatory in `funcdoc.xsd:145`.
+
+Tests that Java ignores, or that were never written:
+- Ignored in Java: `ExpressionQuickFixSyntax` (four tests) and `ExpressionQuickFixType` ("fix the scoping
+  issue"), in both `test/gui` and `test/gui-logic`; `PropFormat` (the class); `ExpressionEditorInvalid`;
+  four in `TableEdits.test.ts`; `ExpressionEditor.test.ts:184`; `BlankMainWindow.test.ts:221`.
+- Failing placeholder: `HideColumns.test.ts:102` (`expect.fail("TODO check for no-columns error")`).
+- Never written: `PropGridOverlap.test.ts:88`; `TestExpressionExplanation.test.ts:247`;
+  `TestRExecution.test.ts:178`, `:190` (compare values); `TextImporter.ts:121` (test code to operate the
+  GUI).
+
+Test-generator improvements:
+- `RowOps.test.ts:231`, `:259`; `PropRunTransformation.test.ts:54`, `:242`; `TableEdits.test.ts:196`;
+  `GenDataAndTransforms.ts:75` (Join, duplicate column names) and `:80` (Concatenate, different types).
+- Expressions: `GenExpressionValueForwards.ts:132` (RaiseExpression back), `:633` (match expressions);
+  `GenValueBaseE.ts:18`, `:23`; `BackwardsFunction.ts:152`; `BackwardsMatch.ts:115`, `:121`;
+  `BackwardsNumbers.ts:86` (division by zero); `GenNonsenseExpression.ts:181`; `TFunctionUtil.ts:149`.
+- Formats: `GenFormat.ts:63`, `:78`, `:94`; `GenFormattedData.ts:76`, `:78`, `:119`;
+  `GenImmediateData.ts:55`.
+- Other: `PropTypecheck.test.ts:137`; `PropTypecheckIndividual.test.ts:358`; `TestUnit.test.ts:132`;
+  `TestLoadSaveExpression.test.ts:27`.
+
 ## 5. Main risks and how to handle them
 
 1. **Numeric semantics.** Java BigDecimal has scale, and DECIMAL128 rounding plus the

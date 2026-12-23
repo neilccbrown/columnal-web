@@ -2154,11 +2154,19 @@ Test-generator improvements (started 2026-12-23; done so far: `PropRunTransforma
   has a "Source" marker column, with the marker on, gives "Duplicate column names" (the engine's own TODO,
   `Concatenate.ts:193`). The generator avoids it; whether the engine should instead rename the marker is
   for the owner to decide.
-- Expressions: `GenExpressionValueForwards.ts:132` (RaiseExpression back), `:633` (match expressions);
-  `GenValueBaseE.ts:18`, `:23`; `BackwardsFunction.ts:152`; `BackwardsMatch.ts:115`, `:121`;
-  `BackwardsNumbers.ts:86` (division by zero); `GenNonsenseExpression.ts:181`; `TFunctionUtil.ts:149`.
-- Formats: `GenFormat.ts:63`, `:78`, `:94`; `GenFormattedData.ts:76`, `:78`, `:119`;
-  `GenImmediateData.ts:55`.
+- Expressions, done: `GenExpressionValueForwards.ts:132` (RaiseExpression is generated again, for a number
+  without a unit, to a power of 1 to 3). Not done, each an open-ended "generate more kinds" with no spec in
+  the code (ask the owner which kinds matter before starting): `GenExpressionValueForwards.ts:633` (match
+  expressions valid for all types); `GenValueBaseE.ts:18`, `:23` (more varied unit expressions);
+  `BackwardsFunction.ts:152` (more functions); `BackwardsMatch.ts:115`, `:121` (text replace, date
+  manipulation); `BackwardsNumbers.ts:86` (division by zero: needs a decision on what the expected error is);
+  `GenNonsenseExpression.ts:181`; `TFunctionUtil.ts:149` (more higher-order types).
+- Formats, done: `GenFormat.ts:78` (text is quoted with `"` or `'`, or not at all, and separators are kept in
+  quoted text, `GenFormattedData.ts:119`) and `GenFormat.ts:94` (one-column files; 300 trials of
+  `testGuessFormat` pass with them). Not done: `GenFormat.ts:63` (tag and boolean columns),
+  `GenFormattedData.ts:76` (X-or-blank columns) and `:78` (random spaces, random content): all change what
+  `GuessFormat` has to guess, so they need the owner's view on what it should do. `GenImmediateData.ts:55`
+  also open.
 - Other: `PropTypecheck.test.ts:137`; `PropTypecheckIndividual.test.ts:358`; `TestUnit.test.ts:132`;
   `TestLoadSaveExpression.test.ts:27`.
 

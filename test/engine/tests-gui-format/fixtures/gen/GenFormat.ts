@@ -37,7 +37,7 @@ export class GenFormat extends Generator<GuessFormat.FinalTextFormat>
         const garbageBeforeTitle = 0; //sourceOfRandomness.nextInt(0, 10);
         const garbageAfterTitle = 0; //sourceOfRandomness.nextInt(0, 5);
         const columns: ColumnInfo[] = [];
-        const columnCount = sourceOfRandomness.nextInt(2, 15);
+        const columnCount = sourceOfRandomness.nextInt(1, 15);
         for (let i = 0; i < columnCount; i++)
         {
             const dateFormats: DateTimeFormatter[] = new DateTimeInfo(DateTimeInfo.DateTimeType.YEARMONTHDAY).getFlexibleFormatters().flatMap(l => l);
@@ -75,7 +75,10 @@ export class GenFormat extends Generator<GuessFormat.FinalTextFormat>
             canEncode(charset, ci.type.unit.getDisplayPrefix()) : true)
         );
 
-        return GenFormat.f(garbageBeforeTitle + garbageAfterTitle + (hasTitle ? 1 : 0), [...columns], sep, ""/*TODO */, sourceOfRandomness.choose(possibleCharsets));
+        // Quote text entries, with either quote character or none.  The quote is only found by guessing if
+        // there is a text column to show it:
+        const quote = columns.some(c => c.type instanceof TextColumnType) ? sourceOfRandomness.choose(["", "\"", "'"]) : "";
+        return GenFormat.f(garbageBeforeTitle + garbageAfterTitle + (hasTitle ? 1 : 0), [...columns], sep, quote, sourceOfRandomness.choose(possibleCharsets));
     }
 
     public override doShrink(_random: SourceOfRandomness, larger: GuessFormat.FinalTextFormat): GuessFormat.FinalTextFormat[]
@@ -91,7 +94,7 @@ export class GenFormat extends Generator<GuessFormat.FinalTextFormat>
             if (reducedCols.every(c => GenFormat.canBeBlank(c)) || reducedCols.every(c => c.type instanceof TextColumnType || c.type instanceof BlankColumnType))
                 continue;
             const smaller = GenFormat.f(larger.trimChoice.trimFromTop, reducedCols, larger.initialTextFormat.separator, larger.initialTextFormat.quote, Charset.forName("UTF-8"));
-            if (reducedCols.length >= 2) // TODO allow one column
+            if (reducedCols.length >= 1)
                 r.push(smaller);
         }
         return r;

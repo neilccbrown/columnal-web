@@ -78,6 +78,10 @@ export class GenFormattedData extends Generator<GenFormattedData.FormatAndData>
                 // TODO add random spaces, randomise content using generators
 
                 let entry = "";
+                // What is written to the text file, if not the same as the entry (which the HTML has):
+                let fileEntry: string | null = null;
+                const quote = format.initialTextFormat.quote ?? "";
+                const quoted = quote !== "";
 
                 if (c.type instanceof NumericColumnType)
                 {
@@ -116,10 +120,9 @@ export class GenFormattedData extends Generator<GenFormattedData.FormatAndData>
                         // Get rid of any characters which can't be saved in that encoding:
                         // (Java tests each char on its own, so a surrogate pair is removed too)
                         str = [...str.split("")].filter(ch => canEncode(format.initialTextFormat.charset, ch)).join("");
-                        // TODO quote separators instead of removing them:
-                        if (format.initialTextFormat.quote !== null)
-                            str = javaReplace(str, format.initialTextFormat.quote, format.initialTextFormat.quote + format.initialTextFormat.quote);
-                        if (format.initialTextFormat.separator !== null)
+                        // Without quoting, the separators can't be in the text, so remove them.  With quoting they
+                        // can, and are kept (the quotes are added, and doubled in the text, when written below):
+                        if (!quoted && format.initialTextFormat.separator !== null)
                             str = javaReplace(str, format.initialTextFormat.separator, "");
 
                         // Check that the string isn't blank, otherwise we'll think it's a blank column:
@@ -152,6 +155,8 @@ export class GenFormattedData extends Generator<GenFormattedData.FormatAndData>
                     }
                     data.push(DataTypeUtility.value(str));
                     entry += str;
+                    if (quoted)
+                        fileEntry = quote + javaReplace(str, quote, quote + quote) + quote;
                 }
                 else if (c.type instanceof CleanDateColumnType)
                 {
@@ -174,7 +179,7 @@ export class GenFormattedData extends Generator<GenFormattedData.FormatAndData>
                 }
                 else
                     throw new Error("UnsupportedOperationException: Missing case for column columntype? " + c.type.constructor.name);
-                line += entry;
+                line += fileEntry ?? entry;
                 if (i < columnTypes.length - 1)
                     line += String(format.initialTextFormat.separator);
 

@@ -5,7 +5,7 @@ import { ColumnUtility } from "../../../../../src/engine/data/data/ColumnUtility
 import { KnownLengthRecordSet } from "../../../../../src/engine/data/data/KnownLengthRecordSet.js";
 import { MemoryBooleanColumn } from "../../../../../src/engine/data/data/MemoryBooleanColumn.js";
 import type { RecordSet } from "../../../../../src/engine/data/data/RecordSet.js";
-import { AddSubtractExpression, AndExpression, ArrayExpression, BooleanLiteral, CallExpression, ComparisonExpression, DivideExpression, EqualExpression, FieldAccessExpression, IdentExpression, IfThenElseExpression, NotEqualExpression, NumericLiteral, OrExpression, RecordExpression, StringConcatExpression, StringLiteral, TemporalLiteral, TimesExpression, TypeLiteralExpression, type Expression } from "../../../../../src/engine/expressions/transformations/expression/Expressions.js";
+import { AddSubtractExpression, AndExpression, ArrayExpression, BooleanLiteral, CallExpression, ComparisonExpression, DivideExpression, EqualExpression, FieldAccessExpression, IdentExpression, IfThenElseExpression, NotEqualExpression, NumericLiteral, OrExpression, RaiseExpression, RecordExpression, StringConcatExpression, StringLiteral, TemporalLiteral, TimesExpression, TypeLiteralExpression, type Expression } from "../../../../../src/engine/expressions/transformations/expression/Expressions.js";
 import { TypePrimitiveLiteral } from "../../../../../src/engine/expressions/transformations/expression/type/TypeExpressions.js";
 import { FunctionList } from "../../../../../src/engine/functions/transformations/function/FunctionList.js";
 import { ColumnId } from "../../../../../src/engine/identifiers/id/ColumnId.js";
@@ -129,7 +129,14 @@ export class GenExpressionValueForwards extends GenExpressionValueBase
                     const denominator = g.make(DataType.number(new NumberInfo(denomUnit)), maxLevels - 1);
                     // We avoid divide by zeros and return -7 in that case (arbitrary pick unlikely to come up by accident/bug):
                     return g.map2(numerator, denominator, (top, bottom) => Utility.compareValues(bottom, DataTypeUtility.value(ZERO)) === 0 ? DataTypeUtility.value(n(-7)) : Utility.divideNumbers(top as Decimal, bottom as Decimal), (topE, bottomE) => IfThenElseExpression.unrecorded(new EqualExpression([bottomE, new NumericLiteral(ZERO, g.makeUnitExpression(denomUnit))], false), new NumericLiteral(n(-7), g.makeUnitExpression(displayInfo.getUnit())), new DivideExpression(topE, bottomE)));
-                }, /* TODO put RaiseExpression back again (see the Java) */
+                }, ...(displayInfo.getUnit().equals(Unit.SCALAR) ? [() => {
+                    // Raising to a small positive integer power.  (Only for a scalar result: raising a number
+                    // with a unit needs the exponent to be a literal, and the base's unit to be a root of the result's.)
+                    const exponent = n(r.nextInt(1, 4));
+                    const base = g.make(type, maxLevels - 1);
+                    const results = base.getFirst().map(v => DataTypeUtility.value(Utility.raiseNumber(Utility.cast(v, Decimal), exponent)));
+                    return g.num(results, new RaiseExpression(base.getSecond(), new NumericLiteral(exponent, g.makeUnitExpression(Unit.SCALAR))));
+                }] : []),
                 () => {
                     const runningTotals: Decimal[] = g.replicate(DataTypeUtility.value(n(1)));
                     let runningUnit = Unit.SCALAR;

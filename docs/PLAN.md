@@ -2145,8 +2145,9 @@ Tests that Java ignores, or that were never written:
   `TestRExecution.test.ts:178`, `:190` (compare values); `TextImporter.ts:121` (test code to operate the
   GUI).
 
-Test-generator improvements:
-- `RowOps.test.ts:231`, `:259`; `PropRunTransformation.test.ts:54`, `:242`; `TableEdits.test.ts:196`;
+Test-generator improvements (started 2026-12-23; done so far: `PropRunTransformation.test.ts:54`, a
+`testSortMultiple` test, and `TestRExecution.test.ts:178`, `:190`, the values of the AOV results):
+- `RowOps.test.ts:231`, `:259`; `PropRunTransformation.test.ts:242`; `TableEdits.test.ts:196`;
   `GenDataAndTransforms.ts:75` (Join, duplicate column names) and `:80` (Concatenate, different types).
 - Expressions: `GenExpressionValueForwards.ts:132` (RaiseExpression back), `:633` (match expressions);
   `GenValueBaseE.ts:18`, `:23`; `BackwardsFunction.ts:152`; `BackwardsMatch.ts:115`, `:121`;

@@ -34,6 +34,16 @@ import { configureWebR } from "../fixtures/webR.js";
 // Installing tibble (the first time) and loading it take a while in Node:
 const R_TIMEOUT = 120_000;
 
+// Relative comparison, as R's floating-point results can differ in the last digits between builds:
+function assertNumbersClose(expected: readonly number[], actual: readonly number[]): void
+{
+    assertEquals(expected.length, actual.length);
+    for (let i = 0; i < expected.length; i++)
+    {
+        assertTrue("Expected " + expected[i] + " but found " + actual[i], Math.abs(expected[i]! - actual[i]!) <= Math.abs(expected[i]!) * 1e-9);
+    }
+}
+
 describe("TestRExecution", () =>
 {
     beforeAll(() => configureWebR());
@@ -175,7 +185,15 @@ describe("TestRExecution", () =>
             }
         }());
         assertEquals([...expected].sort(), [...fields].sort());
-        // TODO compare values
+        // Scalars and small lists, compared exactly or to within floating-point error (the big
+        // vectors, effects and fitted values and so on, are covered by the field names above):
+        const record = TBasicUtil.getAllCollapsedDataValid(recordSet.getColumns()[0]!.getType(), recordSet.getLength())[0] as RecordMap;
+        const field = (name: string): string => DataTypeUtility._test_valueToString(record.getField(name as ExpressionIdentifier));
+        assertEquals("[0, 1, 1]", field("assign"));
+        assertEquals("3", field("rank"));
+        assertEquals("147", field("df residual"));
+        assertEquals("RecordMap{values={Species=contr.treatment}}", field("contrasts"));
+        assertNumbersClose([0.246, 1.08, 1.78], field("coefficients").slice(1, -1).split(", ").map(parseFloat));
     }, R_TIMEOUT);
 
     test("testAOVSummary", async () =>
@@ -187,7 +205,16 @@ describe("TestRExecution", () =>
             [], new Map()), false)[0]!.getSecond();
         assertEquals([new ColumnId("Df"), new ColumnId("F value"), new ColumnId("Mean Sq"), new ColumnId("Pr F"), new ColumnId("Sum Sq")], recordSet.getColumnIds());
         assertEquals(2, recordSet.getLength());
-        // TODO values
+        // Values from R's documentation example (the `iris` data), with the last row's F and p-value missing:
+        const column = (name: string) => TBasicUtil.getAllCollapsedDataValid(recordSet.getColumn(new ColumnId(name)).getType(), recordSet.getLength()).map(v => DataTypeUtility._test_valueToString(v));
+        const optionalNumber = (text: string): number | null => text === "TaggedValue{0: null}" ? null : parseFloat(/^TaggedValue\{1: (.*)\}$/.exec(text)![1]!);
+        assertEquals(["2", "147"], column("Df"));
+        assertNumbersClose([80.41333333333331, 6.1566], column("Sum Sq").map(parseFloat));
+        assertNumbersClose([40.206666666666656, 0.041881632653061225], column("Mean Sq").map(parseFloat));
+        assertNumbersClose([960.0071468018059], [optionalNumber(column("F value")[0]!)!]);
+        assertEquals(null, optionalNumber(column("F value")[1]!));
+        assertNumbersClose([4.169445839444119e-85], [optionalNumber(column("Pr F")[0]!)!]);
+        assertEquals(null, optionalNumber(column("Pr F")[1]!));
     }, R_TIMEOUT);
 
     test("testCO2", async () =>

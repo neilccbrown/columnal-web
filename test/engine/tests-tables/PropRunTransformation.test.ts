@@ -51,8 +51,6 @@ describe("PropRunTransformation", () =>
 
         const sort = new Sort(srcTable.mgr, TFunctionUtil.ILD, srcTable.dataFirst().getId(), [new Pair(sortBy.getName(), direction)]);
 
-        // TODO sort by multiple columns, too
-
         // Java: StreamEx.pairMap over adjacent values, checking none is out of order
         const sorted = [...TTableUtil.streamFlattened(sort.getData().getColumn(sortBy.getName()))];
         const inOrder = sorted.slice(1).map((b, i) =>
@@ -70,6 +68,40 @@ describe("PropRunTransformation", () =>
             return cmp <= 0;
         });
         assertTrue("Sorting by " + sortBy.getName().toString() + " " + direction.toString() + ":\n" + src.debugGetVals(), !inOrder.includes(false));
+        // Check that the same set of rows is present:
+        assertEquals(TTableUtil.getRowFreq(src), TTableUtil.getRowFreq(sort.getData()));
+    });
+
+    propertyTest("testSortMultiple", [new GenImmediateData(), new GenRandom()], (srcTable: GenImmediateData.ImmediateData_Mgr, r: JavaRandom) =>
+    {
+        // Pick two or more distinct columns (in a random order), each with its own direction:
+        const src = srcTable.dataFirst().getData();
+        const available = [...src.getColumns()];
+        assumeTrue(available.length >= 2);
+        const sortBy: Pair<ColumnId, Direction>[] = [];
+        const count = 2 + r.nextInt(available.length - 1);
+        for (let i = 0; i < count; i++)
+        {
+            const column = available.splice(r.nextInt(available.length), 1)[0]!;
+            sortBy.push(new Pair(column.getName(), r.nextBoolean() ? Direction.ASCENDING : Direction.DESCENDING));
+        }
+
+        const sort = new Sort(srcTable.mgr, TFunctionUtil.ILD, srcTable.dataFirst().getId(), sortBy);
+        const sortedColumns = sortBy.map(p => [...TTableUtil.streamFlattened(sort.getData().getColumn(p.getFirst()))]);
+
+        // Adjacent rows must be in order: the first sort column decides, and later ones only break ties.
+        const length = sort.getData().getLength();
+        for (let row = 1; row < length; row++)
+        {
+            let cmp = 0;
+            for (let i = 0; i < sortBy.length && cmp === 0; i++)
+            {
+                cmp = Utility.compareValues(sortedColumns[i]![row - 1]!, sortedColumns[i]![row]!);
+                if (sortBy[i]!.getSecond() === Direction.DESCENDING)
+                    cmp = -cmp;
+            }
+            assertTrue("Sorting by " + sortBy.map(p => p.getFirst().toString() + " " + p.getSecond().toString()).join(", ") + ", rows " + (row - 1) + " and " + row + " are out of order:\n" + sort.getData().debugGetVals(), cmp <= 0);
+        }
         // Check that the same set of rows is present:
         assertEquals(TTableUtil.getRowFreq(src), TTableUtil.getRowFreq(sort.getData()));
     });

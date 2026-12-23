@@ -2146,9 +2146,20 @@ Docs and resources:
   - `mini` mandatory in `funcdoc.xsd:145`: no function has a `mini` yet, so each would need its text written.
 
 Tests that Java ignores, or that were never written:
-- Ignored in Java: `ExpressionQuickFixSyntax` (four tests) and `ExpressionQuickFixType` ("fix the scoping
-  issue"), in both `test/gui` and `test/gui-logic`; `PropFormat` (the class); `ExpressionEditorInvalid`;
-  four in `TableEdits.test.ts`; `ExpressionEditor.test.ts:184`; `BlankMainWindow.test.ts:221`.
+- Ignored in Java, tried again (2026-12-23): `testUnmatchedIfFix1`-`3` (both the `test/gui` and `test/gui-logic`
+  copies) and `testLoadSaveInvalid` (`ExpressionEditorInvalid`, 20 trials) pass, so are restored. Still skipped
+  and why: `testColumnToListFix1` ("TODO re-enable this and get it passing") and `testAsType1` ("TODO fix the
+  scoping issue") fail, as the fixes aren't offered, so each is a feature to build; `testUnclosedInternal3b`
+  (`ExpressionEditor.test.ts:184`, bare "TODO") fails (the editor shows `@iffunction\\number\abs(5@then[0@else…`
+  where it expects spaces); `testListBracketFix1` and `testColumnFromListFix1` were ignored in Java as
+  perhaps not worth having, `testListBracketFix3` as disabled by the move to `@table` references,
+  `testUnknownIdents` as not checkable, `testPos16` and `testPosIncomplete6` without a reason: all of these are
+  for the owner to decide whether to keep.
+- Still stubs: `PropFormat` (the non-GUI halves are in `PropFormatNoGUI.test.ts`, so the GUI halves of
+  `testGuessFormatGUI` and the rest remain), four in `TableEdits.test.ts` (`testAddColumnAtRight`,
+  `testAddColumnBeforeAfter`, `testTableDrag`, `testChangeColumnType`: Java's bodies exist, in
+  `reference/columnal/tests-gui-tables/.../TestTableEdits.java`, so each is a new GUI test to write),
+  `BlankMainWindow.test.ts:221` (`propUndoAddAndEditData`) and `PropExpressionEditor.test.ts` (`testEntry`).
 - Failing placeholder: `HideColumns.test.ts:102` (`expect.fail("TODO check for no-columns error")`).
 - Never written: `PropGridOverlap.test.ts:88`; `TestExpressionExplanation.test.ts:247`;
   `TestRExecution.test.ts:178`, `:190` (compare values); `TextImporter.ts:121` (test code to operate the

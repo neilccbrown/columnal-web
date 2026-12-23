@@ -17,8 +17,8 @@ import { settle } from "../base/editorDisplay.js";
 import { enterAndDeleteSmartBrackets } from "../base/enterType.js";
 import { GenInvalidExpressionSource } from "./GenInvalidExpressionSource.js";
 
-// Java: @Ignore // TODO restore
-test.skip("testLoadSaveInvalid", () => checkProperty([new GenInvalidExpressionSource()], async (invalid: string) =>
+// (Java: @Ignore // TODO restore.  It passes here.)
+test("testLoadSaveInvalid", () => checkProperty([new GenInvalidExpressionSource()], async (invalid: string) =>
 {
     const dummyManager = new DummyManager();
     const expressionEditorA = await makeExpressionEditor(dummyManager, null);

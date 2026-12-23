@@ -56,11 +56,8 @@ describe("TestExpressionQuickFixSyntax", () =>
     test("testUnmatchedBracketFix1", () => testFix("(1+2", "", ExpressionUtil.makeCssClass(")"), "(1 + 2)"));
     test("testUnmatchedBracketFix2", () => testFix("[1+2", "", ExpressionUtil.makeCssClass("]"), "[1 + 2]"));
     test("testUnmatchedBracketFix3", () => testFix("([0];[1)", "", ExpressionUtil.makeCssClass("]"), "([0] ; [1])"));
-    // @Ignore in Java: "TODO fix and re-enable"
-    test.skip("testUnmatchedIfFix1", () => testFix("@iftrue@then0@else1", "", ExpressionUtil.makeCssClass("@endif"), "@if true @then 0 @else 1 @endif"));
-    // @Ignore in Java: "TODO fix and re-enable"
-    test.skip("testUnmatchedIfFix2", () => testFix("@iftrue", "", ExpressionUtil.makeCssClass("@then@else@endif"), "@if true @then @invalidops () @else @invalidops () @endif"));
-    // @Ignore in Java: "TODO fix and re-enable"
-    test.skip("testUnmatchedIfFix3", () => testFix("@iftrue@endif", "", ExpressionUtil.makeCssClass("@then@else"), "@if true @then @invalidops () @else @invalidops () @endif"));
+    test("testUnmatchedIfFix1", () => testFix("@iftrue@then0@else1", "", ExpressionUtil.makeCssClass("@endif"), "@if true @then 0 @else 1 @endif"));
+    test("testUnmatchedIfFix2", () => testFix("@iftrue", "", ExpressionUtil.makeCssClass("@then@else@endif"), "@if true @then @invalidops () @else @invalidops () @endif"));
+    test("testUnmatchedIfFix3", () => testFix("@iftrue@endif", "", ExpressionUtil.makeCssClass("@then@else"), "@if true @then @invalidops () @else @invalidops () @endif"));
     test("testUnmatchedIfFix4", () => testFix("@if1@else", "1", ExpressionUtil.makeCssClass("@then"), "@invalidops(@unfinished \"^aif\", 1, @unfinished \"^athen\", @invalidops (), @unfinished \"^aelse\", @invalidops ())"));
 });

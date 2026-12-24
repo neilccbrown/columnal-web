@@ -413,7 +413,7 @@ watchEffect(() =>
       class="expand-arrow expand-right"
       :class="{ 'expand-right-header': r < 0 }"
       title="Click to add column"
-      :style="{ left: geometry.left + geometry.width + 'px', top: geometry.top + (HEADER + r) * ROW + 'px', width: grid.getColumnWidth(display.getPosition().columnIndex + display.info.columnNames.length) + 'px', height: ROW + 'px' }"
+      :style="{ left: geometry.left + geometry.width + 'px', top: geometry.top + (HEADER + r) * ROW + 'px', height: ROW + 'px' }"
       @mousedown.stop
       @click.stop="tableActions?.addColumn(display, null)"
     >
@@ -677,6 +677,12 @@ watchEffect(() =>
     color: var(--expand-arrow-color);
     font: inherit;
     cursor: pointer;
+}
+/* The add-column arrows take only as much room as row labels of three digits, not the whole column */
+.expand-right {
+    width: calc(3ch + 8px);
+    font-family: var(--font-mono);
+    font-size: var(--row-label-font-size);
 }
 /* (Java whitened all of a table's add-row, or add-column, arrows while one was hovered) */
 .expand-arrow:hover {

@@ -262,6 +262,27 @@ describe("Projects", () =>
         expect([...document.querySelectorAll(".recent-project")].map(e => e.textContent?.trim())).toEqual(["First", "Second"]);
     });
 
+    // (Not in Java.)  The initial window's example projects: choosing one makes a new project that is
+    // a copy of it, named for it (with a number if that name is taken), and opens it.
+    test("an example project opens as a new project of its own", async () =>
+    {
+        const a = app = await renderApp();
+        await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-initial-example-sunspots")));
+        await waitForLoaded();
+        const first = shownProject()!;
+        const project = await a.store.get(first);
+        expect(project?.name).toBe("Sunspot cycles");
+        expect(project?.content).toContain("Sunspots");
+        expect(project?.content).toContain("TRANSFORMATION @BEGIN");
+
+        // A second time makes another, rather than reopening that one:
+        a.rerender(null);
+        await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-initial-example-sunspots")));
+        await waitForLoaded();
+        expect(shownProject()).not.toBe(first);
+        expect((await a.store.get(shownProject()!))?.name).toBe("Sunspot cycles 2");
+    });
+
     test("menu shortcuts, but not while a dialog is open", async () =>
     {
         const a = app = await renderApp([{ name: "P", content: GRID_FIXTURE }], 0);

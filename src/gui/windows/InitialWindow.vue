@@ -11,6 +11,7 @@ import { openBook } from "../book.js";
 import { keepStorage } from "../offline.js";
 import { t } from "../i18n.js";
 import { useAppContext } from "../project/appContext.js";
+import { EXAMPLE_PROJECTS, type ExampleProject } from "../project/examples.js";
 import type { ProjectSummary } from "../project/ProjectStore.js";
 import OpenProjectDialog from "./OpenProjectDialog.vue";
 import { recentProjectItems } from "./recentMenu.js";
@@ -35,6 +36,19 @@ async function openProject(id: string): Promise<void>
 {
     await context.store.usedProject(id);
     context.showProject(id);
+}
+
+// A new project that is a copy of an example (named for it, with a number if that name is taken)
+async function openExample(example: ExampleProject): Promise<void>
+{
+    keepStorage();
+    const content = await example.load();
+    const names = new Set((await context.store.list()).map(p => p.name));
+    const base = t(example.name);
+    let name = base;
+    for (let i = 2; names.has(name); i += 1)
+        name = base + " " + i;
+    context.showProject(await context.store.create(name, content));
 }
 
 // (Java's Exit is left out: closing the tab does it)
@@ -142,6 +156,27 @@ function recentKeydown(e: KeyboardEvent): void
                 {{ p.name }}
               </div>
             </div>
+          </div>
+        </section>
+        <section class="initial-section-example">
+          <h2 class="initial-heading">
+            {{ t("initial.example.title") }}
+          </h2>
+          <div
+            v-for="example in EXAMPLE_PROJECTS"
+            :key="example.id"
+            class="indented"
+          >
+            <button
+              type="button"
+              :class="makeId('initial.example.' + example.id)"
+              @click="openExample(example)"
+            >
+              {{ t(example.name) }}
+            </button>
+            <p>
+              {{ t(example.detail) }}
+            </p>
           </div>
         </section>
       </div>

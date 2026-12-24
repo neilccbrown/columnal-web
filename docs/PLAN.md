@@ -2160,10 +2160,19 @@ Tests that Java ignores, or that were never written:
   `testAddColumnBeforeAfter`, `testTableDrag`, `testChangeColumnType`: Java's bodies exist, in
   `reference/columnal/tests-gui-tables/.../TestTableEdits.java`, so each is a new GUI test to write),
   `BlankMainWindow.test.ts:221` (`propUndoAddAndEditData`) and `PropExpressionEditor.test.ts` (`testEntry`).
-- Failing placeholder: `HideColumns.test.ts:102` (`expect.fail("TODO check for no-columns error")`).
-- Never written: `PropGridOverlap.test.ts:88`; `TestExpressionExplanation.test.ts:247`;
-  `TestRExecution.test.ts:178`, `:190` (compare values); `TextImporter.ts:121` (test code to operate the
-  GUI).
+- Failing placeholder `HideColumns.test.ts:102`: done (2026-12-24). The branch is unreachable (the test hides at
+  most one fewer column than there are), so it now throws "should not hide every column". What hiding every
+  column should do isn't specified, in Java either; for the owner.
+- Tried 2026-12-24, still not done:
+  - `PropGridOverlap.test.ts:88` (`checkHorizSorted`, commented out in Java too): switched on in `testLoad`, it
+    fails (e.g. an area that started left of another ends at column 45 against 6), so the grid does not
+    keep areas in their original horizontal order. Either that is not meant to hold (then the check stays
+    off) or the grid should do it: for the owner.
+  - `TestExpressionExplanation.test.ts:247` (the "mega" match, commented out in Java): restored with
+    `RecordMap` for the record value, it fails on the explanation tree. The expectation was hand-written
+    and may never have matched; not yet worked out whether it or the engine is wrong.
+- Never written: `TextImporter.ts:121` (test code to operate the GUI). (`TestRExecution.test.ts:178`, `:190`
+  are done, see below.)
 
 Test-generator improvements (started 2026-12-23; done so far: `PropRunTransformation.test.ts:54`, a
 `testSortMultiple` test, and `TestRExecution.test.ts:178`, `:190`, the values of the AOV results; `GenDataAndTransforms.ts` now generates Joins and Concatenates, see below):

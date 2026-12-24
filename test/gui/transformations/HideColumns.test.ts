@@ -98,8 +98,10 @@ test("testHideColumns", () => checkProperty([new GenImmediateData({ numTables: {
 
 async function checkActualVisibleColumns(a: RenderedApp, columnIdsLeft: readonly ColumnId[]): Promise<void>
 {
+    // The test never hides every column (it hides at most one fewer than there are), so there is always one to check.
+    // (What hiding all of them should do isn't specified, in Java either: its "TODO check for no-columns error".)
     if (columnIdsLeft.length === 0)
-        expect.fail("TODO check for no-columns error");
+        throw new Error("The test should not hide every column");
     const grid = a.mainWindow()!.grid()!.grid;
     for (let i = 0; i < columnIdsLeft.length; i++)
     {

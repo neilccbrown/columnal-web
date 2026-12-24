@@ -75,16 +75,17 @@ describe("grid layout", () =>
 
     it("keeps the grid lines on the column edges while scrolling (testGridLines)", async () =>
     {
-        const { scroller } = await renderGrid(wideTableFile(10, 3));
+        const { grid, scroller } = await renderGrid(wideTableFile(10, 3));
+        const first = grid.grid.getColumnWidth(0);
         const canvas = scroller.firstElementChild as HTMLElement;
         for (let i = 0; i < 100; i++)
         {
             await scrollBy(scroller, 29, 0);
             const xs = [...canvas.querySelectorAll<HTMLElement>(".grid-vline")].map(l => parseFloat(l.style.left));
-            // In view: the first column is 20 px, the rest 100 px, so the lines are at 19, 119, 219, ...:
+            // In view: the first column fits the row labels, the rest 100 px, so the lines are at first - 1, first + 99, ...:
             expect(xs.length).toBeGreaterThanOrEqual(Math.ceil(WINDOW_WIDTH / 100));
             for (const x of xs)
-                expect((x + 1 - 20) % 100).toBe(0);
+                expect((x + 1 - first) % 100).toBe(0);
             expect(new Set(xs).size).toBe(xs.length);
             expect(Math.min(...xs)).toBeLessThanOrEqual(scroller.scrollLeft + 100);
             expect(Math.max(...xs)).toBeGreaterThanOrEqual(scroller.scrollLeft + scroller.clientWidth - 1);
@@ -141,14 +142,15 @@ describe("grid layout", () =>
         const { grid, scroller } = await renderGrid(wideTableFile(10, 5));
         const bar = page.getByTestId("column-resize-bar");
         const cellLeft = (text: string) => page.getByText(text, { exact: true }).element().getBoundingClientRect().left;
-        // The table is at column 1, so C0 is column 1, whose right edge is at 20 + 100:
+        // The table is at column 1, so C0 is column 1, whose right edge is at the first column's width + 100:
+        const first = grid.grid.getColumnWidth(0);
         const before = cellLeft("2001");
-        await userEvent.dragAndDrop(bar, bar, { sourcePosition: { x: 120, y: 5 }, targetPosition: { x: 170, y: 5 } });
+        await userEvent.dragAndDrop(bar, bar, { sourcePosition: { x: first + 100, y: 5 }, targetPosition: { x: first + 150, y: 5 } });
         expect(grid.grid.getColumnWidth(1)).toBe(150);
         await vi.waitUntil(() => cellLeft("2001") === before + 50);
-        // The first column (20 px) can't be resized:
-        await userEvent.dragAndDrop(bar, bar, { sourcePosition: { x: 20, y: 5 }, targetPosition: { x: 60, y: 5 } });
-        expect(grid.grid.getColumnWidth(0)).toBe(20);
+        // The first column can't be resized:
+        await userEvent.dragAndDrop(bar, bar, { sourcePosition: { x: first, y: 5 }, targetPosition: { x: first + 40, y: 5 } });
+        expect(grid.grid.getColumnWidth(0)).toBe(first);
         // A double click fits C1 (column 2) to its name and type labels:
         await userEvent.dblClick(bar, { position: { x: 270, y: 5 } });
         const name = scroller.querySelector<HTMLElement>('.column-name[data-abs-col="2"]')!;

@@ -227,6 +227,16 @@ export class VirtualGrid extends GridWithColumnWidths
         this.setColumnWidth(CellPosition.col(columnIndex), width, false);
     }
 
+    /** TS-only: sets the width of the first column, which holds the row labels of the tables in column 1. */
+    public setFirstColumnWidth(width: number): void
+    {
+        if (width === this.firstColumnWidth)
+            return;
+        this.firstColumnWidth = width;
+        this.cachedColumnLeftX = null;
+        this.updateSizeAndPositions();
+    }
+
     public setColumnWidth(columnIndex: AbsColIndex, width: number, sizedByUser: boolean): void
     {
         // This is an exact comparison, but that happens if you double-click empty column:

@@ -6,7 +6,7 @@ import { capturePointer } from "../pointer.js";
 // its tables, handles the keyboard and mouse, and is its Display.  Tables are moved by dragging their
 // name row (Java: HeadedDisplay's MoveDestination overlays, with VirtualGrid's nudge scrolling).  A
 // cell is edited in a DocumentTextField over it (Java: DataCellSupplier's cell, expanded while focused).
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, shallowRef, useTemplateRef, watch, watchEffect } from "vue";
 import { CellPosition } from "../../engine/data/data/CellPosition.js";
 import type { ExplanationInfo, ExplanationSegment } from "../engine/protocol.js";
 import { Pair } from "../../engine/utility-adt/utility/adt/Pair.js";
@@ -81,6 +81,33 @@ const highlightShapes = computed(() =>
         return { rect: { left: left + "px", top: top + "px", width: width + "px", height: height + "px" }, centre, path: to === null ? null : arrowPath(centre, to) };
     });
 });
+// The first column's width fits the row labels of the tables in column 1 (0 with none), see GridTable.vue's
+// row labels; the digits are in the row labels' 10 px mono font, and 8 px is their padding:
+let labelCanvas: HTMLCanvasElement | null = null;
+function digitWidth(): number
+{
+    labelCanvas ??= document.createElement("canvas");
+    const ctx = labelCanvas.getContext("2d");
+    const style = scroller.value === null ? null : getComputedStyle(scroller.value);
+    if (ctx === null || style === null)
+        return 6;
+    ctx.font = `${style.getPropertyValue("--row-label-font-size") || "10px"} ${style.getPropertyValue("--font-mono") || "monospace"}`;
+    const w = ctx.measureText("0").width;
+    return w > 0 ? w : 6;
+}
+watchEffect(() =>
+{
+    layout.track();
+    let digits = 0;
+    for (const d of props.displays)
+    {
+        d.sizeVersion.track();
+        if (d.getPosition().columnIndex === 1 && d.currentKnownRows > 0 && d.info.display !== "COLLAPSED")
+            digits = Math.max(digits, Math.max(2, String(d.currentKnownRows).length));
+    }
+    props.grid.setFirstColumnWidth(digits === 0 ? 0 : Math.ceil(digits * digitWidth() + 8));
+});
+
 // How many times a table's window has changed (Java's tests counted layouts):
 let windowChanges = 0;
 

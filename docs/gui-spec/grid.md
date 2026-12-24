@@ -13,7 +13,7 @@ Web: `src/gui/grid/` (`EngineGrid.vue`, `TableGrid.vue`, `GridTable.vue`, `GridT
 
 ## Layout
 
-- Rows are 24 px. The first column is 20 px; the others 100 px unless resized. The grid extends 10 columns
+- Rows are 24 px. The first column holds the row labels of the tables in column 1, so (TS-only) its width fits them, and is 0 with none; the others 100 px unless resized. The grid extends 10 columns
   right of and 20 rows below the tables (`new VirtualGrid(…, 10, 20)`), and to fill the view.
 - Grid lines on each column's right edge and each row's bottom edge, over the empty background.
 - Each table: the table name row (header background; a transformation's is darker), then the column

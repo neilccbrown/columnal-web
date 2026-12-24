@@ -59,6 +59,7 @@ export class RaiseExpression extends BinaryOpExpression
             if (numeratorOne && denominatorOne)
             {
                 // Raising to power 1, just leave type as-is (but it must still be a number, with any units):
+                // PORT-NOTE: Java did not check this, so a non-number such as a tag raised to 1 typechecked: a Java bug, fixed.
                 if (onError.recordError(this, TypeExp.unifyTypes(lhsTypeFinal, new NumTypeExp(this, new UnitExp(new MutUnitVar())))) === null)
                     return null;
                 return new Expression.CheckedExp(lhsTypeFinal, typeState);

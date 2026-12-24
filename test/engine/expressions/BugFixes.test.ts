@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import type { ExpressionIdentifier } from "../../../src/engine/anns/Annotations.js";
 import { ErrorAndTypeRecorderStorer } from "../../../src/engine/expressions/transformations/expression/ErrorAndTypeRecorderStorer.js";
-import { AddSubtractExpression, CallExpression, IdentExpression, LambdaExpression, NumericLiteral, type Expression } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
+import { AddSubtractExpression, BooleanLiteral, CallExpression, IdentExpression, LambdaExpression, NumericLiteral, RaiseExpression, type Expression } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
 import { FunctionList } from "../../../src/engine/functions/transformations/function/FunctionList.js";
 import { StringWithinIndex } from "../../../src/engine/functions/transformations/function/StringWithinIndex.js";
 import { Decimal } from "../../../src/engine/java/JavaBigDecimal.js";
@@ -40,6 +40,21 @@ describe("Java bug fixes", () =>
         const errors = new ErrorAndTypeRecorderStorer();
         call.checkExpression(TFunctionUtil.dummyColumnLookup(), TFunctionUtil.createTypeState(typeManager), errors);
         expect(errors.getAllErrors().map(e => e.toPlain())).toContain("Invalid call target: @function(x) @then x @endfunction");
+    });
+
+    // Java's RaiseExpression.checkBinaryOp, for a power of 1, left the left-hand type as it was without
+    // checking it was a number, so a boolean or a tag raised to 1 type checked.
+    test("RaiseExpression to the power 1 needs a number", () =>
+    {
+        const typeManager = new TypeManager(new UnitManager());
+        const check = (e: Expression): string[] =>
+        {
+            const errors = new ErrorAndTypeRecorderStorer();
+            e.checkExpression(TFunctionUtil.dummyColumnLookup(), TFunctionUtil.createTypeState(typeManager), errors);
+            return errors.getAllErrors().map(x => x.toPlain());
+        };
+        expect(check(new RaiseExpression(num(3), num(1)))).toEqual([]);
+        expect(check(new RaiseExpression(new BooleanLiteral(true), num(1))).length).toBeGreaterThan(0);
     });
 
     // Java's StringWithinIndex (not in FunctionList) never calculated the item asked for.

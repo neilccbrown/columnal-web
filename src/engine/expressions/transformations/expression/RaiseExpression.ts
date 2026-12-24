@@ -58,7 +58,9 @@ export class RaiseExpression extends BinaryOpExpression
             const denominatorOne = r.getDen() === 1n;
             if (numeratorOne && denominatorOne)
             {
-                // Raising to power 1, just leave type as-is:
+                // Raising to power 1, just leave type as-is (but it must still be a number, with any units):
+                if (onError.recordError(this, TypeExp.unifyTypes(lhsTypeFinal, new NumTypeExp(this, new UnitExp(new MutUnitVar())))) === null)
+                    return null;
                 return new Expression.CheckedExp(lhsTypeFinal, typeState);
             }
             else if (numeratorOne || denominatorOne)

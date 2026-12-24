@@ -384,7 +384,9 @@ test("testDeleteColumn", async () =>
         }
         else
         {
-            const { element, point } = withItemInBounds(".column-title", grid, grid.getSelection()!.getSelectionDisplayRectangle());
+            // (The page's rows can still be catching up with the scroll, so look again until the title is there)
+            const find = (): ReturnType<typeof withItemInBounds> => withItemInBounds(".column-title", grid, grid.getSelection()!.getSelectionDisplayRectangle());
+            const { element, point } = await vi.waitUntil(() => { try { return find(); } catch { return false; } }).catch(() => find());
             await clickAt(element, point, "right");
             await vi.waitUntil(() => document.querySelector(".context-menu") !== null);
             const deleteItem = document.querySelector(".id-virtGrid-column-delete");

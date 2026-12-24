@@ -67,6 +67,21 @@ const calcArrow = (): HTMLElement | undefined => [...document.querySelectorAll<H
 // all the tables' arrows match alike (and on CI it sometimes clicked T's)
 async function clickCalcArrow(): Promise<void>
 {
+    // (The grid's first column is sized to the row labels once the tables' rows are known, which moves the
+    // arrow: so it is clicked once it has stayed put for a while)
+    let last = "";
+    let stableSince = 0;
+    await vi.waitUntil(() =>
+    {
+        const r = calcArrow()?.getBoundingClientRect();
+        const now = r === undefined ? "" : `${r.left},${r.top}`;
+        if (now !== last)
+        {
+            last = now;
+            stableSince = performance.now();
+        }
+        return now !== "" && performance.now() - stableSince > 300;
+    });
     const arrow = calcArrow()!.getBoundingClientRect();
     const grid = document.querySelector("[data-testid=grid]")!.getBoundingClientRect();
     await userEvent.click(page.getByTestId("grid"), { position: { x: arrow.left + arrow.width / 2 - grid.left, y: arrow.top + arrow.height / 2 - grid.top } });

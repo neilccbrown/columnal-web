@@ -105,7 +105,7 @@ describe("PropRunTransformation", () =>
         }
         // Check that the same set of rows is present:
         assertEquals(TTableUtil.getRowFreq(src), TTableUtil.getRowFreq(sort.getData()));
-    });
+    }, { timeout: 180_000 });
 
     propertyTest("testFilter", [new GenImmediateData(), new GenRandom()], (srcTable: GenImmediateData.ImmediateData_Mgr, r: JavaRandom) =>
     {

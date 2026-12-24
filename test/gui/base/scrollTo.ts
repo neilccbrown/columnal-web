@@ -60,29 +60,42 @@ export async function scrollTo(target: Element): Promise<void>
  */
 export async function keyboardMoveTo(virtualGrid: VirtualGrid, target: CellPosition): Promise<void>
 {
-    const r = new JavaRandom(target.rowIndex * 100 + target.columnIndex);
-    const bypassGUI = r.nextInt(10) !== 1;
-    if (bypassGUI)
-        virtualGrid._test_keyboardMoveTo(target);
-    else
+    // Tables still showing (a table's header, or its rows, arriving) change what the arrow keys step over, so
+    // wait for the page to catch up first, and if the selection still isn't there, once more:
+    // it is the page's timing, on a loaded machine, that decides, not the target
+    await settled();
+    for (let attempt = 0; ; attempt++)
     {
-        const pageHeight = virtualGrid.calcPageHeight();
-        // Control-Home goes to 1,1 not 0,0 hence the -1 in the subsequent loops:
-        await userEvent.keyboard(isMac() ? "{Meta>}{Home}{/Meta}" : "{Control>}{Home}{/Control}");
-        // First go to correct row:
-        for (let i = 0; i < Math.floor((target.rowIndex - 1) / pageHeight); i++)
-            await userEvent.keyboard("{PageDown}");
-        for (let i = 0; i < (target.rowIndex - 1) % pageHeight; i++)
-            await userEvent.keyboard("{ArrowDown}");
-        const maxAttempts = target.columnIndex + 1;
-        for (let attempts = 0; (virtualGrid.getSelection()?.positionToEnsureInView().columnIndex ?? Number.MAX_SAFE_INTEGER) < target.columnIndex && attempts < maxAttempts; attempts++)
-            await userEvent.keyboard("{ArrowRight}");
+        const r = new JavaRandom(target.rowIndex * 100 + target.columnIndex);
+        const bypassGUI = r.nextInt(10) !== 1;
+        if (bypassGUI)
+            virtualGrid._test_keyboardMoveTo(target);
+        else
+        {
+            const pageHeight = virtualGrid.calcPageHeight();
+            // Control-Home goes to 1,1 not 0,0 hence the -1 in the subsequent loops:
+            await userEvent.keyboard(isMac() ? "{Meta>}{Home}{/Meta}" : "{Control>}{Home}{/Control}");
+            // First go to correct row:
+            for (let i = 0; i < Math.floor((target.rowIndex - 1) / pageHeight); i++)
+                await userEvent.keyboard("{PageDown}");
+            for (let i = 0; i < (target.rowIndex - 1) % pageHeight; i++)
+                await userEvent.keyboard("{ArrowDown}");
+            const maxAttempts = target.columnIndex + 1;
+            for (let attempts = 0; (virtualGrid.getSelection()?.positionToEnsureInView().columnIndex ?? Number.MAX_SAFE_INTEGER) < target.columnIndex && attempts < maxAttempts; attempts++)
+                await userEvent.keyboard("{ArrowRight}");
+        }
+        // Wait for smooth scroll to finish (Java slept 300 ms):
+        await waitForScrollToStop();
+        const selection = virtualGrid.getSelection();
+        const there = selection !== null && (selection.isExactly(target) || selection.getActivateTarget().equals(target));
+        if (there || attempt >= 2)
+        {
+            expect(there,
+                `Selected is ${String(selection)} aiming for ${target.toString()} focus owner is ${describeElement(getFocusOwner())}${bypassGUI ? " bypassed GUI" : " used GUI"} (after ${attempt + 1} attempts)`).toBe(true);
+            return;
+        }
+        await settled();
     }
-    // Wait for smooth scroll to finish (Java slept 300 ms):
-    await waitForScrollToStop();
-    const selection = virtualGrid.getSelection();
-    expect(selection !== null && (selection.isExactly(target) || selection.getActivateTarget().equals(target)),
-        `Selected is ${String(selection)} aiming for ${target.toString()} focus owner is ${describeElement(getFocusOwner())}${bypassGUI ? " bypassed GUI" : " used GUI"}`).toBe(true);
 }
 
 /**

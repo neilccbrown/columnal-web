@@ -27,6 +27,7 @@ import { enterExpression, EntryBracketStatus } from "./enterExpression.js";
 import { push, write } from "./keyboard.js";
 import { keyboardMoveTo } from "./scrollTo.js";
 import { settled } from "./settled.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 /** Java: testEntry_Impl.  The app is given to setApp as soon as it is made (for the test to close). */
 export async function testEntryImpl(expressionValue: ExpressionValue, r: JavaRandom, setApp: (a: RenderedApp) => void, ...qualifiedIdentsToEnterInFull: string[]): Promise<void>
@@ -34,7 +35,7 @@ export async function testEntryImpl(expressionValue: ExpressionValue, r: JavaRan
     // Java: TAppUtil.openDataAsTable
     const content = savedFile(manager =>
     {
-        manager.getTypeManager()._test_copyTaggedTypesFrom(expressionValue.typeManager);
+        copyTaggedTypes(manager.getTypeManager(), expressionValue.typeManager);
         manager.record(new ImmediateDataSource(manager, new Table.InitialLoadDetails(expressionValue.tableId, null, CellPosition.ORIGIN.offsetByRowCols(1, 1), null), new EditableRecordSet(expressionValue.recordSet)));
     });
     const a = await renderApp([{ name: "P", content }], 0);

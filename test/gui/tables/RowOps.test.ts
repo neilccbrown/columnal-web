@@ -32,6 +32,7 @@ import { clickAt } from "../base/clickTableLocation.js";
 import { keyboardMoveTo, keyboardMoveToTableCell } from "../base/scrollTo.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { settled } from "../base/settled.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -86,7 +87,7 @@ test("propTestDeleteRow", () => checkProperty([new CompositeGenerator<Expression
     let calculatedId = "";
     const content = savedFile(manager =>
     {
-        manager.getTypeManager()._test_copyTaggedTypesFrom(expressionValue.typeManager);
+        copyTaggedTypes(manager.getTypeManager(), expressionValue.typeManager);
 
         const srcData = new ImmediateDataSource(manager, new Table.InitialLoadDetails(expressionValue.tableId, null, CellPosition.ORIGIN.offsetByRowCols(1, 1), null), new EditableRecordSet(expressionValue.recordSet));
         manager.record(srcData);

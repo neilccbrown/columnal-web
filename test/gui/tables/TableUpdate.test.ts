@@ -36,6 +36,7 @@ import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { settled } from "../base/settled.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -159,8 +160,8 @@ async function createTables(colA: GenTypeAndValueGen.TypeAndValueGen, colB: GenT
 {
     const content = savedFile(dummy =>
     {
-        dummy.getTypeManager()._test_copyTaggedTypesFrom(colA.getTypeManager());
-        dummy.getTypeManager()._test_copyTaggedTypesFrom(colB.getTypeManager());
+        copyTaggedTypes(dummy.getTypeManager(), colA.getTypeManager());
+        copyTaggedTypes(dummy.getTypeManager(), colB.getTypeManager());
 
         const origRecordSet = new EditableRecordSet([
             ColumnUtility.makeImmediateColumn(colA.getType(), new ColumnId("A" as ExpressionIdentifier), replicate(tableLength, () => Either.right(colA.makeValue())), colA.makeValue()),

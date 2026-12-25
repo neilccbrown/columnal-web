@@ -29,6 +29,7 @@ import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/T
 import { DummyManager } from "../../engine/tests-functions/fixtures/DummyManager.js";
 import { GenDataTypeMaker } from "../../engine/tests-functions/fixtures/gen/type/GenDataTypeMaker.js";
 import { Generator, type GenerationStatus, type SourceOfRandomness } from "../../support/quickcheck.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 // Most of the transformations are currently identity transform or similar,
 // but that's fine for the manual edit test.
@@ -54,7 +55,7 @@ export class GenDataAndTransforms extends Generator<TableManager>
         this.addTransformation(mgr, random);
 
         // Must copy at end, as types are generated while adding tables:
-        mgr.getTypeManager()._test_copyTaggedTypesFrom(dataTypeMaker.getTypeManager());
+        copyTaggedTypes(mgr.getTypeManager(), dataTypeMaker.getTypeManager());
 
         return mgr;
     }

@@ -41,6 +41,7 @@ import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { settled } from "../base/settled.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -86,7 +87,7 @@ test("testAggregate", () => checkProperty([new GenRandom()], async (r: JavaRando
     let columns: ColumnDetails[] = [];
     // First add split variable:
     const splitType = genTypeAndValueGen.generate(r);
-    mgr.getTypeManager()._test_copyTaggedTypesFrom(splitType.getTypeManager());
+    copyTaggedTypes(mgr.getTypeManager(), splitType.getTypeManager());
     const distinctSplitValues = makeDistinctSortedList(splitType);
     // Now make random duplication count for each:
     const replicationCounts = distinctSplitValues.map(_s => 1 + r.nextInt(10));
@@ -111,7 +112,7 @@ test("testAggregate", () => checkProperty([new GenRandom()], async (r: JavaRando
     for (let i = 0; i < numExtraColumns; i++)
     {
         const extraType = genTypeAndValueGen.generate(r);
-        mgr.getTypeManager()._test_copyTaggedTypesFrom(extraType.getTypeManager());
+        copyTaggedTypes(mgr.getTypeManager(), extraType.getTypeManager());
         columns.splice(r.nextInt(columns.length + 1), 0, new ColumnDetails(new ColumnId(IdentifierUtility.identNum("Extra", i)), extraType.getType(), Utility.replicateM_Ex<Either<string, Value>>(totalLength, () => r.nextInt(10) === 1 ? Either.left("@") : Either.right(extraType.makeValue()))));
     }
 
@@ -232,7 +233,7 @@ function makeSourceAndCalculations(copyTypesTo: TypeManager, splitColumnType: Da
     for (let i = 0; i < numColumns; i++)
     {
         const typeAndValueGen = genTypeAndValueGen.generate(r);
-        copyTypesTo._test_copyTaggedTypesFrom(typeAndValueGen.getTypeManager());
+        copyTaggedTypes(copyTypesTo, typeAndValueGen.getTypeManager());
         const sourceData = Utility.replicateM_Ex<Either<string, Value>>(totalLength, () => Either.right(typeAndValueGen.makeValue()));
         const columnDetails = new ColumnDetails(new ColumnId(IdentifierUtility.identNum("Source", i)), typeAndValueGen.getType(), sourceData);
         const calculations = makeCalculations(splitColumnType, distinctSplitValues, typeAndValueGen.getTypeManager().getUnitManager(), columnDetails, replicationCounts, r);

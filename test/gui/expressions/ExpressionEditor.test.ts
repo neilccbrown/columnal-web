@@ -28,6 +28,7 @@ import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { settled } from "../base/settled.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -43,7 +44,7 @@ async function plainEntry(expressionSrc: string, typeManager: TypeManager): Prom
     // Java: TAppUtil.openDataAsTable, with its default table name
     const content = savedFile(manager =>
     {
-        manager.getTypeManager()._test_copyTaggedTypesFrom(typeManager);
+        copyTaggedTypes(manager.getTypeManager(), typeManager);
         manager.record(new ImmediateDataSource(manager, new Table.InitialLoadDetails(new TableId("Table1"), null, CellPosition.ORIGIN.offsetByRowCols(1, 1), null), new EditableRecordSet(new KnownLengthRecordSet([], 0))));
     });
     const a = app = await renderApp([{ name: "P", content }], 0);

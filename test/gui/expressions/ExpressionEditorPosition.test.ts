@@ -36,6 +36,7 @@ import { keyboardMoveTo } from "../base/scrollTo.js";
 import { sleep } from "../base/util.js";
 import { closeApp, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { settled } from "../base/settled.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -59,7 +60,7 @@ async function open(extraColumns: boolean): Promise<{ a: RenderedApp, columns: n
         const u = new UnitManager();
         const typeManager = new TypeManager(u);
         typeManager._test_copyTaggedTypesFrom(TFunctionUtil.managerWithTestTypes().getFirst().getTypeManager());
-        manager.getTypeManager()._test_copyTaggedTypesFrom(typeManager);
+        copyTaggedTypes(manager.getTypeManager(), typeManager);
         const columns: ((rs: RecordSet) => EditableColumn)[] = [];
         for (let i = 1; i <= 3; i++)
         {

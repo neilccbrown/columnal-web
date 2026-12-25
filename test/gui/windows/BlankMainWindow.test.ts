@@ -25,6 +25,7 @@ import { push, write } from "../base/keyboard.js";
 import { moveAndDismissPopupsAtPos } from "../base/popup.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { allSaved, clickMenu, closeApp, renderApp, type RenderedApp, shownProject, waitForLoaded } from "../fixtures/app.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -229,7 +230,7 @@ test("propAddColumnToEntryTable", () => checkProperty([new GenDataTypeMaker(unde
 
 async function addColumnToEntryTable(a: RenderedApp, typeManager: TypeManager, dataType: DataType): Promise<void>
 {
-    tableManager(a).getTypeManager()._test_copyTaggedTypesFrom(typeManager);
+    copyTaggedTypes(tableManager(a).getTypeManager(), typeManager);
     await addNewTableWithColumn(a, dataType, null);
 }
 
@@ -270,7 +271,7 @@ async function addNewTableWithColumn(a: RenderedApp, dataType: DataType, value: 
 test("propDefaultValue", () => checkProperty([new GenTypeAndValueGen()], async (typeAndValueGen: GenTypeAndValueGen.TypeAndValueGen) =>
 {
     const a = app = await start();
-    tableManager(a).getTypeManager()._test_copyTaggedTypesFrom(typeAndValueGen.getTypeManager());
+    copyTaggedTypes(tableManager(a).getTypeManager(), typeAndValueGen.getTypeManager());
     const initialVal = typeAndValueGen.makeValue();
     await addNewTableWithColumn(a, typeAndValueGen.getType(), initialVal);
     const values: Value[] = [];

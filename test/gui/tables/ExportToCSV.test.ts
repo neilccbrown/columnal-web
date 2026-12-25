@@ -17,6 +17,7 @@ import { GenExpressionValueForwards } from "../../engine/tests-functions/fixture
 import { CompositeGenerator, checkProperty } from "../../support/quickcheck.js";
 import { collapse, exportToCSVAndCheck } from "../base/checkCSV.js";
 import { closeApp, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -35,7 +36,7 @@ test("testCalculateToCSV", () => checkProperty([new CompositeGenerator<Expressio
     let calculatedId = "";
     const content = savedFile(manager =>
     {
-        manager.getTypeManager()._test_copyTaggedTypesFrom(expressionValue.typeManager);
+        copyTaggedTypes(manager.getTypeManager(), expressionValue.typeManager);
         const srcData = new ImmediateDataSource(manager, new Table.InitialLoadDetails(expressionValue.tableId, null, null, null), new EditableRecordSet(expressionValue.recordSet));
         manager.record(srcData);
         const calculated = new Calculate(manager, TFunctionUtil.ILD, srcData.getId(), new HashMap<ColumnId, Expression>([[new ColumnId("Result" as ExpressionIdentifier), expressionValue.expression]]));

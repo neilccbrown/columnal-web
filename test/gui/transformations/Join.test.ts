@@ -29,6 +29,7 @@ import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { closeApp, engineHost, renderApp, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { settled } from "../base/settled.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
 
 let app: RenderedApp | null = null;
 afterEach(async () =>
@@ -54,7 +55,7 @@ test("testJoin", () => checkProperty([new GenDataTypeMaker(undefined, true), new
     // T1-T3 and table B has T2-T4.  Table A has
     const dataTypes = Utility.replicateM_Ex(4, () => dataTypeMaker.makeType());
     const srcMgr = new DummyManager();
-    srcMgr.getTypeManager()._test_copyTaggedTypesFrom(dataTypeMaker.getTypeManager());
+    copyTaggedTypes(srcMgr.getTypeManager(), dataTypeMaker.getTypeManager());
     const aSize = 10 + r.nextInt(10);
     const bSize = 10 + r.nextInt(10);
     const aColumns: ((rs: RecordSet) => EditableColumn)[] = [];

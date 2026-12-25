@@ -16,6 +16,7 @@ import { GenTypeAndValueGen } from "../../../../tests-functions/fixtures/gen/typ
 import { Transformation_Mgr } from "../../Transformation_Mgr.js";
 
 import ColumnReplacementValues = ManualEdit.ColumnReplacementValues;
+import { copyTaggedTypes } from "../../../../../support/typeManagers.js";
 
 export class GenNonsenseManualEdit extends Generator<Transformation_Mgr>
 {
@@ -31,7 +32,7 @@ export class GenNonsenseManualEdit extends Generator<Transformation_Mgr>
 
         const keyColumn = random.nextInt(4) === 1 ? null : genTypeAndValueGen.generate(random, status);
         if (keyColumn !== null)
-            mgr.getTypeManager()._test_copyTaggedTypesFrom(keyColumn.getTypeManager());
+            copyTaggedTypes(mgr.getTypeManager(), keyColumn.getTypeManager());
         const replacementKey = keyColumn === null ? null : new Pair<ColumnId, DataType>(TBasicUtil.generateColumnId(random), keyColumn.getType());
 
         const columnsAffected = random.nextInt(0, 5);
@@ -41,7 +42,7 @@ export class GenNonsenseManualEdit extends Generator<Transformation_Mgr>
             const typeAndValueGen = genTypeAndValueGen.generate(random, status);
             try
             {
-                mgr.getTypeManager()._test_copyTaggedTypesFrom(typeAndValueGen.getTypeManager());
+                copyTaggedTypes(mgr.getTypeManager(), typeAndValueGen.getTypeManager());
             }
             catch (e)
             {

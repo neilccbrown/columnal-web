@@ -113,6 +113,24 @@ async function start(): Promise<Setup>
     for (let c = 0; c < 12; c++)
         grid._test_setColumnWidth(c, 60.0);
     await vi.waitUntil(() => document.querySelectorAll(".table-display-table-title").length === tableCount);
+    // The grid learns the tables' lengths one at a time, and a table that turns out longer is moved aside to
+    // keep clear of its neighbours, so the places the tests read would be stale: wait for every length
+    // (a table with an error or a check shows none)
+    await vi.waitUntil(() => engineHost(a).tableManager.getAllTables().every(t =>
+    {
+        const d = display(a, t.getId().getRaw());
+        if (d.info.error !== null || d.info.check !== null)
+            return true;
+        try
+        {
+            return d.currentKnownRows === t.getData().getLength();
+        }
+        catch
+        {
+            return true;
+        }
+    }), { timeout: 30000 });
+    await settled();
     return { app: a, srcId: srcId!, tableCount, transformPositions, postRenameChecks };
 }
 

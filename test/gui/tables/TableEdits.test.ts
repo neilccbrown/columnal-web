@@ -37,7 +37,7 @@ import { GenRandom } from "../../engine/tests-basic/fixtures/gen/GenRandom.js";
 import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
 import { GenColumnId } from "../../engine/tests-tables/fixtures/gen/GenColumnId.js";
 import { GenTableId } from "../../engine/tests-tables/fixtures/gen/GenTableId.js";
-import { clickOnItemInBounds, rectangleBoundsScreen, clickAt, withItemInBounds } from "../base/clickTableLocation.js";
+import { clickOnItemInBounds, rectangleBoundsScreen, clickAt, waitForItemInBounds } from "../base/clickTableLocation.js";
 import { triggerTableHeaderContextMenu } from "../base/clickOnTableHeader.js";
 import { push, write } from "../base/keyboard.js";
 import { keyboardMoveTo, keyboardMoveToTableCell, waitForScrollToStop } from "../base/scrollTo.js";
@@ -385,8 +385,7 @@ test("testDeleteColumn", async () =>
         else
         {
             // (The page's rows can still be catching up with the scroll, so look again until the title is there)
-            const find = (): ReturnType<typeof withItemInBounds> => withItemInBounds(".column-title", grid, grid.getSelection()!.getSelectionDisplayRectangle());
-            const { element, point } = await vi.waitUntil(() => { try { return find(); } catch { return false; } }).catch(() => find());
+            const { element, point } = await waitForItemInBounds(".column-title", grid, () => grid.getSelection()!.getSelectionDisplayRectangle());
             await clickAt(element, point, "right");
             await vi.waitUntil(() => document.querySelector(".context-menu") !== null);
             const deleteItem = document.querySelector(".id-virtGrid-column-delete");

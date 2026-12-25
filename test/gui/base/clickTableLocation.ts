@@ -1,5 +1,6 @@
 // Port of test.gui.trait.ClickTableLocationTrait (tests-gui-base): finding the one element (matching a
 // selector) within a rectangle of the grid's cells, and clicking it.
+import { vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import type { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBounds.js";
 import { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGrid.js";
@@ -42,6 +43,16 @@ export function withItemInBounds(query: string | readonly Element[], virtualGrid
         throw new Error("Found multiple nodes at given position: " + target.map(t => t.outerHTML.slice(0, 80)).join("\n"));
     const i = intersect(target[0]!.getBoundingClientRect())!;
     return { element: target[0] as HTMLElement, point: { x: (i.left + i.right) / 2, y: (i.top + i.bottom) / 2 } };
+}
+
+/**
+ * withItemInBounds, looking again until the element is there: the page's rows and headers can still be
+ * catching up with a scroll or a layout.  (If it never is, the last attempt's error is thrown.)
+ */
+export async function waitForItemInBounds(query: string | readonly Element[], virtualGrid: VirtualGrid, bounds: () => RectangleBounds): Promise<{ element: HTMLElement, point: { x: number, y: number } }>
+{
+    const find = (): ReturnType<typeof withItemInBounds> => withItemInBounds(query, virtualGrid, bounds());
+    return vi.waitUntil(() => { try { return find(); } catch { return false; } }).catch(() => find());
 }
 
 /** Clicks (with the given button) the one element matching the selector within the cells. */

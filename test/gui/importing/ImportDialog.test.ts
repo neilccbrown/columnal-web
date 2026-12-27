@@ -338,10 +338,11 @@ describe("Dragging in the dialog", () =>
         const pane = document.querySelector<HTMLElement>(".import-mouse-pane")!;
         const view = scroller.getBoundingClientRect();
         const visibleRows = Math.floor(scroller.clientHeight / ROW);
-        // The real pointer is moved too: WebKit sends a move from where it is when the grid scrolls under it
+        // The real pointer is moved too: WebKit sends a move from where it is when the grid scrolls under it.
+        // force: the grid is scrolling, so it never passes Playwright's "stable" check and WebKit times out waiting
         const at = async (clientX: number, clientY: number, type: string, buttons: number): Promise<void> =>
         {
-            await userEvent.hover(page.elementLocator(scroller), { position: { x: clientX - view.left, y: clientY - view.top } });
+            await userEvent.hover(page.elementLocator(scroller), { position: { x: clientX - view.left, y: clientY - view.top }, force: true });
             pane.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons, clientX, clientY }));
         };
         // A new area from the first number's cell, then down to within 5 px of the bottom (500 px/s):

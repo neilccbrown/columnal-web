@@ -16,6 +16,4 @@ Although never altering the data sounds good, there are several circumstances wh
 
  * If the data is re-imported, the correction is automatically re-applied to the new data, rather than being forgotten about.
 
-// TODO mention manual edit
-
-TODO
+A manual edit is a transformation like any other: it takes a table and produces a new table that is identical apart from the corrections you have made.  You do not need to set one up beforehand.  If you try to edit a value in the result of a transformation (for example, in a sorted table), Columnal will ask if you want to make a manual edit transformation to allow editing of specific items, and if you agree it will create the manual edit for you and apply your change there.  The original table, and the transformation you edited, are left exactly as they were.

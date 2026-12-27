@@ -2011,7 +2011,7 @@ Steps (each a checkpoint with the project owner):
      - Slips in the book's text, kept as the owner chose: "Only valid times are allowed: 35:15" stops
        mid-sentence (`types-temporal.ad`), "tracked through multiplication in division" (`types-units.ad`),
        "consituent" (`types-records.ad`), the Join result table titled "Capital cities"
-       (`transformations-join.ad`), and two "TODO"s (`data-immutability.ad`, `transformations-filter.ad`).
+       (`transformations-join.ad`), and (until the carry-overs, below) two "TODO"s.
      - For step 7: the service worker caches the book's page too.
    - CI (run 49782881489) failed in one WebKit job, on a slow machine (23 minutes, the other WebKit job
      12): `testKeyboardMovement`, the selection out of view with the scroll stopped at 677 when 810 was
@@ -2131,8 +2131,10 @@ Type system and engine gaps:
   (`FunctionList.ts:109`, `:130`).
 
 Docs and resources:
-- Book: `data-immutability.ad:19,21` (mention manual edit, and a bare TODO); `transformations-filter.ad:37`
-  (examples); `types-tagged.ad:31` (screenshot).
+- Book: done (2026-12-27): `data-immutability.ad` now says how a manual edit is made (the question when a
+  transformation's cell is edited) and `transformations-filter.ad` has examples (text, `|`, `&`, and no rows
+  kept). Not done: `types-tagged.ad:31` (a screenshot of a categories column, which needs the app run and
+  captured; the other "Missing content" sections of that page are the owner's to write).
 - Function docs (`resources/funcdoc/` is now ours to edit: `scripts/golden/funcdoc.sh` applies the original
   stylesheets to it, and not to the reference copy; after any edit run it, and commit the goldens). Done:
   more `to text` examples (`conversion.xml:102`), and the "Or" example, which was the "And" one copied (it used

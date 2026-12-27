@@ -34,6 +34,14 @@ A filter processes all the rows to test if they should be kept (it doesn't stop 
 
 Conditions can be as complicated as you need them to be.  If you need to have multiple criteria then you can join them together with operators like `&` or `|` or statements like `@if`.
 
-TODO examples
+Here are some more examples of conditions, all using the same table of people and ages as above:
+
+* `Name = "Violeta"` keeps only the rows where the name is Violeta, so the result is the single row of Violeta, 35.
+
+* `(Age < 30) | (Age > 70)` keeps the rows where the age is under thirty or over seventy.  The result is Mo (26) and Adam (78), in that order, because that is the order they were in the original table.
+
+* `(Age >= 30) & (Age < 50)` keeps the rows where both parts are true, i.e. the ages from thirty up to (but not including) fifty.  The result is Lily (43) and Violeta (35).
+
+If no row meets the condition then the result is a table with the same columns but no rows; this is not an error.
 
 One final common use case of filter is if you need to keep only say, the first ten rows of a table (especially if you just sorted it and want the top ten).  This can be achieved by using the in-built variable `row` in the condition, where the first row is number 1.  For example, the condition `row <= 10` will keep the top-ten rows.  You can join this with other conditions, for example, `(row <= 100) & (Age > 40)` will keep all the rows that are in the first hundred rows and have Age of 40 and over.

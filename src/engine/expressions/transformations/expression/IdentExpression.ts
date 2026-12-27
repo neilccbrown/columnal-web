@@ -436,6 +436,15 @@ export class IdentExpression extends NonOperatorExpression
     {
         return this.idents;
     }
+
+    /**
+     * Port-only: if (after checking) this refers to a column, the table (null if it can be omitted)
+     * and column it refers to.  This is so even if it was written without the column namespace.
+     */
+    public getResolvedColumn(): Pair<TableId | null, ColumnId> | null
+    {
+        return this.resolution instanceof ColumnResolution ? this.resolution.getColumnDetails() : null;
+    }
 }
 
 // Java's private interface Resolution, with its default methods
@@ -479,6 +488,12 @@ class ColumnResolution extends Resolution
     public override hideFromExplanation(skipIfTrivial: boolean): boolean
     {
         return skipIfTrivial;
+    }
+
+    // Port-only: the table (null if it can be omitted) and column this refers to
+    public getColumnDetails(): Pair<TableId | null, ColumnId>
+    {
+        return new Pair<TableId | null, ColumnId>(this.resolvedTableName, this.columnName);
     }
 
     public override getValue(state: EvaluateState): Expression.ValueResult

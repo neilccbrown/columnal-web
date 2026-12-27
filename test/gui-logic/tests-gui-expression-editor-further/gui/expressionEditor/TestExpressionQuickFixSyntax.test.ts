@@ -44,10 +44,10 @@ describe("TestExpressionQuickFixSyntax", () =>
     // @Ignore in Java: "Disabled since move to @table references"
     // If user tries to use array index syntax, offer the element function instead:
     test.skip("testListBracketFix3", () => testFix("@entire ACC1[3]+2", "1", ExpressionUtil.makeCssClass("element(@entire ACC1, 3)"), "@call function\\\\element(@entire ACC1,3)+2"));
-    // @Ignore in Java: "TODO re-enable this and get it passing"
+    // @Ignore in Java: "TODO re-enable this and get it passing" (the fix was attached to the call, not the argument)
     // If a column-single-row is used where a list is expected, offer to switch to
     // a whole-column item:
-    test.skip("testColumnToListFix1", () => testSimpleFix("sum(ACC1)", "ACC1", "@call function\\\\number\\sum(table\\Table1#ACC1)"));
+    test("testColumnToListFix1", () => testFix("sum(ACC1)", "ACC1", cssClassFor("table\\\\Table1#ACC1"), "@call function\\\\number\\sum(table\\\\Table1#ACC1)"));
     // @Ignore in Java: "Not sure if this fix is even worth implementing"
     // If a column-all-rows is used where a non-list is expected, offer to switch to
     // a column-single-row item:

@@ -24,8 +24,9 @@ describe("TestExpressionQuickFixType", () =>
     test("testUnitLiteralFix7", () => testFix("12{metre/s}", "metre", cssClassFor("m"), "12{m/s}"));
     test("testUnitLiteralFix8", () => testFix("type{Number{metre/s}}", "metre", cssClassFor("m"), "type{Number{m/s}}"));
     test("testUnitLiteralFix9", () => testFix("type{Number{new/s}}", "new", "quick-fix-action", "type{Number{new/s}}"));
-    // @Ignore in Java: "TODO fix the scoping issue"
-    test.skip("testAsType1", () => testSimpleFix("minimum([])", "minimum", "@call function\\\\core\\as type(type{@invalidtypeops()},@call function\\\\comparison\\minimum([]))"));
+    // @Ignore in Java: "TODO fix the scoping issue".  The error covers the whole call, so that is the field
+    // to click; two fixes are offered, and this picks the one which keeps the call's function resolved.
+    test("testAsType1", () => testFix("minimum([])", "minimum([])", cssClassFor("@call function\\\\core\\as type(type{}, @call function\\\\comparison\\minimum([]))"), "@call function\\\\core\\as type(type{@invalidtypeops()},@call function\\\\comparison\\minimum([]))"));
     test("testAsType1b", () => testSimpleFix("from text(\"\")", "from", "@call function\\\\conversion\\from text to(type{@invalidtypeops()}, \"\")"));
     test("testAsType2", () => testSimpleFix("[]", "[", "@call function\\\\core\\as type(type{@invalidtypeops()},[])"));
 });

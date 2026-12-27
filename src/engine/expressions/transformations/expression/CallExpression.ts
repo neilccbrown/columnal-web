@@ -185,12 +185,11 @@ export class CallExpression extends Expression
                         {
                             const tableNN = table;
                             // Offer to turn a this-row column reference into whole column:
-                            onError.recordQuickFixes(this, [
-                                    new QuickFix<Expression>("fix.wholeColumn", this, () => {
-                                        const newCall = new CallExpression(this.function, [IdentExpression.makeEntireColumnReference(tableNN.getTableId(), columnDetails.getSecond())]);
-                                        return newCall;
-                                    },
-                                    ),
+                            // PORT-NOTE: Java attached this to the call, where it never showed in the editor
+                            // (the type error is on the argument); it is attached to the argument, which is
+                            // the item replaced.
+                            onError.recordQuickFixes(param, [
+                                    new QuickFix<Expression>("fix.wholeColumn", param, () => IdentExpression.makeEntireColumnReference(tableNN.getTableId(), columnDetails.getSecond())),
                             ]);
                         }
                     }
@@ -233,7 +232,8 @@ export class CallExpression extends Expression
                         return new Pair<TableId | null, ColumnId>(null, new ColumnId(idents[0]!));
                 }
 
-                return null;
+                // Written without the column namespace, but checked to be a column:
+                return _self.getResolvedColumn();
             }
         }());
     }

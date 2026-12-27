@@ -2172,19 +2172,26 @@ Tests that Java ignores, or that were never written:
   perhaps not worth having, `testListBracketFix3` as disabled by the move to `@table` references,
   `testUnknownIdents` as not checkable, `testPos16` and `testPosIncomplete6` without a reason: all of these are
   for the owner to decide whether to keep.
-- Ignored in Java, tried again (2026-12-27; all still skipped, so nothing restored): the headless and GUI copies
-  of the quick-fix tests, and the editor's, were each unskipped and run.
-  - `testListBracketFix3` and `testColumnFromListFix1` use `@entire`, which no longer exists ("Unknown keyword"), so
-    they would need rewriting for `@table` references as well as the fix (`list[3]` to `element`) built;
-    `testListBracketFix1` (`sum(2)`) gets no fix, as Java doubted it worth having; `testColumnToListFix1` (`sum(ACC1)`
-    to the whole column) and `testAsType1` (`minimum([])` to `as type`) are fixes not built; `testUnknownIdents`
-    expects two errors and the editor gives one (Java: "not checkable").
-  - `testPos16` times out reopening the editor after the first pass: its expression, `x ; (x ; x)` with `x` a list
-    of text, is a type error, so OK doesn't save it. The test is wrong as written (so Java ignored it); it would
-    need a valid expression and its caret positions worked out again.
-  - `testPosIncomplete6` expects the display `@then (1 + 2` for an unclosed bracket, and the editor shows
-    `@then ((1 + 2)`; `testUnclosedInternal3b` (a stray `]`) shows the typed text without spaces, with the
-    function's name completed. Whether either is right is for the owner to decide; Java ignored both.
+- Ignored in Java, tried again (2026-12-27): restored `testPos16`, `testColumnToListFix1` and `testAsType1`; the
+  rest stay skipped, for the owner to decide.
+  - `testPos16` (restored, new expression): its `x :: [Text]` is no longer a type (`::` needs `type{...}`), so the
+    expression had an error and OK didn't save it, hence the timeout reopening the editor. It is now
+    `@define x :: type{Text}, x = "ab" @then x ; (x ; x)`, with its caret positions worked out again.
+  - `testColumnToListFix1` (restored; the fix was a bug): `sum(ACC1)` to `sum(Table1#ACC1)`. Java attached the fix to the
+    call, where the editor never showed it (the error is on the argument), and found the column only if written
+    `column\ACC1`, whereas the editor's `ACC1` is a plain identifier checked to be a column. Now the fix is on the
+    argument (replacing just it), found through the new `IdentExpression.getResolvedColumn()`.
+  - `testAsType1` (restored, field changed): the error covers the whole call, so the test clicks `minimum([])`,
+    not `minimum`, and picks the fix by the one class that keeps the function resolved (two as-type fixes are
+    offered, one showing `minimum` unresolved).
+  - Still skipped: `testListBracketFix3` (`list[3]` to `element`) and `testColumnFromListFix1` use `@entire`, which
+    is gone. The first is worth building for `Table1#ACC1[3]`, but the saver sees `ACC1` and `[3]` as the adjacent operands, as
+    `Table1#` is applied later by precedence, so `fixesForAdjacentOperands` (a Java TODO too) can't tell it is a whole column.
+    `testListBracketFix1` (`sum(2)`) gets no fix, as Java doubted it worth having. `testUnknownIdents` expects two
+    errors and the editor gives one (Java: "not checkable").
+  - `testPosIncomplete6` expects the display `@then (1 + 2` for an unclosed bracket and the editor's display text is
+    `@then ((1 + 2)` (its typed content is right); `testUnclosedInternal3b` (a stray `]`) shows the typed
+    text without spaces. Java ignored both with no reason; not changed.
   - `testLoadSaveInvalid` passes in Chromium again (it failed on CI's WebKit, above), so is left skipped.
 - Still stubs: `PropFormat` (the non-GUI halves are in `PropFormatNoGUI.test.ts`, so the GUI halves of
   `testGuessFormatGUI` and the rest remain), `BlankMainWindow.test.ts:221` (`propUndoAddAndEditData`) and

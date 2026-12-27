@@ -2102,7 +2102,10 @@ User-facing features and behaviour:
   text). `HTMLImporter.prepareForPicking`, `PickHTMLTableDialog.vue`, a test in `ImportDialog.test.ts`.
   A text import which fails after its format is picked now shows "Error importing text file" and the reason
   (2026-12-27; it was only logged, the "TODO display"; test in `Importers.test.ts`).
-- Linked tables: prompt to transform to a non-linked table (`LinkedDataSource.ts:52`).
+- Linked tables: prompt to transform to a non-linked table (`LinkedDataSource.ts:52`). Not done, as nothing can
+  reach it (looked at 2026-12-27): no table is ever linked. `LinkedDataSource` is abstract with no subclass, its one
+  use (in the text import) is commented out, and no loader reads `DATA ... LINKED`, in Java as here. It waits on
+  linked tables themselves, a new feature for the owner to decide.
 - Data loading: done (2026-12-27): a data row with fewer values than the table has columns, or more, fails with
   "The row has N values but the table has M columns" (or "more values than the table's M columns"), and blank
   lines are ignored (`DataSource.loadCheckedRow`, tests in `LoadRowLength.test.ts`; it did fail before, but as

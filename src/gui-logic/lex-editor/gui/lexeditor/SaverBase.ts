@@ -191,7 +191,8 @@ export abstract class SaverBase<EXPRESSION extends StyledShowable, SAVER, OP ext
 
     // For overriding in child classes
     /** @internal Java: protected */
-    public fixesForAdjacentOperands(_first: EXPRESSION, _second: EXPRESSION): TextQuickFix[]
+    // PORT-NOTE: `before` (the items before first) is new, for fixes needing an operator applied to first
+    public fixesForAdjacentOperands(_first: EXPRESSION, _second: EXPRESSION, _before: readonly Either<EXPRESSION, SaverBase.OpAndNode<OP>>[]): TextQuickFix[]
     {
         return [];
     }
@@ -861,7 +862,7 @@ export namespace SaverBase
                     {
                         const last = lastNodeSpan.value;
                         const start = last !== null ? last : saver.recorderFor(expression).lhs();
-                        this.invalidReasons.push(new InvalidReason(CanonicalSpan.fromTo(start.rhs(), saver.recorderFor(expression).lhs()), StyledString.s("Missing operator"), saver.fixesForAdjacentOperands(this.validOperands[this.validOperands.length - 2]!, expression)));
+                        this.invalidReasons.push(new InvalidReason(CanonicalSpan.fromTo(start.rhs(), saver.recorderFor(expression).lhs()), StyledString.s("Missing operator"), saver.fixesForAdjacentOperands(this.validOperands[this.validOperands.length - 2]!, expression, content.slice(0, Math.max(0, iFinal - 1)))));
                     }
                     lastWasOperand.value = true;
                     lastNodeSpan.value = saver.recorderFor(expression);

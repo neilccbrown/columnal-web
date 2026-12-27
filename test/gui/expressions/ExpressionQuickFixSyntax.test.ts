@@ -45,9 +45,9 @@ describe("TestExpressionQuickFixSyntax", () =>
     // If a function takes a list, and the user passes either one item (which is not of list type)
     // or a tuple, offer to switch to list brackets:
     test("testListBracketFix2", () => testFix("sum(2, 3, 4)", "2", cssClassFor("@call function\\\\number\\sum([2, 3, 4])"), "@call function\\\\number\\sum([2, 3, 4])"));
-    // @Ignore in Java: "Disabled since move to @table references"
+    // @Ignore in Java: "Disabled since move to @table references".  Here a whole column is used:
     // If user tries to use array index syntax, offer the element function instead:
-    test.skip("testListBracketFix3", () => testFix("@entire ACC1[3]+2", "1", ExpressionUtil.makeCssClass("element(@entire ACC1, 3)"), "@call function\\\\element(@entire ACC1,3)+2"));
+    test("testListBracketFix3", () => testFix("Table1#ACC1[3]+2", "ACC1", cssClassFor("@call function\\\\list\\element(table\\\\Table1#ACC1, 3)"), "@call function\\\\list\\element(table\\\\Table1#ACC1,3)+2"));
     // @Ignore in Java: "TODO re-enable this and get it passing" (the fix was attached to the call, not the argument)
     // If a column-single-row is used where a list is expected, offer to switch to
     // a whole-column item:

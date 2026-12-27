@@ -2184,9 +2184,10 @@ Tests that Java ignores, or that were never written:
   - `testAsType1` (restored, field changed): the error covers the whole call, so the test clicks `minimum([])`,
     not `minimum`, and picks the fix by the one class that keeps the function resolved (two as-type fixes are
     offered, one showing `minimum` unresolved).
-  - Still skipped: `testListBracketFix3` (`list[3]` to `element`) and `testColumnFromListFix1` use `@entire`, which
-    is gone. The first is worth building for `Table1#ACC1[3]`, but the saver sees `ACC1` and `[3]` as the adjacent operands, as
-    `Table1#` is applied later by precedence, so `fixesForAdjacentOperands` (a Java TODO too) can't tell it is a whole column.
+  - `testListBracketFix3` (restored, later the same day): `Table1#ACC1[3]` offers `element(Table1#ACC1, 3)`. Java left
+    `fixesForAdjacentOperands` a TODO. The saver sees `ACC1` and `[3]` as adjacent, with `Table1#` applied later by
+    precedence, so that method now also gets the items before the first operand, and the fix looks for `table #` there.
+  - Still skipped: `testColumnFromListFix1` uses `@entire`, which is gone.
     `testListBracketFix1` (`sum(2)`) gets no fix, as Java doubted it worth having. `testUnknownIdents` expects two
     errors and the editor gives one (Java: "not checkable").
   - `testPosIncomplete6` expects the display `@then (1 + 2` for an unclosed bracket and the editor's display text is

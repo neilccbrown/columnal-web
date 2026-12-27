@@ -16,7 +16,7 @@ import type { TypeState } from "../../../../engine/expressions/transformations/e
 import { ExpressionVisitorFlat } from "../../../../engine/expressions/transformations/expression/visitor/ExpressionVisitorFlat.js";
 import type { ExpressionVisitor } from "../../../../engine/expressions/transformations/expression/visitor/ExpressionVisitor.js";
 import { ExpressionVisitorStream } from "../../../../engine/expressions/transformations/expression/visitor/ExpressionVisitorStream.js";
-import type { TableAndColumnRenames } from "../../../../engine/identifiers/id/TableAndColumnRenames.js";
+import { TableAndColumnRenames } from "../../../../engine/identifiers/id/TableAndColumnRenames.js";
 import type { JavaRandom } from "../../../../engine/java/JavaRandom.js";
 import type { TypeManager } from "../../../../engine/types/data/datatype/TypeManager.js";
 import type { UnitManager } from "../../../../engine/types/data/unit/UnitManager.js";
@@ -718,16 +718,31 @@ export class ExpressionSaver extends SaverBase<Expression, ExpressionSaver, Op, 
         return this.locationRecorder.recorderFor(expression);
     }
 
-    public override fixesForAdjacentOperands(first: Expression, second: Expression): TextQuickFix[]
+    public override fixesForAdjacentOperands(first: Expression, second: Expression, before: readonly Either<Expression, SaverBase.OpAndNode<Op>>[]): TextQuickFix[]
     {
         // We look for things where people have tried to use
         // C/Java style array indexing of lists.  Because it's invalid
         // we can't know types, so we use syntax.
         // For the list we look for column references
         // (most likely item by far to be a list).
-        /* TODO (see the Java) */
+        // PORT-NOTE: Java left this as a TODO (commented out).  Here, a whole column (T#col) followed by
+        // one item in list brackets offers element().  (T and # are before first, which is col.)
+        const hash = before.length >= 2 ? before[before.length - 1]! : null;
+        const table = before.length >= 2 ? before[before.length - 2]! : null;
+        if (first instanceof IdentExpression && second instanceof ArrayExpression && second.getElements().length === 1
+            && hash !== null && table !== null && !hash.isLeft() && hash.getRight("operator").op === ExpressionLexer.Op.FIELD_ACCESS && table.isLeft())
+        {
+            const tableExpression = table.getLeft("operand");
+            const index = second.getElements()[0]!;
+            const location = new CanonicalSpan(this.recorderFor(tableExpression).start, this.recorderFor(second).end);
+            return [new TextQuickFix("fix.useElement", location, () =>
+            {
+                const callElement = new CallExpression(this.functionLookup, "element", FieldAccessExpression.fromBinary(tableExpression, first), index);
+                return new Pair(callElement.save(Expression.SaveDestination.TO_EDITOR_FULL_NAME, BracketedStatus.DONT_NEED_BRACKETS, TableAndColumnRenames.EMPTY), callElement.toStyledString());
+            })];
+        }
 
-        return super.fixesForAdjacentOperands(first, second);
+        return super.fixesForAdjacentOperands(first, second, before);
     }
 
     public getDisplayFor(canonIndex: CanonicalLocation, toRightOf: unknown): ReadonlyMap<TopLevelEditor.DisplayType, Pair<StyledString, readonly TextQuickFix[]>>

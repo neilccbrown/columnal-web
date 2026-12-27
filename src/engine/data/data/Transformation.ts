@@ -95,6 +95,7 @@ export abstract class Transformation extends Table
             saveUnit: (unitSrc: string) => { b += unitSrc; },
             saveType: (typeSrc: string) => { b += typeSrc; },
             saveComment: (commentSrc: string) => { b += commentSrc; },
+            saveUnknownContent: (contentSrc: string) => { b += contentSrc; },
         }, TableAndColumnRenames.EMPTY);
         return b;
     }

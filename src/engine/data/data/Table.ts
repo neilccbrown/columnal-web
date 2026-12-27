@@ -322,6 +322,10 @@ export namespace Table
         saveType(typeSrc: string): void;
 
         saveComment(commentSrc: string): void;
+
+        // PORT-NOTE: new (Java dropped such a section, with a TODO to keep it): a whole section of a file
+        // of a type this version doesn't know, as it was loaded.
+        saveUnknownContent(contentSrc: string): void;
     }
 
     export class BlankSaver implements Saver
@@ -341,6 +345,10 @@ export namespace Table
         public saveComment(_commentSrc: string): void
         {
         }
+
+        public saveUnknownContent(_contentSrc: string): void
+        {
+        }
     }
 
     export class FullSaver implements Saver
@@ -349,6 +357,7 @@ export namespace Table
         private readonly types: string[] = [];
         private readonly tables: string[] = [];
         private readonly comments: string[] = [];
+        private readonly unknownContent: string[] = [];
         private readonly displayDetailLines: readonly string[] | null;
 
         public constructor(displayDetailLines: readonly string[] | null)
@@ -376,16 +385,27 @@ export namespace Table
             this.comments.push(commentSrc);
         }
 
+        public saveUnknownContent(contentSrc: string): void
+        {
+            this.unknownContent.push(contentSrc.endsWith("\n") ? contentSrc : contentSrc + "\n");
+        }
+
         public getCompleteFile(): string
         {
+            // What comes after the tables and comments:
+            const following = this.unknownContent.map(c => "\n" + c).join("")
+                + (this.displayDetailLines === null ? "" : ("DISPLAY @BEGIN DD" + this.displayDetailLines.map(d => "\nDD " + d).join("") + "\n@END DD DISPLAY"));
+            // PORT-NOTE: bug fix: Java only put new lines between comments, so the last one ran into
+            // what followed ("@END XY COMMENTDISPLAY @BEGIN DD"), and the file didn't load.
+            const comments = this.comments.join("\n") + (this.comments.length > 0 && following !== "" ? "\n" : "");
             return "COLUMNAL\nVERSION " + OverallVersion.asNumber(OverallVersion.latest()) + "\n\nUNITS @BEGIN UU\n"
                 + this.units.map(u => "UU " + u).join("")
                 + "@END UU UNITS\n\nTYPES @BEGIN TT\n"
                 + this.types.map(t => "TT " + t).join("")
                 + "@END TT TYPES\n"
                 + this.tables.join("\n")
-                + this.comments.join("\n")
-                + (this.displayDetailLines === null ? "" : ("DISPLAY @BEGIN DD" + this.displayDetailLines.map(d => "\nDD " + d).join("") + "\n@END DD DISPLAY"))
+                + comments
+                + following
                 + "\n";
         }
     }

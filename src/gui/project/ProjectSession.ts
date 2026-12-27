@@ -82,12 +82,14 @@ export class ProjectSession
             return false;
         this.name.value = project.name;
         this.lock = await acquireProjectLock(this.id);
+        let warnings: readonly string[] = [];
         if (project.content !== "")
         {
             try
             {
                 const loaded = await this.client.request("load", project.content);
                 this.loadColumnWidths(loaded.columnWidths);
+                warnings = loaded.errors;
             }
             catch (e)
             {
@@ -99,6 +101,9 @@ export class ProjectSession
                 return true;
             }
         }
+        // (Java didn't show these.)  Only on opening, not after each undo:
+        if (warnings.length > 0)
+            this.showError(t("load.warning.title", project.name), warnings.join("\n"));
         this.savedContent = project.content;
         if (this.lock === null)
         {

@@ -64,6 +64,8 @@ export class TableManager
     private readonly sources = new Set<DataSource>();
     private readonly transformations = new Set<Transformation>();
     private readonly comments: GridComment[] = [];
+    // The sections of the file loaded whose type isn't known, as they were, to be saved again
+    private readonly unknownContent: string[] = [];
     private readonly unitManager: UnitManager;
     private readonly typeManager: TypeManager;
     private readonly listeners: TableManager.TableManagerListener[] = [];
@@ -264,6 +266,7 @@ export class TableManager
         const loaded: Table[] = [];
         const errors: StyledString[] = [];
         const exceptions: unknown[] = [];
+        this.unknownContent.length = 0;
         if (getMainVersion(version) === MainVersion.ONE)
         {
             const file = Utility.parseAsOne(completeSrc, s => new MainLexer(s), t => new MainParser(t), p => p.file());
@@ -301,7 +304,10 @@ export class TableManager
         }
         else if (getMainVersion(version) === MainVersion.TWO)
         {
-            const file = Utility.parseAsOne(completeSrc, s => new MainLexer2(s), t => new MainParser2(t), p => p.file());
+            // Repairs a file saved with its last comment run into what followed (see Table.FullSaver).  (A
+            // comment's own lines all start with its tag, so can't be taken for this.)
+            const repairedSrc = completeSrc.replace(/^(@END [A-Z]{2,} COMMENT)(?=[A-Z])/gm, "$1\n");
+            const file = Utility.parseAsOne(repairedSrc, s => new MainLexer2(s), t => new MainParser2(t), p => p.file());
 
             const contentHandlers = new Map<string, SimulationConsumer<Pair<SaveTag, string>>>();
             this.typeManager.clearAllUser();
@@ -355,13 +361,16 @@ export class TableManager
                     contentHandlers.set(key, value);
             }
 
+            const unknownTypes = new Set<string>();
             for (const contentContext of file.content())
             {
                 const contentType = contentContext.ATOM(0)!.getText();
                 const handler = contentHandlers.get(contentType);
                 if (handler === undefined)
                 {
-                    // TODO give warning, but keep content for writing again
+                    // Not known (perhaps from a later version): keep it, to be written again, and warn
+                    unknownTypes.add(contentType);
+                    this.unknownContent.push(contentContext.start!.inputStream!.getTextFromRange(contentContext.start!.start, contentContext.stop!.stop));
                 }
                 else
                 {
@@ -375,6 +384,9 @@ export class TableManager
                     }
                 }
             }
+
+            if (unknownTypes.size > 0)
+                errors.push(StyledString.s(TranslationUtility.getString("load.unknownContent", [...unknownTypes].join(", "))));
         }
         else
         {
@@ -535,6 +547,8 @@ export class TableManager
         {
             comment.save(saver);
         }
+
+        this.unknownContent.forEach(c => saver.saveUnknownContent(c));
     }
 
     public getAllTablesAvailableTo(tableId: TableId | null, includeSelf: boolean): Table[]

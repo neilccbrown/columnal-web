@@ -61,6 +61,38 @@ describe("Projects", () =>
         expect(document.title).toBe("P");
     });
 
+    test("a section of an unknown type is warned about on opening, and kept when saved", async () =>
+    {
+        const unknown = "FUTURE @BEGIN XY\nXY something new\n@END XY FUTURE\n";
+        const a = app = await renderApp([{ name: "P", content: GRID_FIXTURE + unknown }], 0);
+        await waitForLoaded();
+        const id = shownProject()!;
+        const dialog = await vi.waitUntil(() => document.querySelector<HTMLElement>("[role=alertdialog], [role=dialog]"), { timeout: 5000 });
+        expect(dialog.textContent).toContain("Opening P");
+        expect(dialog.textContent).toContain("This file has content Columnal doesn't recognise (FUTURE). It will be kept, but not used.");
+        await editFirstN(a.transports[0]!.host, "7");
+        await vi.waitUntil(async () => (await content(a, id)).includes("7 , \"a\""), SAVED);
+        expect(await content(a, id)).toContain(unknown);
+        await userEvent.click(dialog.querySelector(".ok-button, .close-button")!);
+        await vi.waitUntil(() => document.querySelector("[role=alertdialog], [role=dialog]") === null);
+    });
+
+    test("a project with a comment opens again after being saved", async () =>
+    {
+        const a = app = await renderApp([{ name: "P", content: GRID_FIXTURE }], 0);
+        await waitForLoaded();
+        const id = shownProject()!;
+        a.transports[0]!.host.addComment(8, 8);
+        await vi.waitUntil(async () => (await content(a, id)).includes("@BEGIN DD"), SAVED);
+        await vi.waitUntil(async () => (await content(a, id)).includes(" COMMENT\n"), SAVED);
+        await allSaved(a);
+        a.rerender(id);
+        await waitForLoaded();
+        await vi.waitUntil(() => a.transports[1]!.host.tableManager.getAllTables().length === 2, SAVED);
+        await settled();
+        expect(document.querySelector("[role=alertdialog], [role=dialog]")).toBeNull();
+    });
+
     test("undo goes back to the save before", async () =>
     {
         const a = app = await renderApp([{ name: "P", content: GRID_FIXTURE }], 0);

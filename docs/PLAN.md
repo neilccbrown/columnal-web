@@ -2109,7 +2109,13 @@ User-facing features and behaviour:
 - Data loading: done (2026-12-27): a data row with fewer values than the table has columns, or more, fails with
   "The row has N values but the table has M columns" (or "more values than the table's M columns"), and blank
   lines are ignored (`DataSource.loadCheckedRow`, tests in `LoadRowLength.test.ts`; it did fail before, but as
-  a bare parse error). Not done: warn on bad content but keep it for writing again (`TableManager.ts:364`).
+  a bare parse error). The TODO at `TableManager.ts:364` was about something else and is done (2026-12-27): a section
+  of the file of an unknown type was dropped on the next save. It is now kept as it was (renames don't reach into
+  it), and opening the file warns about it (`LoadUnknownContent.test.ts`, `Projects.test.ts`). A bad known section
+  still fails the load, leaving the file as it is.
+- Saving comments: fixed (2026-12-27), a Java bug: the last comment ran into the `DISPLAY` section
+  (`@END XY COMMENTDISPLAY`), so no project with a comment could be reopened. `Table.FullSaver` writes the new line,
+  and loading repairs files already saved so.
 - Number parsing: make the comma-stripping a parameter (`NumericColumnStorage.ts:61`); support `.` as the
   thousands separator and `,` as the decimal point (`GuessFormat.ts:652`).
 - Concatenate: done (2026-12-27): the marker column is "Source", or "Source 2", "Source 3" and so on if a source

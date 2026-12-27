@@ -261,7 +261,7 @@ export type HatLink =
     | { readonly kind: "edit", readonly tooltipKey: string | null, readonly part: HatEditPart, readonly column: string | null, readonly tables: readonly string[] };
 
 /** Which part of a transformation a hat's edit link edits (Java: each part's Clickable in TableHat). */
-export type HatEditPart = "expression" | "calculateColumn" | "sortBy" | "splitBy" | "concatenateTables" | "concatenateToggle" | "hideColumns" | "manualEditEntries" | "manualEditIdentifier" | "join" | "r";
+export type HatEditPart = "expression" | "calculateColumn" | "aggregateColumn" | "sortBy" | "splitBy" | "concatenateTables" | "concatenateToggle" | "hideColumns" | "manualEditEntries" | "manualEditIdentifier" | "join" | "r";
 
 /** A way to make a transformation from a column (Java: TableDisplay's column recipes). */
 export type ColumnRecipe = "sum" | "average" | "frequency" | "sort";

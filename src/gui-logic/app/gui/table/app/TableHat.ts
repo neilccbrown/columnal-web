@@ -10,6 +10,7 @@
 import type { LocalizableKey } from "../../../../../engine/anns/Annotations.js";
 import type { Table } from "../../../../../engine/data/data/Table.js";
 import type { TableManager } from "../../../../../engine/data/data/TableManager.js";
+import type { ColumnId } from "../../../../../engine/identifiers/id/ColumnId.js";
 import type { TableId } from "../../../../../engine/identifiers/id/TableId.js";
 import type { Aggregate } from "../../../../../engine/transformations/transformations/Aggregate.js";
 import type { Calculate } from "../../../../../engine/transformations/transformations/Calculate.js";
@@ -36,11 +37,11 @@ export namespace TableHat
 
     /**
      * Which part of the transformation an edit link edits: a Filter's or Check's expression, a Calculate's
-     * column (named in the link), Sort's order, Aggregate's split, Concatenate's tables or its toggle of
+     * column (named in the link), Sort's order, Aggregate's column (likewise) or split, Concatenate's tables or its toggle of
      * the source column, the hidden columns, a Manual Edit's entries or identifier, a Join's tables or
      * columns, or R's expression.
      */
-    export type EditPart = "expression" | "calculateColumn" | "sortBy" | "splitBy" | "concatenateTables" | "concatenateToggle" | "hideColumns" | "manualEditEntries" | "manualEditIdentifier" | "join" | "r";
+    export type EditPart = "expression" | "calculateColumn" | "aggregateColumn" | "sortBy" | "splitBy" | "concatenateTables" | "concatenateToggle" | "hideColumns" | "manualEditEntries" | "manualEditIdentifier" | "join" | "r";
 
     export interface Segment
     {
@@ -77,6 +78,15 @@ export namespace TableHat
     function edit(part: EditPart, tooltipKey: LocalizableKey | null = "click.to.change", column: string | null = null, ...styleClasses: string[]): Clickable
     {
         return new HatClickable({ kind: "edit", tooltipKey, part, column, tables: [] }, tooltipKey, ...styleClasses);
+    }
+
+    // Java: Calculate's edit links, mentioning max three columns
+    function columnLinks(columns: readonly ColumnId[], part: "calculateColumn" | "aggregateColumn"): StyledString
+    {
+        const links = columns.slice(0, 3).map(c => c.toStyledString().withStyle(edit(part, "click.to.change", c.getRaw())).withStyle(new StyledCSS("edit-calculate-column")));
+        if (columns.length > 3)
+            links.push(StyledString.s("..."));
+        return StyledString.intercalate(StyledString.s(", "), links);
     }
 
     /** Java: the TableHat constructor's visitor, which makes the content and collapsed content. */
@@ -123,7 +133,13 @@ export namespace TableHat
                 builder.append(collapsedContent = StyledString.s("Aggregate"));
                 builder.append(" ");
                 builder.append(editSourceLink(manager, aggregate.getSrcTableId()));
-                // TODO should we add the calculations here if there are only one or two?
+                // (Java left a TODO: the calculations; listed as Calculate's are, by the owner's choice)
+                const columns = aggregate.getColumnExpressions().map(e => e.getFirst());
+                if (columns.length > 0)
+                {
+                    builder.append(" calculating ");
+                    builder.append(columnLinks(columns, "aggregateColumn"));
+                }
 
                 const splitBy = aggregate.getSplitBy();
                 const editSplitBy = edit("splitBy");
@@ -191,11 +207,7 @@ export namespace TableHat
                 }
                 else
                 {
-                    // Mention max three columns
-                    const threeEditLinks = columns.slice(0, 3).map(c => c.toStyledString().withStyle(edit("calculateColumn", "click.to.change", c.getRaw())).withStyle(new StyledCSS("edit-calculate-column")));
-                    if (columns.length > 3)
-                        threeEditLinks.push(StyledString.s("..."));
-                    builder.append(StyledString.intercalate(StyledString.s(", "), threeEditLinks));
+                    builder.append(columnLinks(columns, "calculateColumn"));
                 }
                 return builder.build();
             },

@@ -154,6 +154,14 @@ describe("An Aggregate's split and columns", () =>
         expect(table<Aggregate>(a, "G").getId().getRaw()).toBe("G");
     });
 
+    test("the hat names the calculated column, and clicking it edits it", async () =>
+    {
+        await withAggregate();
+        await userEvent.click(await vi.waitUntil(() => hatPart("G", "N")));
+        await vi.waitUntil(() => editorText() === "group count", { timeout: 5000 });
+        expect(document.querySelector<HTMLInputElement>(".column-name-text-field input, input.column-name-text-field")?.value).toBe("N");
+    });
+
     test("a column's header edits it, with the split; the column menu adds one at the end", async () =>
     {
         const a = await withAggregate();

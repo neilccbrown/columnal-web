@@ -790,6 +790,8 @@ async function hatLinkClicked(display: GridTableDisplay, link: HatLink, point: P
         openPickTable({ at: point, for: { kind: "source", table }, exclude: [table] });
     else if (link.part === "calculateColumn" && link.column !== null)
         await openCalculateColumnDialog(display, link.column, "UNNEEDED");
+    else if (link.part === "aggregateColumn" && link.column !== null)
+        await openAggregateColumnDialog(table, link.column, "IF_OLD_AUTO", false);
     else if (link.part === "expression")
     {
         const details = await engine.client.request("transformationDetails", table);

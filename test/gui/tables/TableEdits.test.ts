@@ -408,16 +408,18 @@ test("testDeleteColumn", async () =>
         await push("ArrowUp");
         // (Java's checks found the header where it would be once the smooth scrolling ends)
         await waitForScrollToStop();
-        // Either keyboard or context menu:
-        if (r.nextBoolean())
+        // Either keyboard or context menu (the keyboard if another table's hat lies over the title, as
+        // Java collapsed the hats first and there is no port of that):
+        const title = r.nextBoolean() ? null
+            // (The page's rows can still be catching up with the scroll, so look again until the title is there)
+            : await waitForItemInBounds(".column-title", grid, () => grid.getSelection()!.getSelectionDisplayRectangle());
+        if (title === null || document.elementFromPoint(title.point.x, title.point.y)?.closest(".table-hat") !== null)
         {
             await push(r.nextBoolean() ? "Backspace" : "Delete");
         }
         else
         {
-            // (The page's rows can still be catching up with the scroll, so look again until the title is there)
-            const { element, point } = await waitForItemInBounds(".column-title", grid, () => grid.getSelection()!.getSelectionDisplayRectangle());
-            await clickAt(element, point, "right");
+            await clickAt(title.element, title.point, "right");
             await vi.waitUntil(() => document.querySelector(".context-menu") !== null);
             const deleteItem = document.querySelector(".id-virtGrid-column-delete");
             if (deleteItem !== null)

@@ -44,7 +44,7 @@ watch(open, isOpen =>
     name.value = initial?.getFirst() ?? "";
     description.value = initial?.getSecond().either(() => "", d => d.getDefined().getDescription()) ?? "";
     const equiv = initial?.getSecond().either(() => null, d => d.getEquivalentTo()) ?? null;
-    scale.value = equiv === null ? "1" : equiv.getFirst().toString();
+    scale.value = initial?.getSecond().either(() => null, d => d.getScaleText()) ?? "1";
     originalDefinition.value = equiv === null ? null : UnitExpression.load(equiv.getSecond());
     definition = originalDefinition.value;
     equivalent.value = equiv !== null;

@@ -2120,7 +2120,13 @@ Type system and engine gaps:
 - Unit variables: `UnitExpression.ts:131`, `TypeManager.ts:248`.
 - `IfThenElseExpression.ts:175`, `:180` (stub returns); `IdentExpression.ts:60` (resolver listener) and
   `:276` (a more specific `checkType` error).
-- Units: save the string source, not just the canonical rational (`UnitManager.ts:434`).
+- Units: done (2026-12-27, the owner's choice; a deliberate difference from Java, whose files differ from now):
+  a user unit's scale is kept as written ("2.54", "1/3", "10^3": `UnitDeclaration.getScaleSource`/`getScaleText`),
+  saved as written, and shown as written in the Units dialog's list and edit dialog. A declaration made without
+  the text (from code) saves its rational as before, and the text isn't part of equality (0.25 and 1/4 are the
+  same unit). `TypesGolden.test.ts` expects the two scales of its USER_UNITS that Java saved as rationals
+  ("0.25 * kg" was "1/4 * kg", "10^3 * ..." was "1000 * ...") as written; tests in `UnitScaleSource.test.ts` and
+  `UnitEdit.test.ts`.
 - Smaller: type-variable substitutions for `IdentTypeExpression.ts:38`; list truncation
   (`DataTypeUtility.ts:762`); a styled string (`:822`); `@typevar` resolving like a plain ident
   (`JellyType.ts:172`); check that units and types match (`ClipboardUtils.ts:86`); remove the prefix, and

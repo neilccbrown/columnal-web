@@ -30,7 +30,7 @@ export namespace UnitsDialog
         {
             const equivalentTo = d.getEquivalentTo();
             if (equivalentTo !== null)
-                return equivalentTo.getFirst().toString() + " * " + equivalentTo.getSecond().toString();
+                return d.getScaleText()! + " * " + equivalentTo.getSecond().toString();
             else
                 return "";
         });
@@ -152,7 +152,7 @@ export namespace UnitsDialog
 
             const equiv = new Pair(UnitManager.loadScale(scaleContext), concreteUnit);
 
-            return Either.right(new Pair<UnitIdentifier, UnitDef>(name, Either.right(new UnitDeclaration(singleUnit, equiv, ""))));
+            return Either.right(new Pair<UnitIdentifier, UnitDef>(name, Either.right(new UnitDeclaration(singleUnit, equiv, "", scaleContext.getText()))));
         }
     }
 }

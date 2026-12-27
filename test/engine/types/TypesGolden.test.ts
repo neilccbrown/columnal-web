@@ -97,6 +97,11 @@ function check(section: string, compute: (input: string) => string, adjustExpect
     expect(mismatches).toEqual([]);
 }
 
+// Java saved a unit's scale as the canonical rational, so USER_UNITS' "0.25 * kg" came out as "1/4 * kg" and
+// "10^3 * ..." as "1000 * ...".  The port saves the scale as it was written (PLAN, carry-overs), so those two
+// scales (the only ones of USER_UNITS written other than as a canonical rational) are as they are in the script.
+const scalesAsWritten = (expected: string): string => expected.replace("\"Underscored\" = 1/4 * kg", "\"Underscored\" = 0.25 * kg").replace("\"G\" = 1000 * (beta*widget)", "\"G\" = 10^3 * (beta*widget)");
+
 const BASE_UNITS = ["m", "s", "g", "USD"];
 const FIELDS: ExpressionIdentifier[] = ["x", "field", "Total", "aa", "b c"];
 
@@ -124,12 +129,12 @@ describe("Types module against the JVM", () =>
         const user = new UnitManager();
         check("loadUser", () => run(() => { user.loadUserUnits(scriptText("USER_UNITS")); return "ok"; }));
         check("userDeclared", () => run(() => [...user.getAllUserDeclared().keys()].join(" ")));
-        check("saveAll", () => run(() => user.save().join("\n")));
-        check("saveSome", () => run(() => user.save(u => u === "gamma" || u === "zeta").join("\n")));
+        check("saveAll", () => run(() => user.save().join("\n")), scalesAsWritten);
+        check("saveSome", () => run(() => user.save(u => u === "gamma" || u === "zeta").join("\n")), scalesAsWritten);
         check("canonGamma", () => run(() => user.canonicalise(user.loadUse("(gamma*gg)/wd"))));
         check("userUnit", u => run(() => { const unit = user.loadUse(u); return unit.toString() + " ; " + user.canonicalise(unit).toString() + " ; " + unit.getDisplayPrefix() + " ; " + unit.getDisplaySuffix() + " ; " + javaSet(user.getCanonicalBaseUnit(u)); }));
         user.removeUserUnit("delta");
-        check("saveAfterRemove", () => run(() => user.save().join("\n")));
+        check("saveAfterRemove", () => run(() => user.save().join("\n")), scalesAsWritten);
         user.clearAllUser();
         check("saveAfterClear", () => run(() => user.save().join("\n")));
     });

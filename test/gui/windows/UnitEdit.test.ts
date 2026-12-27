@@ -4,9 +4,11 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import type { UnitIdentifier } from "../../../src/engine/anns/Annotations.js";
+import { Rational } from "../../../src/engine/java/Rational.js";
+import { SingleUnit } from "../../../src/engine/types/data/unit/SingleUnit.js";
+import { UnitDeclaration } from "../../../src/engine/types/data/unit/UnitDeclaration.js";
 import { UnitManager } from "../../../src/engine/types/data/unit/UnitManager.js";
-import type { UnitDeclaration } from "../../../src/engine/types/data/unit/UnitDeclaration.js";
-import type { Either } from "../../../src/engine/utility-adt/utility/adt/Either.js";
+import { Either } from "../../../src/engine/utility-adt/utility/adt/Either.js";
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
 import { isMac } from "../../../src/gui/shortcuts.js";
 import { checkProperty, Generator, type GenerationStatus, type SourceOfRandomness } from "../../support/quickcheck.js";
@@ -102,7 +104,7 @@ async function enterUnitDetails(unitDetails: GenUnitDefinition.UnitDetails): Pro
                 await push(" ");
             await push("Tab");
             await selectAllCurrentTextField();
-            await write(equiv.getFirst().toString());
+            await write(declaration.getScaleText()!);
             await push("Tab");
             await userEvent.keyboard(isMac() ? "{Meta>}a{/Meta}" : "{Control>}a{/Control}");
             await push("Backspace");
@@ -203,6 +205,32 @@ function existsSelectedCell(content: string): boolean
 {
     return [...document.querySelectorAll(".user-unit-list .table-row.selected .table-cell")].some(c => c.textContent === content);
 }
+
+// (Not in Java, which saved 2.54 as 127/50.)  The scale is kept as it is typed, in the saved file, and shown as
+// typed when the unit is edited
+test("a unit's scale is saved and shown as typed", async () =>
+{
+    const a = await open([]);
+    await openUnitsDialog();
+    await userEvent.click(document.querySelector(".id-units-userDeclared-add")!);
+    await vi.waitUntil(() => document.activeElement?.classList.contains("unit-name-field") === true);
+    const inch = new UnitDeclaration(new SingleUnit("inchy" as UnitIdentifier, "An inch", "", ""), new Pair(Rational.of(127n, 50n), new UnitManager().loadUse("cm")), "", "2.54");
+    await enterUnitDetails(new GenUnitDefinition.UnitDetails("inchy" as UnitIdentifier, Either.right(inch)));
+    await doubleOk();
+    await vi.waitUntil(() => document.querySelector(".edit-unit-dialog") === null);
+    // (In the list's definition column, as typed)
+    expect(document.querySelector(".user-unit-list")!.textContent).toContain("2.54 * cm");
+    const units = await closeAndGetSavedUnits(a);
+    expect(units.get("inchy" as UnitIdentifier)!.getRight("").getScaleText()).toBe("2.54");
+    expect(fileSection((await a.store.get(shownProject()!))!.content, "UNITS")).toContain("2.54 * cm");
+
+    // Editing it shows the scale as it was typed:
+    await openUnitsDialog();
+    await selectFirstUnit();
+    await userEvent.click(document.querySelector(".id-units-userDeclared-edit")!);
+    await vi.waitUntil(() => document.querySelector(".edit-unit-dialog") !== null);
+    expect(document.querySelector<HTMLInputElement>(".edit-unit-dialog .unit-scale-field")!.value).toBe("2.54");
+});
 
 // (Not in Java.)  What the dialog says for each thing that can be wrong with a unit, with OK doing
 // nothing until it is put right (and typing taking the error away); then the unit is declared.

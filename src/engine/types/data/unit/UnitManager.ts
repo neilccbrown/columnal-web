@@ -90,6 +90,7 @@ export class UnitManager
         let suffix = "";
         let prefix = "";
         let equiv: Pair<Rational, Unit> | null = null;
+        let scaleSource: string | null = null;
         for (const displayContext of decl.display())
         {
             if (displayContext.PREFIX() !== null)
@@ -103,8 +104,9 @@ export class UnitManager
             const scaleContext = decl.scale();
             const scale = UnitManager.loadScale(scaleContext);
             equiv = new Pair(scale, this.loadUnbracketedUnit(unbracketedUnit));
+            scaleSource = scaleContext === null ? null : scaleContext.getText();
         }
-        return new UnitDeclaration(new SingleUnit(defined, description, prefix, suffix), equiv, category);
+        return new UnitDeclaration(new SingleUnit(defined, description, prefix, suffix), equiv, category, scaleSource);
     }
 
     public static loadScale(scaleContext: ScaleContext | null): Rational
@@ -429,10 +431,10 @@ export class UnitManager
             if (equiv !== null)
             {
                 b.t(UnitParser.EQUALS, vocab);
-                if (!equiv.getFirst().equals(Rational.of(1)))
+                // The scale as it was written (so 2.54 isn't saved as 127/50), unless it was left out or is 1
+                if (decl.getScaleSource() !== null || !equiv.getFirst().equals(Rational.of(1)))
                 {
-                    // TODO save string source, not just canonical rational:
-                    b.raw(equiv.getFirst().toString());
+                    b.raw(decl.getScaleText()!);
                     b.t(UnitParser.TIMES, vocab);
                 }
                 b.raw(equiv.getSecond().toString());

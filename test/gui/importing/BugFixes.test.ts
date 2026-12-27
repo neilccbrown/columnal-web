@@ -10,6 +10,7 @@ import { cells, description, drag, importFile, newTables, ok, PEOPLE, ROW, table
 import { settled } from "../base/settled.js";
 
 afterEach(closeStarted);
+afterEach(() => vi.restoreAllMocks());
 
 // ImportChoicesDialog's undoClicked and resetClicked
 test("Undo area and Reset area remake the preview, so OK imports the area shown", async () =>
@@ -91,4 +92,61 @@ test("a link's table is named after the link's file", async () =>
     await ok();
     await vi.waitUntil(() => newTables(a).length === 1, { timeout: 5000 });
     expect(newTables(a)).toEqual(["people"]);
+});
+
+// Opens "Import from URL" (the link taken from the clipboard) and presses OK, with fetching it replaced by
+// a download the test feeds
+async function startFedDownload()
+{
+    const a = await start();
+    const link = "https://example.com/people.csv";
+    await setClipboardText(link);
+    let feed!: ReadableStreamDefaultController<Uint8Array>;
+    let signal: AbortSignal | null = null;
+    const realFetch = window.fetch;
+    vi.spyOn(window, "fetch").mockImplementation((input, init) =>
+    {
+        if (input !== link)
+            return realFetch(input, init);
+        signal = init!.signal!;
+        const body = new ReadableStream<Uint8Array>({ start: c => { feed = c; } });
+        return Promise.resolve(new Response(body, { headers: { "Content-Length": String(PEOPLE.length) } }));
+    });
+    const grid = a.mainWindow()!.grid()!.grid;
+    await keyboardMoveTo(grid, TARGET);
+    await clickOnItemInBounds("[data-testid=grid]", grid, new RectangleBounds(TARGET, TARGET));
+    await userEvent.click(await vi.waitUntil(() => document.querySelector(".id-import-url")));
+    const field = await vi.waitUntil(() => document.querySelector<HTMLInputElement>(".import-link-field"), { timeout: 5000 });
+    await vi.waitUntil(() => field.value !== "", { timeout: 5000 });
+    await settled();
+    const dialog = field.closest("[role=dialog]")!;
+    await userEvent.click(dialog.querySelector(".ok-button")!);
+    await vi.waitUntil(() => signal !== null, { timeout: 5000 });
+    return { a, dialog, feed, signal: () => signal! };
+}
+
+test("a download's progress is shown", async () =>
+{
+    const { dialog, feed } = await startFedDownload();
+    const bytes = new TextEncoder().encode(PEOPLE);
+    const status = () => dialog.querySelector(".import-link-progress")?.textContent?.trim();
+    feed.enqueue(bytes.slice(0, 5));
+    await vi.waitUntil(() => status() === `Downloading... 5 bytes of ${bytes.length} bytes`, { timeout: 5000 });
+    expect(dialog.querySelector("progress")!.value).toBe(5);
+    expect(dialog.querySelector<HTMLButtonElement>(".ok-button")!.disabled).toBe(true);
+    feed.enqueue(bytes.slice(5));
+    feed.close();
+    await vi.waitUntil(() => cells(".import-dest-grid").length === 3, { timeout: 5000 });
+});
+
+test("cancelling while downloading stops the download", async () =>
+{
+    const { dialog, feed, signal } = await startFedDownload();
+    await userEvent.click(dialog.querySelector(".cancel-button")!);
+    await vi.waitUntil(() => signal().aborted, { timeout: 5000 });
+    // Even if the rest arrives, nothing is imported:
+    feed.enqueue(new TextEncoder().encode(PEOPLE));
+    feed.close();
+    await settled();
+    expect(cells(".import-dest-grid").length).toBe(0);
 });

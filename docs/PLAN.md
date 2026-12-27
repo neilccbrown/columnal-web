@@ -2094,8 +2094,11 @@ User-facing features and behaviour:
 - Excel import: done (2026-12-27): a file that can't be read is reported ("Error importing Excel" and the reason,
   as other importers' errors are), with no import dialog (`ExcelImporter.ts`, test in `Importers.test.ts`).
   Not done: offer the sheet list as an import choice (`:89`), a new feature.
-- Import dialogs: show progress while downloading (`ImportURLDialog.vue:109`); a tickbox for excluding
-  nested HTML tables (`HTMLImporter.ts:109`); "TODO display" in `TextImporter.ts:100`.
+- Import dialogs: progress while downloading is done (2026-12-27): "Import from URL" shows a bar and how much has
+  arrived (of how much, if the server says), OK is disabled meanwhile, and Cancel now stops the download (before,
+  the import still opened once it arrived). Strings in `web_en.properties`, tests in `importing/BugFixes.test.ts`.
+  Not done: a tickbox for excluding nested HTML tables (`HTMLImporter.ts:109`); "TODO display" in
+  `TextImporter.ts:100`.
 - Linked tables: prompt to transform to a non-linked table (`LinkedDataSource.ts:52`).
 - Data loading: done (2026-12-27): a data row with fewer values than the table has columns, or more, fails with
   "The row has N values but the table has M columns" (or "more values than the table's M columns"), and blank
@@ -2112,9 +2115,8 @@ User-facing features and behaviour:
   new variable (a pattern too) in `<>` isn't caught, as whether an identifier declares one is known only after
   it is checked. Not done: replacement within match clauses (`MatchExpression.ts:175`, a test generator's
   mutation points); hyperlinking truncated items in explanations (`Expression.ts:130`); keeping the scroll
-  position in the completion list (`LexCompletionList.ts:179`); and the `ExpressionSaver.ts:728` stub, which is
-  Java's commented-out quick fix for `list[3]` (to `element(list, 3)`), whose test, `testListBracketFix3`, Java
-  ignores as "disabled since move to @table references": for the owner to decide.
+  position in the completion list (`LexCompletionList.ts:179`). The `list[3]` fix (to `element`), Java's
+  commented-out `ExpressionSaver` stub, is done (2026-12-27, for a whole column: `Table1#ACC1[3]`).
 - Other GUI: whether the table hat shows the calculations when there are one or two (`TableHat.ts:126`);
   selecting an entire table (`EntireTableSelection.ts:33`); take the number-format settings from
   NumberEntry (`NumberColumnFormatter.ts:43`).

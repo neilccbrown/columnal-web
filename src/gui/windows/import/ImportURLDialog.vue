@@ -2,8 +2,9 @@
 // Java: ImporterManager.ImportURLDialog: "Link:" (filled with the clipboard's text if it is a URL), "File
 // type to import:" and the importers (the HTML one first selected; typing a link selects the one for its
 // extension, if any), and the error.  OK checks the link (ImporterManager.checkURL), then downloads it
-// (here fetch, so a site must allow it), giving the file and the importer picked.
-import { shallowRef, useTemplateRef, watch } from "vue";
+// (here fetch, so a site must allow it), giving the file and the importer picked.  While downloading, how
+// much has arrived is shown (Java had a TODO for this), and closing the dialog stops the download.
+import { computed, onUnmounted, shallowRef, useTemplateRef, watch } from "vue";
 import { ImporterManager } from "../../../engine/importers/importers/manager/ImporterManager.js";
 import { readClipboardText } from "../../clipboard.js";
 import LightDialog from "../../components/dialogs/LightDialog.vue";
@@ -48,10 +49,25 @@ watch(link, l =>
         selected.value = g;
 });
 
+// The download under way, if any: how to stop it, and how much has arrived (and of how much, if known)
+let download: AbortController | null = null;
+const progress = shallowRef<{ readonly received: number, readonly total: number | null } | null>(null);
+
+function stopDownload(): void
+{
+    download?.abort();
+    download = null;
+    progress.value = null;
+}
+onUnmounted(stopDownload);
+
 watch(open, isOpen =>
 {
     if (!isOpen)
+    {
+        stopDownload();
         return;
+    }
     // Java: setOnShowing: the clipboard's text, if it parses as a URL
     void readClipboardText().then(content =>
     {
@@ -86,12 +102,51 @@ function downloadName(url: URL): string
     return last !== "" ? last : url.hostname;
 }
 
-let downloading = false;
+function sizeText(bytes: number): string
+{
+    if (bytes < 1024)
+        return `${bytes} bytes`;
+    if (bytes < 1024 * 1024)
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const progressText = computed(() =>
+{
+    const p = progress.value;
+    if (p === null)
+        return "";
+    return p.total === null ? t("importer.downloading", sizeText(p.received)) : t("importer.downloading.of", sizeText(p.received), sizeText(p.total));
+});
+
+// The response's bytes, updating progress as they arrive
+async function readWithProgress(response: Response, controller: AbortController): Promise<Uint8Array>
+{
+    // (Content-Length is that of the compressed body, if it is compressed, which a cross-origin response
+    // needn't admit to; so it is forgotten once more than that has arrived.)
+    const length = Number(response.headers.get("Content-Length") ?? "");
+    let total = Number.isInteger(length) && length > 0 && response.headers.get("Content-Encoding") === null ? length : null;
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    let received = 0;
+    const reader = response.body?.getReader();
+    while (reader !== undefined)
+    {
+        const { done, value } = await reader.read();
+        if (done || controller.signal.aborted)
+            break;
+        chunks.push(new Uint8Array(value));
+        received += value.length;
+        if (total !== null && received > total)
+            total = null;
+        progress.value = { received, total };
+    }
+    return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
 
 // Java: calculateResult (an ErrorableDialog's): the link checked, an importer picked, then downloaded
 function okFilter(): boolean
 {
-    if (downloading)
+    if (download !== null)
         return false;
     ImporterManager.checkURL(link.value).either_(e =>
     {
@@ -104,24 +159,33 @@ function okFilter(): boolean
             error.value = t("importer.noimporter");
             return;
         }
-        downloading = true;
+        const controller = new AbortController();
+        download = controller;
         error.value = null;
-        // TODO show progress while downloading
-        void fetch(url.href).then(async response =>
+        progress.value = { received: 0, total: null };
+        void fetch(url.href, { signal: controller.signal }).then(async response =>
         {
             if (!response.ok)
                 throw new Error(String(response.status) + " " + response.statusText);
-            return new Uint8Array(await response.arrayBuffer());
+            return await readWithProgress(response, controller);
         }).then(bytes =>
         {
+            // Stopped (the dialog was closed):
+            if (controller.signal.aborted)
+                return;
             open.value = false;
             emit("chosen", { name: downloadName(url), bytes, url: url.href, importer });
         }, (e: unknown) =>
         {
-            error.value = t("importer.download.error", e instanceof Error ? e.message : String(e));
+            if (!controller.signal.aborted)
+                error.value = t("importer.download.error", e instanceof Error ? e.message : String(e));
         }).finally(() =>
         {
-            downloading = false;
+            if (download === controller)
+            {
+                download = null;
+                progress.value = null;
+            }
         });
     });
     return false;
@@ -134,6 +198,7 @@ function okFilter(): boolean
     :label="t('import.url')"
     resizable
     :ok-filter="okFilter"
+    :ok-disabled="progress !== null"
   >
     <div class="import-link-contents">
       <label class="import-link-row">
@@ -150,6 +215,18 @@ function okFilter(): boolean
         v-model:selected="selected"
         :importers="importers"
       />
+      <div
+        v-if="progress !== null"
+        class="import-link-progress"
+        role="status"
+      >
+        <!-- (Without a value, it shows that something is happening) -->
+        <progress
+          :value="progress.total === null ? undefined : progress.received"
+          :max="progress.total ?? undefined"
+        />
+        {{ progressText }}
+      </div>
       <ErrorLabel :error="error ?? ''" />
     </div>
   </LightDialog>
@@ -161,6 +238,11 @@ function okFilter(): boolean
     flex-direction: column;
     gap: 4px;
     width: 28em;
+}
+.import-link-progress {
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 .import-link-row {
     display: flex;

@@ -378,16 +378,20 @@ class EnsureRoundTrip implements DataTypeVisitorGet<null>
             }
 
             const typeManager = new TypeManager(new UnitManager());
+            // (What the inner type's changes have set, as it reads them again: a zoned datetime column's
+            // zones are made the same after each value is rounded)
+            const current = inners.map(p => p.getSecond());
             return typeVars[0]!.getRight("Err").fromCollapsed(new class extends GetValue<Value>
             {
                 public override getWithProgress(i: number, _prog: ProgressListener | null): Value
                 {
-                    return inners[i]!.getSecond();
+                    return current[i]!;
                 }
 
                 public override set(index: number, value: Either<string, Value>): void
                 {
-                    g.set(inners[index]!.getFirst(), Either.right(typeManager.maybePresent(value.getRight("Err"))));
+                    current[index] = value.getRight("Err");
+                    g.set(inners[index]!.getFirst(), Either.right(typeManager.maybePresent(current[index]!)));
                 }
             }()).applyGet(new EnsureRoundTrip(inners.length));
         }

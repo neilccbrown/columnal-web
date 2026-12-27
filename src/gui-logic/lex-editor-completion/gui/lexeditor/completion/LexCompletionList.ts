@@ -141,6 +141,9 @@ export class LexCompletionList
 
     public setCompletions(completions: readonly LexCompletionGroup[]): void
     {
+        // How far down the list's view the selected item is, to keep it there:
+        const oldOffset = this.selectionIndex === null ? null : this.itemTopY(this.selectionIndex) - this.canonicalScrollPosition;
+
         this.curCompletionGroups = completions;
 
         this.completionIndexes.clear();
@@ -175,9 +178,21 @@ export class LexCompletionList
         // Keep same item selected, if still present:
         const sel = this.selectedItem.get();
         const target = sel === null ? null : this.completionIndexes.get(sel) ?? null;
+        // PORT-NOTE: Java scrolled back to the top here (with a TODO to keep the scroll position), even
+        // if that left the selected item out of sight.  Here the selected item stays where it was in the
+        // view, as far as the list's new length allows; without one, the list is at its top.
+        this.updateScroll(target === null || oldOffset === null ? 0 : this.itemTopY(target) - oldOffset);
+        // (Which scrolls further if need be to show it)
         this.select(target);
-        // TODO should we try to maintain scroll position -- but how to calculate this?
-        this.updateScroll(0);
+    }
+
+    // The top of an item's row, in terms of the internal virtual height (as if scrolled to the top)
+    private itemTopY(target: Pair<number, number>): number
+    {
+        let y = LexCompletionList.ITEM_HEIGHT * (target.getSecond() + (this.curCompletionGroups[target.getFirst()]!.header !== null ? 1 : 0));
+        for (let i = 0; i < target.getFirst(); i++)
+            y += this.calcGroupHeight(i);
+        return y;
     }
 
     public select(target: Pair<number, number> | null): void
@@ -190,9 +205,7 @@ export class LexCompletionList
         {
             const ITEM_HEIGHT = LexCompletionList.ITEM_HEIGHT;
             // This is in terms of internal virtual height:
-            let selectedTopY = ITEM_HEIGHT * (target.getSecond() + (this.curCompletionGroups[target.getFirst()]!.header !== null ? 1 : 0));
-            for (let i = 0; i < target.getFirst(); i++)
-                selectedTopY += this.calcGroupHeight(i);
+            const selectedTopY = this.itemTopY(target);
             const selectedBottomY = selectedTopY + ITEM_HEIGHT;
 
             // Need to calculate the last visible pixel (in internal virtual height) before

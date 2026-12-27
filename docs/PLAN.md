@@ -2126,8 +2126,9 @@ User-facing features and behaviour:
   `to.string`; `to text` is the function; strings in `web_en.properties`, tests in `ExpressionQuickFixAdded`). A
   new variable (a pattern too) in `<>` isn't caught, as whether an identifier declares one is known only after
   it is checked. Not done: replacement within match clauses (`MatchExpression.ts:175`, a test generator's
-  mutation points); hyperlinking truncated items in explanations (`Expression.ts:130`); keeping the scroll
-  position in the completion list (`LexCompletionList.ts:179`). The `list[3]` fix (to `element`), Java's
+  mutation points); hyperlinking truncated items in explanations (`Expression.ts:130`). The completion list's
+  scroll position is done (2026-12-27): it went back to the top on each keystroke, even with the selected item then
+  out of sight; now the selected item stays where it was (`LexCompletionListScroll.test.ts`). The `list[3]` fix (to `element`), Java's
   commented-out `ExpressionSaver` stub, is done (2026-12-27, for a whole column: `Table1#ACC1[3]`).
 - Other GUI: whether the table hat shows the calculations when there are one or two (`TableHat.ts:126`);
   selecting an entire table (`EntireTableSelection.ts:33`); take the number-format settings from

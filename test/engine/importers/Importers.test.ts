@@ -15,6 +15,8 @@ import { ClipboardUtils } from "../../../src/engine/importers/importers/Clipboar
 import { ImporterManager } from "../../../src/engine/importers/importers/manager/ImporterManager.js";
 import { RImporter } from "../../../src/engine/importers/importers/RImporter.js";
 import { TextImporter } from "../../../src/engine/importers/importers/TextImporter.js";
+import { GuessFormat } from "../../../src/engine/importers/importers/GuessFormat.js";
+import type { ExpressionIdentifier } from "../../../src/engine/anns/Annotations.js";
 import { JavaFile } from "../../../src/engine/java/JavaFile.js";
 import { Platform } from "../../../src/engine/java/Platform.js";
 import { DataTypeUtility } from "../../../src/engine/types/data/datatype/DataTypeUtility.js";
@@ -233,6 +235,35 @@ describe("ExcelImporter", () =>
         // (Java's used "%f": see BugFixes.test.ts)
         expect([0, -0, 1, -1, 3.14159265, 0.0000005, 2.5e-7, 123456789.12345679, 1e20, -0.0000001, 0.1 + 0.2].map(d => ExcelImporter.formatNumber(d)))
             .toEqual(["0", "0", "1", "-1", "3.14159265", "0.0000005", "0.00000025", "123456789.12345679", "100000000000000000000", "-0.0000001", "0.30000000000000004"]);
+    });
+
+    test("a text import which fails after its format is picked is reported", () =>
+    {
+        const shown: { title: string, message: string }[] = [];
+        const previous = ErrorHandler.getErrorHandler();
+        ErrorHandler.setErrorHandler(new class extends ErrorHandler
+        {
+            protected override doShowError(title: string, errWrap: (s: string) => string, e: Error): void
+            {
+                shown.push({ title, message: errWrap(e.message) });
+            }
+        }());
+        try
+        {
+            TextImporter.importTextFile(dialogs({ showImportChoices: (_n, imp, then) =>
+            {
+                const format = imp.currentSrcFormat().get()!;
+                const trimChoice = imp.loadSource(format).trimChoice;
+                then(new GuessFormat.ImportInfo("Imported" as ExpressionIdentifier, imp.loadDest(format, trimChoice).getFirst()) as never);
+            } }), DummyManager.make(), new JavaFile("/a.csv", new TextEncoder().encode("A,B\n1,2\n3,4\n")), CellPosition.ORIGIN, () => { throw new UserException("No room"); });
+            runAll();
+        }
+        finally
+        {
+            ErrorHandler.setErrorHandler(previous);
+        }
+        const title = TranslationUtility.getString("import.text.error");
+        expect(shown).toEqual([{ title, message: title + ": No room" }]);
     });
 
     test("an empty text file can't be imported", () =>

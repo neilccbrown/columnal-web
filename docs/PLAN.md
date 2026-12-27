@@ -2100,7 +2100,8 @@ User-facing features and behaviour:
   The HTML table picker's tickbox is done (2026-12-27): "Exclude tables which contain other tables", ticked at
   first (as Java always did); unticked, an outer table can be picked too (its cells include the inner tables'
   text). `HTMLImporter.prepareForPicking`, `PickHTMLTableDialog.vue`, a test in `ImportDialog.test.ts`.
-  Not done: "TODO display" in `TextImporter.ts:100`.
+  A text import which fails after its format is picked now shows "Error importing text file" and the reason
+  (2026-12-27; it was only logged, the "TODO display"; test in `Importers.test.ts`).
 - Linked tables: prompt to transform to a non-linked table (`LinkedDataSource.ts:52`).
 - Data loading: done (2026-12-27): a data row with fewer values than the table has columns, or more, fails with
   "The row has N values but the table has M columns" (or "more values than the table's M columns"), and blank

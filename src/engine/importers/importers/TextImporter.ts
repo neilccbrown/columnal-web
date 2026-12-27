@@ -97,8 +97,10 @@ export class TextImporter implements Importer
             {
                 if (!(e instanceof InternalException || e instanceof UserException || e instanceof IOException))
                     throw e;
-                // TODO display
+                // PORT-NOTE: Java only logged this (with a TODO to display it), so an import which
+                // failed here just did nothing.
                 Log.log(e);
+                TextImporter.logAndShowError("import.text.error", e);
             }
         });
     }

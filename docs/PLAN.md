@@ -2091,7 +2091,9 @@ Java ignores (some may be ignored because the behaviour is wrong, not just unfin
 User-facing features and behaviour:
 - Pasting into selected cells does nothing (Java's was a TODO too): `RectangularTableCellSelection.ts:48`,
   `docs/gui-spec/grid.md:104`.
-- Excel import: report an error (`ExcelImporter.ts:55`); offer the sheet list as an import choice (`:89`).
+- Excel import: done (2026-12-27): a file that can't be read is reported ("Error importing Excel" and the reason,
+  as other importers' errors are), with no import dialog (`ExcelImporter.ts`, test in `Importers.test.ts`).
+  Not done: offer the sheet list as an import choice (`:89`), a new feature.
 - Import dialogs: show progress while downloading (`ImportURLDialog.vue:109`); a tickbox for excluding
   nested HTML tables (`HTMLImporter.ts:109`); "TODO display" in `TextImporter.ts:100`.
 - Linked tables: prompt to transform to a non-linked table (`LinkedDataSource.ts:52`).

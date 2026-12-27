@@ -52,7 +52,7 @@ export class ExcelImporter implements Importer
         {
             if (e instanceof ExcelImporter.InvalidFormatException)
             {
-                // TODO report an error
+                ErrorHandler.getErrorHandler().showError(TranslationUtility.getString("error.importing.excel"), e);
                 return;
             }
             throw e;

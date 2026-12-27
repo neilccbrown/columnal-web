@@ -20,6 +20,8 @@ import { Platform } from "../../../src/engine/java/Platform.js";
 import { DataTypeUtility } from "../../../src/engine/types/data/datatype/DataTypeUtility.js";
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
 import { UserException } from "../../../src/engine/utility-error/error/UserException.js";
+import { ErrorHandler } from "../../../src/engine/utility/log/ErrorHandler.js";
+import { TranslationUtility } from "../../../src/engine/utility/utility/TranslationUtility.js";
 import { Workers } from "../../../src/engine/utility/utility/Workers.js";
 import { assertEquals } from "../../support/junit.js";
 import { checkProperty } from "../../support/quickcheck.js";
@@ -108,6 +110,34 @@ describe("ClipboardUtils", () =>
         expect(ClipboardUtils.loadValuesFromClipboard(DummyManager.make().getTypeManager(), null)).toBeNull();
         // A UserException is shown (here, logged), and nothing is pasted:
         expect(ClipboardUtils.loadValuesFromClipboard(DummyManager.make().getTypeManager(), "COLUMNAL\nVERSION 1\n")).toBeNull();
+    });
+});
+
+describe("ExcelImporter.importFile", () =>
+{
+    test("a file that can't be read is reported, with no import dialog", () =>
+    {
+        const shown: { title: string, message: string }[] = [];
+        const previous = ErrorHandler.getErrorHandler();
+        ErrorHandler.setErrorHandler(new class extends ErrorHandler
+        {
+            protected override doShowError(title: string, errWrap: (s: string) => string, e: Error): void
+            {
+                shown.push({ title, message: errWrap(e.message) });
+            }
+        }());
+        try
+        {
+            new ExcelImporter().importFile(dialogs({ showImportChoices: () => { throw new Error("Should not show"); } }), DummyManager.make(), CellPosition.ORIGIN, new JavaFile("/tmp/not.xls", new Uint8Array([78, 111, 116])), new URL("file:///tmp/not.xls"), () => { throw new Error("Should not load"); });
+            runAll();
+        }
+        finally
+        {
+            ErrorHandler.setErrorHandler(previous);
+        }
+        expect(shown.length).toBe(1);
+        expect(shown[0]!.title).toBe(TranslationUtility.getString("error.importing.excel"));
+        expect(shown[0]!.message).not.toBe("");
     });
 });
 

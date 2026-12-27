@@ -448,7 +448,7 @@ export class Utility
 
     public static report(e: InternalException): void
     {
-        Log.log(e); // TODO log and send back
+        Log.log(e); // Only logged: nothing is sent anywhere
     }
 
     public static parseNumber(number: string): Decimal

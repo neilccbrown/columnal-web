@@ -2155,11 +2155,16 @@ Type system and engine gaps:
   same unit). `TypesGolden.test.ts` expects the two scales of its USER_UNITS that Java saved as rationals
   ("0.25 * kg" was "1/4 * kg", "10^3 * ..." was "1000 * ...") as written; tests in `UnitScaleSource.test.ts` and
   `UnitEdit.test.ts`.
+- Looked at (2026-12-27), nothing needed, TODOs removed: `@typevar a` and `a` loading alike (`JellyType.ts`; the
+  name is looked up among the type variables first); "maybe blank" (`ImporterUtility.ts`; a numeric column with
+  blanks already has its own branch, making an optional column); units and types of pasted records
+  (`ClipboardUtils.ts`; they make a new table, so there is nothing to match, and each value is loaded as its
+  column's type); sending errors back (`Utility.report`; there is nowhere to send them).
+- Fixed (2026-12-27): the help for `from text` told the reader to use a "date from string" function, which
+  doesn't exist (Java's `ToTemporalFunction.fromString` is not registered).
 - Smaller: type-variable substitutions for `IdentTypeExpression.ts:38`; list truncation
-  (`DataTypeUtility.ts:762`); a styled string (`:822`); `@typevar` resolving like a plain ident
-  (`JellyType.ts:172`); check that units and types match (`ClipboardUtils.ts:86`); treat "maybe blank" as a
-  tagged type (`ImporterUtility.ts:63`).
-- Utility: log and send back the error (`Utility.ts:451`); the delay is wrong if the delay feature is used
+  (`DataTypeUtility.ts:762`); a styled string (`:822`).
+- Utility: the delay is wrong if the delay feature is used
   (`Workers.ts:36`). The last column in `readColumnChunk` is handled (checked 2026-12-27,
   `ReadColumnChunk.test.ts`).
 - Performance and cleanup: compress (`RWrite.ts:326`); `BigDecimalMath.ts:178` special cases; fewer `add`

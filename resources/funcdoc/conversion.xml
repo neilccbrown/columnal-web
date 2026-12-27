@@ -33,7 +33,7 @@
             <p>Some notes for specific types:</p>
             <ul>
                 <li>For boolean values, lower-case and upper-case are allowed in the names.</li>
-                <li>Dates are read using a variety of formats.  Be careful with the DD-MM-YY formats and similar as they are ambiguous against MM-DD-YY.  If this is an issue, use the date from string function to specify a format.</li>
+                <li>Dates are read using a variety of formats.  Be careful with the DD-MM-YY formats and similar as they are ambiguous against MM-DD-YY.  A date which could be read more than one way gives an error; writing the month as a name (21 March 2004) avoids this.</li>
                 <li>Numbers must use dot as the decimal separator, commas are not supported.</li>
                 <li>If you want to get a Text out of from text, it must be in quotes.</li>
             </ul>

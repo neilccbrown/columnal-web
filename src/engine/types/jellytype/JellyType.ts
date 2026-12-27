@@ -169,7 +169,8 @@ export abstract class JellyType
         }
         else if (ident !== null)
         {
-            // TODO is it right that @typevar comes to same place as plain ident?
+            // "@typevar a" and "a" load the same: JellyTypeIdent looks the name up among the
+            // type variables before the known types.
             const name = IdentifierUtility.fromParsed(ident);
             return new JellyTypeIdent(name);
         }

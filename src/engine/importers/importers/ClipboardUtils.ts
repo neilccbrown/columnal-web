@@ -83,7 +83,6 @@ export class ClipboardUtils
             sections.set(contentContext.ATOM(0)!.getText(), Utility.getDetailLines(contentContext.detail()));
         }
 
-        // TODO check that units, types match
         const formatLines = sections.get("FORMAT");
         if (formatLines === undefined)
             throw new UserException("Missing FORMAT on clipboard (not copied from here?)");

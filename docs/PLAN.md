@@ -2188,6 +2188,15 @@ Test-generator improvements (started 2026-12-23; done so far: `PropRunTransforma
   has a "Source" marker column, with the marker on, gives "Duplicate column names" (the engine's own TODO,
   `Concatenate.ts:193`). The generator avoids it; whether the engine should instead rename the marker is
   for the owner to decide.
+- Found 2026-12-25 (Java bug, fixed): `RaiseExpression.checkBinaryOp` for a power of 1 returned the
+  left-hand type without checking it was a number, so `tag ^ 1{1}` type checked (found by `propTypeCheckFail`
+  once RaiseExpression was generated again; fixed in 2402e55, test in `test/engine/expressions/BugFixes.test.ts`).
+- Found 2026-12-25, for the owner (they are looking at it): `TableEdits` `testDeleteTable` fails at random
+  ("Selected is EntireTableSelection[(4, 170)-(5, 178)] aiming for (2, 170)": the table two columns to the
+  right of the target). It is older than the Concatenate added to `TableEdits` (1 failure in 20 local Chromium
+  runs at 22f1a46, 1 in 12 at eca291c, 4 in 12 after the grid column-width commits), and the failing cases
+  took `VirtualGrid._test_keyboardMoveTo` (the path that bypasses the keys), which presses right until the
+  column reaches the target, and skips the target table. Not yet found why.
 - Expressions, done: `GenExpressionValueForwards.ts:132` (RaiseExpression is generated again, for a number
   without a unit, to a power of 1 to 3). Not done, each an open-ended "generate more kinds" with no spec in
   the code (ask the owner which kinds matter before starting): `GenExpressionValueForwards.ts:633` (match

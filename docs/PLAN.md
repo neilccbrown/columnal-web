@@ -2106,10 +2106,15 @@ User-facing features and behaviour:
 - Concatenate: done (2026-12-27): the marker column is "Source", or "Source 2", "Source 3" and so on if a source
   has a column of that name (owner's choice). Test `testConcatSourceNameTaken`; the GUI test generator uses the marker again.
 - Calculate: allow renames backwards through dependencies (`Calculate.ts:241`).
-- Expression editor: quick fixes for `<>` (`NotEqualExpression.ts:32`) and for wrapping an operand in
-  `to.string` (`StringConcatExpression.ts:68`); replacement within match clauses (`MatchExpression.ts:175`);
-  hyperlink truncated items to show their full value (`Expression.ts:130`); keep the scroll position in the
-  completion list (`LexCompletionList.ts:179`); the "see the Java" stub (`ExpressionSaver.ts:728`).
+- Expression editor: done (2026-12-27): a pattern (`_`, `±`) in `<>` says "Patterns not allowed in <>" with a fix
+  to `not(... =~ ...)`, and a `;` operand that isn't text has a fix wrapping it in `to text` (the TODO said
+  `to.string`; `to text` is the function; strings in `web_en.properties`, tests in `ExpressionQuickFixAdded`). A
+  new variable (a pattern too) in `<>` isn't caught, as whether an identifier declares one is known only after
+  it is checked. Not done: replacement within match clauses (`MatchExpression.ts:175`, a test generator's
+  mutation points); hyperlinking truncated items in explanations (`Expression.ts:130`); keeping the scroll
+  position in the completion list (`LexCompletionList.ts:179`); and the `ExpressionSaver.ts:728` stub, which is
+  Java's commented-out quick fix for `list[3]` (to `element(list, 3)`), whose test, `testListBracketFix3`, Java
+  ignores as "disabled since move to @table references": for the owner to decide.
 - Other GUI: whether the table hat shows the calculations when there are one or two (`TableHat.ts:126`);
   selecting an entire table (`EntireTableSelection.ts:33`); take the number-format settings from
   NumberEntry (`NumberColumnFormatter.ts:43`).

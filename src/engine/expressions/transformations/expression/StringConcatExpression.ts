@@ -11,7 +11,8 @@ import type { Value } from "../../../utility/utility/Value.js";
 import type { ErrorAndTypeRecorder } from "./ErrorAndTypeRecorder.js";
 import type { EvaluateState } from "./EvaluateState.js";
 import { Explanation } from "./explanation/Explanation.js";
-import { Expression, IdentExpression, MatchAnythingExpression, type NaryOpExpression, NaryOpTotalExpression } from "./Expressions.js";
+import { CallExpression, Expression, IdentExpression, MatchAnythingExpression, type NaryOpExpression, NaryOpTotalExpression } from "./Expressions.js";
+import { QuickFix } from "./QuickFix.js";
 import type { TypeState } from "./TypeState.js";
 import type { ExpressionVisitor } from "./visitor/ExpressionVisitor.js";
 
@@ -65,9 +66,16 @@ export class StringConcatExpression extends NaryOpTotalExpression
 
             if (c === null)
                 return null;
-            // TODO offer a quick fix of wrapping to.string around operand
             if (onError.recordError(this, TypeExp.unifyTypes(TypeExp.text(this), c.typeExp)) === null)
+            {
+                // Offer to convert the operand to text, with the function that does (not in Java)
+                if (!this.isPattern(expression))
+                {
+                    const functionLookup = state.getFunctionLookup();
+                    onError.recordQuickFixes(expression, [new QuickFix<Expression>("fix.toText", expression, () => new CallExpression(functionLookup, "to text", expression))]);
+                }
                 return null;
+            }
             state = c.typeState;
         }
         return onError.recordType(this, state, TypeExp.text(this));

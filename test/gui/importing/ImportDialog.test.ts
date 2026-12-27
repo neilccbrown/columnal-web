@@ -173,6 +173,40 @@ describe("Importing other files", () =>
         expect(tableValues(a, newTables(a)[0]!)).toEqual([["\" Cat \"", "4"], ["\"Bird\"", "2"]]);
     });
 
+    test("HTML: a table with tables inside it can be picked only when they aren't excluded", async () =>
+    {
+        const a = await start();
+        const html = "<table><tr><th>Outer</th><th>Inner</th></tr><tr><td>1</td><td>"
+            + "<table><tr><th>B</th></tr><tr><td>2</td></tr></table></td></tr></table>";
+        await importFile(a, "nested.html", html);
+        const frame = await vi.waitUntil(() => document.querySelector<HTMLIFrameElement>(".pick-html-table-frame"), { timeout: 5000 });
+        const links = (count: number) => vi.waitUntil(() =>
+        {
+            const found = [...frame.contentDocument?.querySelectorAll<HTMLElement>(".gui_import") ?? []];
+            return found.length === count ? found : null;
+        }, { timeout: 5000 });
+        await links(1);
+        const exclude = document.querySelector<HTMLInputElement>(".pick-html-table-exclude input")!;
+        expect(exclude.checked).toBe(true);
+        await userEvent.click(exclude);
+        const [outer] = await links(2);
+        // Ticking it again leaves the outer table out again, and unticking brings it back:
+        await userEvent.click(exclude);
+        await links(1);
+        await userEvent.click(exclude);
+        await links(2);
+        const shown = (await links(2))[0]!;
+        expect(shown.querySelector("table td")!.textContent).toBe(outer!.querySelector("table td")!.textContent);
+        // Clicked on the outer table's own cell:
+        const cell = shown.querySelector("td")!.getBoundingClientRect();
+        const frameBox = frame.getBoundingClientRect();
+        const layer = document.querySelector<HTMLElement>(".pick-html-table-layer")!;
+        const layerBox = layer.getBoundingClientRect();
+        await userEvent.click(layer, { position: { x: frameBox.left + cell.left + 5 - layerBox.left, y: frameBox.top + cell.top + 5 - layerBox.top } });
+        await vi.waitUntil(() => cells(".import-dest-grid").length === 1, { timeout: 5000 });
+        expect(texts(".import-dest-grid .import-column-name")).toEqual(["Outer", "Inner"]);
+    });
+
     test("HTML: Cancel in the table picker imports nothing", async () =>
     {
         const a = await start();

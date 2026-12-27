@@ -2097,8 +2097,10 @@ User-facing features and behaviour:
 - Import dialogs: progress while downloading is done (2026-12-27): "Import from URL" shows a bar and how much has
   arrived (of how much, if the server says), OK is disabled meanwhile, and Cancel now stops the download (before,
   the import still opened once it arrived). Strings in `web_en.properties`, tests in `importing/BugFixes.test.ts`.
-  Not done: a tickbox for excluding nested HTML tables (`HTMLImporter.ts:109`); "TODO display" in
-  `TextImporter.ts:100`.
+  The HTML table picker's tickbox is done (2026-12-27): "Exclude tables which contain other tables", ticked at
+  first (as Java always did); unticked, an outer table can be picked too (its cells include the inner tables'
+  text). `HTMLImporter.prepareForPicking`, `PickHTMLTableDialog.vue`, a test in `ImportDialog.test.ts`.
+  Not done: "TODO display" in `TextImporter.ts:100`.
 - Linked tables: prompt to transform to a non-linked table (`LinkedDataSource.ts:52`).
 - Data loading: done (2026-12-27): a data row with fewer values than the table has columns, or more, fails with
   "The row has N values but the table has M columns" (or "more values than the table's M columns"), and blank

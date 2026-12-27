@@ -84,11 +84,15 @@ export class HTMLImporter implements Importer
      * and the import stylesheet, and each table that can be imported (one with no tables inside it) is
      * wrapped in a link to "gui_import:id<index>"; with the tables, by index.
      *
+     * Unless excludeOuterTables is false, when a table with tables inside it can be imported too.  (Java
+     * had a TODO for a tickbox controlling this.)  As links can't be nested, such a table is wrapped in a
+     * div of the same class, with the link's address as its data-href.
+     *
      * PORT-NOTE: split out of importHTMLFile, as it needs the DOM (DOMParser), which the engine's Web
      * Worker doesn't have: the GUI does this, and reads the table picked (readTable), in its
      * PickHTMLTableDialog (ImporterDialogs.pickHTMLTable).
      */
-    public static prepareForPicking(htmlFile: JavaFile, source: URL): { readonly doc: Document, readonly tables: readonly Element[] }
+    public static prepareForPicking(htmlFile: JavaFile, source: URL, excludeOuterTables: boolean = true): { readonly doc: Document, readonly tables: readonly Element[] }
     {
         const doc = HTMLImporter.parse(htmlFile);
         let parent = source;
@@ -103,23 +107,26 @@ export class HTMLImporter implements Importer
         doc.head.insertAdjacentHTML("afterbegin", "<base href=\"" + parent.href + "\">");
         doc.head.insertAdjacentHTML("beforeend", "<link rel=\"stylesheet\" href=\"" + HTMLImporter.IMPORT_STYLESHEET + "\">");
         const tables = Array.from(doc.querySelectorAll("table"));
+        // The tables to read, from a copy without what is added here (which, inside a table, would get
+        // into the text of an outer table's cells):
+        const unmarked = Array.from((doc.cloneNode(true) as Document).querySelectorAll("table"));
         for (let i = 0; i < tables.length; i++)
         {
             const table = tables[i]!;
-            // Exclude nested tables (TODO have tickbox controlling this)
             // (jsoup's select includes the element itself)
-            if (Array.from(table.children).every(e => !e.matches("table") && e.querySelector("table") === null))
+            const outer = !Array.from(table.children).every(e => !e.matches("table") && e.querySelector("table") === null);
+            if (!outer || !excludeOuterTables)
             {
                 table.insertAdjacentHTML("afterbegin", "<div class='overlay'></div>");
-                const wrapper = doc.createElement("a");
+                const wrapper = doc.createElement(outer ? "div" : "a");
                 wrapper.setAttribute("class", "gui_import");
                 wrapper.setAttribute("style", "");
-                wrapper.setAttribute("href", "gui_import:id" + i);
+                wrapper.setAttribute(outer ? "data-href" : "href", "gui_import:id" + i);
                 table.replaceWith(wrapper);
                 wrapper.appendChild(table);
             }
         }
-        return { doc, tables };
+        return { doc, tables: unmarked };
     }
 
     // Java: importHTMLFile's source.toString().contains("wikipedia.org")

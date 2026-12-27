@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Java: HTMLImporter.PickHTMLTableDialog: "Click any red-bordered table to import it", above the page
 // (Java: a WebView), in which each table that can be imported is outlined in red (redder while hovered);
-// clicking one picks it.  Cancel only.
+// clicking one picks it.  Cancel only.  A tickbox, ticked at first, leaves out the tables which have
+// tables inside them (Java always did, with a TODO for the tickbox).
 //
 // PORT-NOTE: the page parses the file and reads the table picked here (HTMLImporter.prepareForPicking and
 // readTable), as the engine's Web Worker has no DOM.  The page is shown in a sandboxed iframe (no
@@ -10,7 +11,7 @@
 // at all in a frame without scripts (not even this page's), so a transparent layer over the frame takes
 // the pointer: it picks the table under a click, marks the one under the pointer (Java: :hover), and
 // scrolls the frame by the wheel.
-import { shallowRef, useTemplateRef } from "vue";
+import { computed, shallowRef, useTemplateRef, watch } from "vue";
 import { HTMLImporter } from "../../../engine/importers/importers/HTMLImporter.js";
 import { JavaFile } from "../../../engine/java/JavaFile.js";
 import LightDialog from "../../components/dialogs/LightDialog.vue";
@@ -25,26 +26,38 @@ const emit = defineEmits<{
 
 // htmlimport.scss
 const IMPORT_STYLES = `
-a.gui_import { display: block; position: relative; }
-a.gui_import > table { display: block; width: 100%; height: auto; }
-a.gui_import > .overlay { position: absolute; top: 0; bottom: 0; left: 0; right: 0; height: 100%; width: 100%; border: 3px solid red; transition: .5s ease; background-color: rgba(255, 64, 64, 0.3); color: white; }
-a.gui_import.hover > .overlay { background-color: rgba(255, 64, 64, 0.8); }
+.gui_import { display: block; position: relative; }
+.gui_import > table { display: block; width: 100%; height: auto; }
+.gui_import > .overlay { position: absolute; top: 0; bottom: 0; left: 0; right: 0; height: 100%; width: 100%; border: 3px solid red; transition: .5s ease; background-color: rgba(255, 64, 64, 0.3); color: white; }
+.gui_import.hover > .overlay { background-color: rgba(255, 64, 64, 0.8); }
 `;
 
-const { doc, tables } = HTMLImporter.prepareForPicking(new JavaFile(props.fileName, props.bytes), new URL(props.source));
-doc.head.querySelector(`link[href="${HTMLImporter.IMPORT_STYLESHEET}"]`)?.remove();
-const style = doc.createElement("style");
-style.textContent = IMPORT_STYLES;
-doc.head.appendChild(style);
-const html = "<!DOCTYPE html>" + doc.documentElement.outerHTML;
+const excludeOuterTables = shallowRef(true);
+const page = computed(() =>
+{
+    const { doc, tables } = HTMLImporter.prepareForPicking(new JavaFile(props.fileName, props.bytes), new URL(props.source), excludeOuterTables.value);
+    doc.head.querySelector(`link[href="${HTMLImporter.IMPORT_STYLESHEET}"]`)?.remove();
+    const style = doc.createElement("style");
+    style.textContent = IMPORT_STYLES;
+    doc.head.appendChild(style);
+    return { html: "<!DOCTYPE html>" + doc.documentElement.outerHTML, tables };
+});
 
 const frame = useTemplateRef<HTMLIFrameElement>("frame");
 const loaded = shallowRef(false);
 const overLink = shallowRef(false);
+// The frame shows the page afresh:
+watch(page, () =>
+{
+    loaded.value = false;
+    overLink.value = false;
+});
 
 const PREFIX = "gui_import:id";
 
 // The table's link (Java: enableGUIImportLinks: "gui_import:id<n>" for table n) at a point of this page
+const addressOf = (link: Element): string => link.getAttribute("href") ?? link.getAttribute("data-href") ?? "";
+
 function linkAt(clientX: number, clientY: number): Element | null
 {
     const f = frame.value;
@@ -53,8 +66,8 @@ function linkAt(clientX: number, clientY: number): Element | null
         return null;
     const box = f.getBoundingClientRect();
     // (The frame's elements are of its own window, so not instanceof this one's Element)
-    const a = frameDoc.elementFromPoint(clientX - box.left, clientY - box.top)?.closest("a") ?? null;
-    return a !== null && (a.getAttribute("href") ?? "").startsWith(PREFIX) ? a : null;
+    const a = frameDoc.elementFromPoint(clientX - box.left, clientY - box.top)?.closest(".gui_import, a") ?? null;
+    return a !== null && addressOf(a).startsWith(PREFIX) ? a : null;
 }
 
 function pick(e: MouseEvent): void
@@ -62,7 +75,7 @@ function pick(e: MouseEvent): void
     const a = linkAt(e.clientX, e.clientY);
     if (a === null)
         return;
-    const table = tables[Number.parseInt(a.getAttribute("href")!.substring(PREFIX.length), 10)];
+    const table = page.value.tables[Number.parseInt(addressOf(a).substring(PREFIX.length), 10)];
     if (table === undefined)
         return;
     const read = HTMLImporter.readTable(table);
@@ -74,7 +87,7 @@ function pick(e: MouseEvent): void
 function hover(e: PointerEvent | null): void
 {
     const a = e === null ? null : linkAt(e.clientX, e.clientY);
-    for (const link of frame.value?.contentDocument?.querySelectorAll("a.gui_import.hover") ?? [])
+    for (const link of frame.value?.contentDocument?.querySelectorAll(".gui_import.hover") ?? [])
     {
         if (link !== a)
             link.classList.remove("hover");
@@ -104,12 +117,20 @@ defineExpose({ _test_loaded: () => loaded.value, _test_frame: () => frame.value 
       <p class="pick-html-table-instruction">
         {{ t("import.html.picktable.instruction") }}
       </p>
+      <label class="pick-html-table-exclude">
+        <input
+          v-model="excludeOuterTables"
+          type="checkbox"
+          class="check-box"
+        >
+        {{ t("import.html.picktable.excludeOuter") }}
+      </label>
       <div class="pick-html-webview-wrapper">
         <iframe
           ref="frame"
           class="pick-html-table-frame"
           sandbox="allow-same-origin"
-          :srcdoc="html"
+          :srcdoc="page.html"
           :title="t('import.html.picktable.title')"
           @load="loaded = true"
         />
@@ -137,6 +158,10 @@ defineExpose({ _test_loaded: () => loaded.value, _test_frame: () => frame.value 
 .pick-html-table-instruction {
     margin: 0;
     text-align: center;
+}
+.pick-html-table-exclude {
+    align-self: center;
+    margin-top: 6px;
 }
 .pick-html-webview-wrapper {
     flex: 1;

@@ -56,6 +56,7 @@ export class IdentExpression extends NonOperatorExpression
     // The name of the field in a table reference with the list of rows
     public static readonly ROWS: ExpressionIdentifier = "rows";
     public static readonly NAMESPACE_COLUMN: ExpressionIdentifier = "column";
+    private static readonly NAMESPACES: readonly string[] = ["column", "table", "tag", "function", "var"];
 
     // TODO add resolver listener
     private readonly namespace: ExpressionIdentifier | null;
@@ -149,7 +150,10 @@ export class IdentExpression extends NonOperatorExpression
         if (this.resolution === null)
         {
             // Didn't find it anywhere:
-            onError.recordError(this, StyledString.s("Unknown name: \"" + this.idents.join("\\") + "\""));
+            // PORT-NOTE: the unknown namespace's message was a TODO in Java
+            onError.recordError(this, this.namespace !== null && !IdentExpression.NAMESPACES.includes(this.namespace)
+                ? StyledString.s("Unknown namespace \"" + this.namespace + "\".  Known namespaces: " + IdentExpression.NAMESPACES.join(", ") + ".")
+                : StyledString.s("Unknown name: \"" + this.idents.join("\\") + "\""));
             const fix = dataLookup.getFixForIdent?.(this.namespace, this.idents, this) ?? null;
             if (fix !== null)
             {
@@ -271,12 +275,6 @@ export class IdentExpression extends NonOperatorExpression
         }
 
 
-        if (namespace !== null && ![IdentExpression.NAMESPACE_COLUMN, "table", "tag", "function", "var"].includes(namespace))
-        {
-            // TODO give more specific error during checkType:
-            //onError.recordError(this, StyledString.s("Unknown namespace or identifier: \"" + namespace + "\".  Known namespaces: column, table, tag, function."));
-            return null;
-        }
         return null;
     }
 

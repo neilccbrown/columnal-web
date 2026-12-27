@@ -60,7 +60,6 @@ export class ImporterUtility
             const columnType: ColumnType = columnInfo.type;
             if (columnType instanceof NumericColumnType)
             {
-                //TODO remove prefix
                 // TODO treat maybe blank as a tagged type
                 columns.push(rs =>
                 {

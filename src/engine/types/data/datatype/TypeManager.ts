@@ -245,9 +245,9 @@ export class TypeManager
                 const unit = t.UNIT();
                 if (unit !== null)
                     return Either.left<Unit, DataType>(this.unitManager.loadUse(unit.getText()));
-                // TODO UNITVAR
+                // Only a type's declaration (not read here) can have unit variables.  (Java read this as Boolean.)
                 else if (t.UNITVAR() !== null)
-                    return Either.right<Unit, DataType>(DataType.BOOLEAN);
+                    throw new UserException("Unit variable outside a type declaration: \"" + t.ident()!.getText() + "\"");
                 else
                     return Either.right<Unit, DataType>(this.loadTypeUse(t.bracketedType()!));
             });

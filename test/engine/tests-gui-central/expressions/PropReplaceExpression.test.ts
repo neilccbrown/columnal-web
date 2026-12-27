@@ -22,6 +22,11 @@ function testReplaceRandom(expression: Expression): void
     const mutationPoints = expression._test_allMutationPoints();
     for (const mutationPoint of mutationPoints)
     {
+        // A generator may use one object in several places (GenExpressionValueBackwards' matches), where
+        // replaceSubExpression replaces them all but a mutation point only its own:
+        if (mutationPoints.filter(other => other.getFirst() === mutationPoint.getFirst()).length > 1)
+            continue;
+
         assertEquals("Replacing " + mutationPoint.getFirst().toString(), expression.replaceSubExpression(mutationPoint.getFirst(), new MatchAnythingExpression()), mutationPoint.getSecond()(new MatchAnythingExpression()));
     }
 }

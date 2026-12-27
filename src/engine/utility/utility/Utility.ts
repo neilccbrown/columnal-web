@@ -1319,7 +1319,6 @@ export class Utility
                         currentColStart = i + delimiter.length;
                         // 1 will be added by loop:
                         i += delimiter.length - 1;
-                        // TODO this doesn't handle the last column (should fail test)
                         withoutQuotes = null;
                     }
                     else if (quote !== null && line.startsWith(quote, i))

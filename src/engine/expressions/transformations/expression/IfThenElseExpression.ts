@@ -3,6 +3,7 @@ import type { ExpressionIdentifier } from "../../../anns/Annotations.js";
 import type { JavaRandom } from "../../../java/JavaRandom.js";
 import type { TableAndColumnRenames } from "../../../identifiers/id/TableAndColumnRenames.js";
 import type { UnitManager } from "../../../types/data/unit/UnitManager.js";
+import { DataTypeUtility } from "../../../types/data/datatype/DataTypeUtility.js";
 import { TypeExp } from "../../../types/typeExp/TypeExps.js";
 import { Pair } from "../../../utility-adt/utility/adt/Pair.js";
 import { StyledString } from "../../../utility-error/styled/StyledString.js";
@@ -172,12 +173,23 @@ export class IfThenElseExpression extends NonOperatorExpression
 
     public override _test_childMutationPoints(): Pair<Expression, (e: Expression) => Expression>[]
     {
-        return []; // TODO
+        // PORT-NOTE: these two were TODOs in Java
+        const make = (condition: Expression, thenExpression: Expression, elseExpression: Expression): Expression =>
+            IfThenElseExpression.unrecorded(condition, thenExpression, elseExpression);
+        return [
+            ...this.condition._test_allMutationPoints().map(p => new Pair<Expression, (e: Expression) => Expression>(p.getFirst(), e => make(p.getSecond()(e), this.thenExpression, this.elseExpression))),
+            ...this.thenExpression._test_allMutationPoints().map(p => new Pair<Expression, (e: Expression) => Expression>(p.getFirst(), e => make(this.condition, p.getSecond()(e), this.elseExpression))),
+            ...this.elseExpression._test_allMutationPoints().map(p => new Pair<Expression, (e: Expression) => Expression>(p.getFirst(), e => make(this.condition, this.thenExpression, p.getSecond()(e)))),
+        ];
     }
 
-    public override _test_typeFailure(_r: JavaRandom, _newExpressionOfDifferentType: Expression._test_TypeVary, _unitManager: UnitManager): Expression | null
+    public override _test_typeFailure(r: JavaRandom, newExpressionOfDifferentType: Expression._test_TypeVary, _unitManager: UnitManager): Expression | null
     {
-        return null; // TODO
+        // Either a condition which isn't a Boolean, or branches of types which can't match:
+        if (r.nextBoolean())
+            return IfThenElseExpression.unrecorded(newExpressionOfDifferentType.getDifferentType(TypeExp.bool(null)), this.thenExpression, this.elseExpression);
+        else
+            return IfThenElseExpression.unrecorded(this.condition, newExpressionOfDifferentType.getType(t => DataTypeUtility.isNumber(t)), newExpressionOfDifferentType.getNonNumericType());
     }
 
     public override equals(o: unknown): boolean

@@ -348,7 +348,7 @@ export namespace MatchExpression
 
         public _test_copy(): MatchClause
         {
-            return new MatchClause(new CanonicalSpan(0, 0), this.patterns, this.outcome); //TODO deep copy patterns
+            return new MatchClause(new CanonicalSpan(0, 0), this.patterns, this.outcome);  // (Patterns are immutable)
         }
 
         public equals(o: unknown): boolean

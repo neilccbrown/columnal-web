@@ -2141,10 +2141,13 @@ User-facing features and behaviour:
 
 Type system and engine gaps:
 - Return the actual type literal once the GADT is defined: `TypeLiteralExpression.ts:120`, `:136`, `:142`,
-  `UnitLiteralExpression.ts:55`, `TypeOf.ts:32`, `TypeManager.ts:63`, `:66`.
-- Unit variables: `UnitExpression.ts:131`, `TypeManager.ts:248`.
-- `IfThenElseExpression.ts:175`, `:180` (stub returns); `IdentExpression.ts:60` (resolver listener) and
-  `:276` (a more specific `checkType` error).
+  `UnitLiteralExpression.ts:55`, `TypeOf.ts:32`, `TypeManager.ts:63`, `:66`. A design is needed: for the owner.
+- Unit variables: `UnitExpression.ts:131` (they can't be written in a unit). In a type read outside a declaration
+  one is now an error (2026-12-27; Java read it as `Boolean`).
+- Done (2026-12-27): the test mutation points of `@if` (both TODOs; `PropReplaceExpression` skips an expression
+  object used in several places, as its match generator does); an unknown namespace is now named in the error
+  (`IdentExpression`, a TODO in Java); tests for both and the type one in `expressions/BugFixes.test.ts`.
+  `IdentExpression.ts:60` (resolver listener) is not done: nothing wants one.
 - Units: done (2026-12-27, the owner's choice; a deliberate difference from Java, whose files differ from now):
   a user unit's scale is kept as written ("2.54", "1/3", "10^3": `UnitDeclaration.getScaleSource`/`getScaleText`),
   saved as written, and shown as written in the Units dialog's list and edit dialog. A declaration made without
@@ -2154,14 +2157,13 @@ Type system and engine gaps:
   `UnitEdit.test.ts`.
 - Smaller: type-variable substitutions for `IdentTypeExpression.ts:38`; list truncation
   (`DataTypeUtility.ts:762`); a styled string (`:822`); `@typevar` resolving like a plain ident
-  (`JellyType.ts:172`); check that units and types match (`ClipboardUtils.ts:86`); remove the prefix, and
-  treat "maybe blank" as a tagged type (`ImporterUtility.ts:63-64`).
-- Utility: log and send back the error (`Utility.ts:451`); the last column isn't handled, and the comment
-  says it should fail a test (`Utility.ts:1322`); the delay is wrong if the delay feature is used
-  (`Workers.ts:36`).
+  (`JellyType.ts:172`); check that units and types match (`ClipboardUtils.ts:86`); treat "maybe blank" as a
+  tagged type (`ImporterUtility.ts:63`).
+- Utility: log and send back the error (`Utility.ts:451`); the delay is wrong if the delay feature is used
+  (`Workers.ts:36`). The last column in `readColumnChunk` is handled (checked 2026-12-27,
+  `ReadColumnChunk.test.ts`).
 - Performance and cleanup: compress (`RWrite.ts:326`); `BigDecimalMath.ts:178` special cases; fewer `add`
-  calls (`NumericColumnStorage.ts:218`); the signature in its own file (`FunctionDefinition.ts:121`); deep
-  copy of patterns (`MatchExpression.ts:336`).
+  calls (`NumericColumnStorage.ts:218`); the signature in its own file (`FunctionDefinition.ts:121`).
 - Functions: document and put back the string functions and the date conversion functions
   (`FunctionList.ts:109`, `:130`).
 

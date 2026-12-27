@@ -110,4 +110,20 @@ describe("Java bug fixes", () =>
     {
         assertThrows(UserException, () => TFunctionUtil.runExpression("@call function\\\\round decimal(15, 0.5)"));
     });
+
+    // Java left these as TODOs: an unknown namespace was only an "Unknown name", and a unit variable in a
+    // type outside a declaration was read as Boolean.
+    test("an unknown namespace is named", () =>
+    {
+        const typeManager = new TypeManager(new UnitManager());
+        const errors = new ErrorAndTypeRecorderStorer();
+        IdentExpression.load("colum" as ExpressionIdentifier, ["x" as ExpressionIdentifier]).checkExpression(TFunctionUtil.dummyColumnLookup(), TFunctionUtil.createTypeState(typeManager), errors);
+        expect(errors.getAllErrors().map(e => e.toPlain())).toEqual(["Unknown namespace \"colum\".  Known namespaces: column, table, tag, function, var."]);
+    });
+
+    test("a unit variable outside a type declaration is an error", () =>
+    {
+        const typeManager = new TypeManager(new UnitManager());
+        assertThrows(UserException, () => typeManager.loadTypeUse("Optional {(@unitvar u)}"));
+    });
 });

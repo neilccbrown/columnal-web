@@ -2125,8 +2125,9 @@ User-facing features and behaviour:
   to `not(... =~ ...)`, and a `;` operand that isn't text has a fix wrapping it in `to text` (the TODO said
   `to.string`; `to text` is the function; strings in `web_en.properties`, tests in `ExpressionQuickFixAdded`). A
   new variable (a pattern too) in `<>` isn't caught, as whether an identifier declares one is known only after
-  it is checked. Not done: replacement within match clauses (`MatchExpression.ts:175`, a test generator's
-  mutation points); hyperlinking truncated items in explanations (`Expression.ts:130`). The completion list's
+  it is checked. Replacement within match clauses is done (2026-12-27: the test generators' mutation
+  points now reach each pattern, guard and outcome, so `PropReplaceExpression` and `propTypeCheckFail` try them).
+  Not done: hyperlinking truncated items in explanations (`Expression.ts:130`). The completion list's
   scroll position is done (2026-12-27): it went back to the top on each keystroke, even with the selected item then
   out of sight; now the selected item stays where it was (`LexCompletionListScroll.test.ts`). The `list[3]` fix (to `element`), Java's
   commented-out `ExpressionSaver` stub, is done (2026-12-27, for a whole column: `Table1#ACC1[3]`).

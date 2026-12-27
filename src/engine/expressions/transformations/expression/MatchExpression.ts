@@ -170,10 +170,15 @@ export class MatchExpression extends NonOperatorExpression
         return result;
     }
 
+    // PORT-NOTE: Java only looked inside the expression matched, with a TODO to look in the clauses too.
     public override _test_childMutationPoints(): Pair<Expression, (e: Expression) => Expression>[]
     {
-        // TODO allow replacement within clauses
-        return this.expression._test_allMutationPoints().map(p => new Pair<Expression, (e: Expression) => Expression>(p.getFirst(), e => new MatchExpression(new CanonicalSpan(0, 0), p.getSecond()(e), Utility.mapListI(this.clauses, c => c._test_copy()), new CanonicalSpan(0, 0))));
+        const make = (expression: Expression, clauses: readonly MatchExpression.MatchClause[]): Expression =>
+            new MatchExpression(new CanonicalSpan(0, 0), expression, clauses, new CanonicalSpan(0, 0));
+        return [
+            ...this.expression._test_allMutationPoints().map(p => new Pair<Expression, (e: Expression) => Expression>(p.getFirst(), e => make(p.getSecond()(e), Utility.mapListI(this.clauses, c => c._test_copy())))),
+            ...this.clauses.flatMap((clause, i) => clause._test_mutationPoints().map(p => new Pair<Expression, (e: Expression) => Expression>(p.getFirst(), e => make(this.expression, this.clauses.map((c, j) => i === j ? p.getSecond()(e) : c._test_copy()))))),
+        ];
     }
 
     public override _test_typeFailure(_r: JavaRandom, _newExpressionOfDifferentType: Expression._test_TypeVary, _unitManager: UnitManager): Expression | null
@@ -331,6 +336,16 @@ export namespace MatchExpression
             return this.toDisplay(Expression.DisplayType.FULL, (s, _e) => s).toPlain();
         }
 
+        // Each part of the patterns, guards and outcome, with how to make this clause with it replaced
+        public _test_mutationPoints(): Pair<Expression, (e: Expression) => MatchClause>[]
+        {
+            const make = (patterns: readonly Pattern[], outcome: Expression): MatchClause => new MatchClause(new CanonicalSpan(0, 0), patterns, outcome);
+            return [
+                ...this.patterns.flatMap((pattern, i) => pattern._test_mutationPoints().map(p => new Pair<Expression, (e: Expression) => MatchClause>(p.getFirst(), e => make(this.patterns.map((other, j) => i === j ? p.getSecond()(e) : other), this.outcome)))),
+                ...this.outcome._test_allMutationPoints().map(p => new Pair<Expression, (e: Expression) => MatchClause>(p.getFirst(), e => make(this.patterns, p.getSecond()(e)))),
+            ];
+        }
+
         public _test_copy(): MatchClause
         {
             return new MatchClause(new CanonicalSpan(0, 0), this.patterns, this.outcome); //TODO deep copy patterns
@@ -439,6 +454,14 @@ export namespace MatchExpression
         public getPattern(): Expression
         {
             return this.pattern;
+        }
+
+        public _test_mutationPoints(): Pair<Expression, (e: Expression) => Pattern>[]
+        {
+            return [
+                ...this.pattern._test_allMutationPoints().map(p => new Pair<Expression, (e: Expression) => Pattern>(p.getFirst(), e => new Pattern(p.getSecond()(e), this.guard))),
+                ...(this.guard === null ? [] : this.guard._test_allMutationPoints().map(p => new Pair<Expression, (e: Expression) => Pattern>(p.getFirst(), e => new Pattern(this.pattern, p.getSecond()(e))))),
+            ];
         }
 
         public equals(o: unknown): boolean

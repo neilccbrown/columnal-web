@@ -2102,7 +2102,8 @@ User-facing features and behaviour:
   (`TableManager.ts:364`).
 - Number parsing: make the comma-stripping a parameter (`NumericColumnStorage.ts:61`); support `.` as the
   thousands separator and `,` as the decimal point (`GuessFormat.ts:652`).
-- Concatenate: guard against a duplicate "Source" column name (`Concatenate.ts:193`).
+- Concatenate: done (2026-12-27): the marker column is "Source", or "Source 2", "Source 3" and so on if a source
+  has a column of that name (owner's choice). Test `testConcatSourceNameTaken`; the GUI test generator uses the marker again.
 - Calculate: allow renames backwards through dependencies (`Calculate.ts:241`).
 - Expression editor: quick fixes for `<>` (`NotEqualExpression.ts:32`) and for wrapping an operand in
   `to.string` (`StringConcatExpression.ts:68`); replacement within match clauses (`MatchExpression.ts:175`);
@@ -2206,8 +2207,7 @@ Test-generator improvements (started 2026-12-23; done so far: `PropRunTransforma
   column in every source: CI's WebKit found a concatenation of an aggregate and a data table with no columns at
   all, which `propManualEdit` can't use). One more case was found: concatenating a table that
   has a "Source" marker column, with the marker on, gives "Duplicate column names" (the engine's own TODO,
-  `Concatenate.ts:193`). The generator avoids it; whether the engine should instead rename the marker is
-  for the owner to decide.
+  `Concatenate.ts:193`). The engine now renames the marker ("Source 2"), so the generator no longer avoids it.
 - Found 2026-12-25 (Java bug, fixed): `RaiseExpression.checkBinaryOp` for a power of 1 returned the
   left-hand type without checking it was a number, so `tag ^ 1{1}` type checked (found by `propTypeCheckFail`
   once RaiseExpression was generated again; fixed in 2402e55, test in `test/engine/expressions/BugFixes.test.ts`).

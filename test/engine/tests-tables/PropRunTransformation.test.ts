@@ -1,6 +1,6 @@
 // Port of test.PropRunTransformation (tests-tables).
 import { describe } from "vitest";
-import type { TableDataRowIndex } from "../../../src/engine/anns/Annotations.js";
+import type { ExpressionIdentifier, TableDataRowIndex } from "../../../src/engine/anns/Annotations.js";
 import type { Column } from "../../../src/engine/data/data/Column.js";
 import type { RecordSet } from "../../../src/engine/data/data/RecordSet.js";
 import { BooleanLiteral, CallExpression, ComparisonExpression, IdentExpression, NumericLiteral, type Expression } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
@@ -269,6 +269,24 @@ describe("PropRunTransformation", () =>
                 }
 
             }
+        }
+    });
+
+    // Java gave "Duplicate column names" when the marker column's name, "Source", was taken: the port numbers it
+    propertyTest("testConcatSourceNameTaken", [new GenImmediateData()], (original: GenImmediateData.ImmediateData_Mgr) =>
+    {
+        const src = original.dataFirst();
+        const names = src.getData().getColumnIds();
+        assumeTrue(!names.some(n => n.getRaw().startsWith("Source")));
+        let previous = src.getId();
+        let expected = names;
+        for (const markerName of ["Source", "Source 2", "Source 3"])
+        {
+            const concatenate = new Concatenate(original.mgr, TFunctionUtil.ILD, [previous, previous], IncompleteColumnHandling.DEFAULT, true);
+            original.mgr.record(concatenate);
+            expected = Utility.prependToList(new ColumnId(markerName as ExpressionIdentifier), expected);
+            assertEquals(expected, concatenate.getData().getColumnIds());
+            previous = concatenate.getId();
         }
     });
 

@@ -144,10 +144,9 @@ export class GenDataAndTransforms extends Generator<TableManager>
         // columns at all, which ManualEdit can't use):
         const inEverySource = [...typeOf.keys()].some(name => chosen.every(t => t.getData().getColumns().some(c => c.getName().getRaw() === name)));
         const handling = [Concatenate.IncompleteColumnHandling.DEFAULT, inEverySource ? Concatenate.IncompleteColumnHandling.OMIT : Concatenate.IncompleteColumnHandling.DEFAULT, Concatenate.IncompleteColumnHandling.WRAPMAYBE][r.nextInt(3)]!;
-        // The marker column is called "Source", which would be a duplicate (an error) if a source has one
-        // already (e.g. it is a concatenation with a marker column itself):
-        const markerAllowed = !typeOf.has("Source");
-        return new Concatenate(mgr, TFunctionUtil.ILD, chosen.map(t => t.getId()), handling, markerAllowed && r.nextBoolean());
+        // (If a source has a "Source" column already, e.g. it is a concatenation with a marker column itself, the
+        // marker is called "Source 2" and so on)
+        return new Concatenate(mgr, TFunctionUtil.ILD, chosen.map(t => t.getId()), handling, r.nextBoolean());
     }
 
     private pickSrc(mgr: TableManager, r: SourceOfRandomness): Table

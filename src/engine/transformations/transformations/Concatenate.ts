@@ -190,7 +190,12 @@ export class Concatenate extends VisitableTransformation
 
             if (includeMarkerColumn)
             {
-                // TODO guard against duplicate Source column name
+                // (Not in Java, which gave "Duplicate column names" if a source had a "Source" column already:)
+                // the marker column is "Source", or "Source 2", "Source 3" and so on if that is a column's name
+                const takenNames = new Set([...ourColumns.keys()].map(k => k.getRaw()));
+                let markerName = "Source";
+                for (let n = 2; takenNames.has(markerName); n++)
+                    markerName = "Source " + n;
                 javaListAddAll(columns, 0, [recordSet => new class extends Column
                 {
                     public getType(): DataTypeValue
@@ -211,7 +216,7 @@ export class Concatenate extends VisitableTransformation
                     {
                         return Column.AlteredState.OVERWRITTEN;
                     }
-                }(recordSet, new ColumnId("Source"))]);
+                }(recordSet, new ColumnId(markerName as ExpressionIdentifier))]);
             }
 
             rs = new KnownLengthRecordSet(columns, totalLength);

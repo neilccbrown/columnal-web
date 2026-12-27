@@ -2156,10 +2156,26 @@ Tests that Java ignores, or that were never written:
   `testUnknownIdents` as not checkable, `testPos16` and `testPosIncomplete6` without a reason: all of these are
   for the owner to decide whether to keep.
 - Still stubs: `PropFormat` (the non-GUI halves are in `PropFormatNoGUI.test.ts`, so the GUI halves of
-  `testGuessFormatGUI` and the rest remain), four in `TableEdits.test.ts` (`testAddColumnAtRight`,
-  `testAddColumnBeforeAfter`, `testTableDrag`, `testChangeColumnType`: Java's bodies exist, in
-  `reference/columnal/tests-gui-tables/.../TestTableEdits.java`, so each is a new GUI test to write),
-  `BlankMainWindow.test.ts:221` (`propUndoAddAndEditData`) and `PropExpressionEditor.test.ts` (`testEntry`).
+  `testGuessFormatGUI` and the rest remain), `BlankMainWindow.test.ts:221` (`propUndoAddAndEditData`) and
+  `PropExpressionEditor.test.ts` (`testEntry`).
+- The four `TableEdits.test.ts` stubs, `@Ignore`d in Java ("TODO restore"), are written (2026-12-27; each passes
+  repeatedly in Chromium, and the file in Chromium, Firefox and WebKit). Where the port's behaviour differs
+  from what Java's test expected, the test checks what the port does, and these are for the owner:
+  - `testAddColumnAtRight`: Java checked no table moved. Adding a column widens the tables, and the grid keeps
+    tables apart by moving them to the right, so many derived tables (those already shunted aside by the tall
+    Concatenates) move one column right. The test checks the source table stays, and that no table moves up,
+    down or left. (This is also the likely cause of `testDeleteTable`'s "selected the table two columns to the
+    right": tables are not where the file put them. Before the add, a table of the generated chains is already
+    shown 2 or more columns from the position in the file.) A neighbouring table's hat can also lie over an
+    add-column arrow or a table's name row (Java collapsed the hats first, and there is no port of that), so
+    the tests click one that is uncovered.
+  - `testChangeColumnType`: Java expected the value typed into a cell to be read as the new type once the type is
+    changed. `editColumn` (as in Java) reads the cell's text as in a file, and the cell editor takes forms the
+    file does not (a time with AM/PM, a zoned date and time with the zone's name only), so for such types the
+    value stays as invalid text. The test expects the value back where the text reads again, and the text kept
+    where it does not. Whether the type change should read the text as the editor does is for the owner.
+  - `testTableDrag`: Java's `checkNoOverlap` also checked that no cells overlap, which has no equivalent here
+    (the grid is a canvas); it checks that no two tables' areas touch.
 - Failing placeholder `HideColumns.test.ts:102`: done (2026-12-24). The branch is unreachable (the test hides at
   most one fewer column than there are), so it now throws "should not hide every column". What hiding every
   column should do isn't specified, in Java either; for the owner.

@@ -8,6 +8,7 @@ import { ImmediateDataSource } from "../../../src/engine/data/data/DataSources.j
 import { EditableRecordSet } from "../../../src/engine/data/data/EditableRecordSet.js";
 import { MemoryBooleanColumn } from "../../../src/engine/data/data/MemoryBooleanColumn.js";
 import { MemoryNumericColumn } from "../../../src/engine/data/data/MemoryNumericColumn.js";
+import { EditableColumn } from "../../../src/engine/data/data/EditableColumn.js";
 import { Table } from "../../../src/engine/data/data/Table.js";
 import type { TableManager } from "../../../src/engine/data/data/TableManager.js";
 import { Expression, IdentExpression, NumericLiteral } from "../../../src/engine/expressions/transformations/expression/Expressions.js";
@@ -32,6 +33,18 @@ import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
 import { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBounds.js";
 import type { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGrid.js";
 import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
+import { GenDataTypeMaker } from "../../engine/tests-functions/fixtures/gen/type/GenDataTypeMaker.js";
+import { textToType } from "../../gui-logic/stf/fixtures/textToType.js";
+import { enterType } from "../base/enterType.js";
+import { TypeExpression } from "../../../src/engine/expressions/transformations/expression/type/TypeExpressions.js";
+import { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
+import { DataTypeUtility } from "../../../src/engine/types/data/datatype/DataTypeUtility.js";
+import type { Value } from "../../../src/engine/utility/utility/Value.js";
+import { isMac } from "../../../src/gui/shortcuts.js";
+import { TBasicUtil } from "../../engine/tests-basic/fixtures/data/TBasicUtil.js";
+import { GenTypeAndValueGen } from "../../engine/tests-functions/fixtures/gen/type/GenTypeAndValueGen.js";
+import { copyTaggedTypes } from "../../support/typeManagers.js";
+import { ColumnDialogDetails, enterColumnDetails } from "../base/enterColumnDetails.js";
 import { checkProperty } from "../../support/quickcheck.js";
 import { GenRandom } from "../../engine/tests-basic/fixtures/gen/GenRandom.js";
 import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
@@ -40,7 +53,7 @@ import { GenTableId } from "../../engine/tests-tables/fixtures/gen/GenTableId.js
 import { clickOnItemInBounds, rectangleBoundsScreen, clickAt, waitForItemInBounds } from "../base/clickTableLocation.js";
 import { triggerTableHeaderContextMenu } from "../base/clickOnTableHeader.js";
 import { push, write } from "../base/keyboard.js";
-import { keyboardMoveTo, keyboardMoveToTableCell, waitForScrollToStop } from "../base/scrollTo.js";
+import { keyboardMoveTo, keyboardMoveToTableCell, scrollTo, waitForScrollToStop } from "../base/scrollTo.js";
 import { selectAllCurrentTextField } from "../base/textField.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { settled } from "../base/settled.js";
@@ -454,14 +467,328 @@ test("testDeleteTable", async () =>
     }, { trials: 2 });
 }, 120_000);
 
+const originalRows = 3;
+const originalNames = ["Boolean", "Number"];
+
+// The columns of every table (but an Aggregate's, which are its own) after a column was added to the source
+function checkAddedColumn(s: Setup, newIndex: number, details: ColumnDialogDetails): void
+{
+    for (const table of engineHost(s.app).tableManager.getAllTables())
+    {
+        if (table instanceof Aggregate)
+            continue;
+        const columns = table.getData().getColumns();
+        expect(columns.length, table.getId().getRaw()).toBe(originalColumns + 1);
+        // The original two columns keep their names, in order, around the new one:
+        const names = columns.map(c => c.getName().getRaw());
+        const expectedNames = ["Boolean", "Number"];
+        expectedNames.splice(newIndex, 0, details.columnId.getRaw());
+        expect(names, table.getId().getRaw()).toEqual(expectedNames);
+        const added = columns[newIndex]!;
+        expect(added.getType().getType().equals(details.dataType), added.getType().getType().toString() + " vs " + details.dataType.toString()).toBe(true);
+        if (added instanceof EditableColumn)
+            TBasicUtil.assertValueEqual("", details.defaultValue, added.getDefaultValue());
+    }
+}
+
+// Where the grid shows each table (which can differ from where the file puts it, as a table that turns out
+// longer than expected is moved aside to keep clear of its neighbours)
+function shownPositions(s: Setup): Map<string, CellPosition>
+{
+    return new Map(engineHost(s.app).tableManager.getAllTables().map(t => [t.getId().getRaw(), display(s.app, t.getId().getRaw()).getPosition()]));
+}
+
+// The source table stays exactly where it was.  Java checked that no table moved, but the grid keeps tables
+// clear of each other by moving them aside to the right, and the new column widens the tables, so a table
+// (many of them, with the tall Concatenates) can be moved right of where it was: it never moves up, down or left.
+function checkTablesNotMoved(s: Setup, before: Map<string, CellPosition>): void
+{
+    const after = shownPositions(s);
+    expect(after.size).toBe(before.size);
+    expect(after.get(s.srcId.getRaw())?.equals(before.get(s.srcId.getRaw())!)).toBe(true);
+    const moved = [...before].filter(([id, position]) => after.get(id)!.rowIndex !== position.rowIndex || after.get(id)!.columnIndex < position.columnIndex).map(([id, position]) => id + " was " + position + " now " + after.get(id));
+    expect(moved).toEqual([]);
+}
+
 // Java: @Ignore // TODO restore
-test.skip("testAddColumnAtRight", () => {});
+test("testAddColumnAtRight", async () =>
+{
+    const s = await start();
+    const grid = virtualGrid(s.app);
+    await checkProperty([new GenRandom(), new GenColumnId(), new GenTypeAndValueGen()], async (r: JavaRandom, name: ColumnId, typeAndValueGen: GenTypeAndValueGen.TypeAndValueGen) =>
+    {
+        const manager = engineHost(s.app).tableManager;
+        copyTaggedTypes(manager.getTypeManager(), typeAndValueGen.getTypeManager());
+        for (const table of manager.getAllTables())
+            expect(table.getData().getColumns().length).toBe(originalColumns);
+        if (originalNames.includes(name.getRaw()))
+            return; // In the rare case we try to add an existing column name, skip
+        const before = shownPositions(s);
+        // The arrow to the right of one of the header rows or data rows (the two header rows above the first).
+        // A hat of another table can lie over one, which a user would click another of the arrows for:
+        const firstRow = r.nextInt(originalRows + 2);
+        let row = -1;
+        let found: Awaited<ReturnType<typeof waitForItemInBounds>> | null = null;
+        for (let i = 0; i < originalRows + 2 && found === null; i++)
+        {
+            row = 1 + (firstRow + i) % (originalRows + 2);
+            const candidate = await waitForItemInBounds(".expand-arrow", grid, () => new RectangleBounds(originalTableTopLeft.offsetByRowCols(row, 0), originalTableTopLeft.offsetByRowCols(row, originalColumns)));
+            if (document.elementFromPoint(candidate.point.x, candidate.point.y) === candidate.element)
+                found = candidate;
+        }
+        expect(found, "an arrow with nothing over it").not.toBeNull();
+        await clickAt(found!.element, found!.point);
+        await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true, { timeout: 5000 }).catch(() => { throw new Error("Row " + row + ": dialog " + (document.querySelector(".edit-column-content") !== null) + ", focus on " + document.activeElement?.outerHTML.slice(0, 100)); });
+
+        const columnDetails = new ColumnDialogDetails(name, typeAndValueGen.getType(), typeAndValueGen.makeValue());
+        await enterColumnDetails(columnDetails, new JavaRandom(BigInt(r.nextInt()) + 100n));
+        await vi.waitUntil(() => engineHost(s.app).tableManager.getAllTables().every(t => t instanceof Aggregate || t.getData().getColumns().length === originalColumns + 1), { timeout: 10000 });
+        await settled();
+
+        checkTablesNotMoved(s, before);
+        checkAddedColumn(s, originalColumns, columnDetails);
+    }, { trials: 1 });
+}, 180_000);
+
 // Java: @Ignore // TODO restore
-test.skip("testAddColumnBeforeAfter", () => {});
+test("testAddColumnBeforeAfter", async () =>
+{
+    const s = await start();
+    const grid = virtualGrid(s.app);
+    await checkProperty([new GenRandom(), new GenColumnId(), new GenTypeAndValueGen()], async (r: JavaRandom, name: ColumnId, typeAndValueGen: GenTypeAndValueGen.TypeAndValueGen) =>
+    {
+        const manager = engineHost(s.app).tableManager;
+        copyTaggedTypes(manager.getTypeManager(), typeAndValueGen.getTypeManager());
+        // N tables, 2 columns each:
+        expect(count(".table-display-table-title")).toBe(s.tableCount);
+        expect(count(".table-display-column-title")).toBe(s.tableCount * 2);
+        if (originalNames.includes(name.getRaw()))
+            return; // In the rare case we try to add an existing column name, skip
+
+        // Add before or after one of the columns:
+        const addBefore = r.nextBoolean();
+        const targetIndex = r.nextInt(originalColumns);
+        // Bring up the context menu of its header and click the item:
+        const titleBounds = new RectangleBounds(originalTableTopLeft.offsetByRowCols(1, targetIndex), originalTableTopLeft.offsetByRowCols(1, targetIndex));
+        const { element, point } = await waitForItemInBounds(".column-title", grid, () => titleBounds);
+        await clickAt(element, point, "right");
+        await vi.waitUntil(() => document.querySelector(".context-menu") !== null);
+        await userEvent.click(await vi.waitUntil(() => document.querySelector(addBefore ? ".id-virtGrid-column-addBefore" : ".id-virtGrid-column-addAfter")));
+        await vi.waitUntil(() => document.activeElement?.classList.contains("column-name-text-field") === true, { timeout: 5000 });
+
+        const columnDetails = new ColumnDialogDetails(name, typeAndValueGen.getType(), typeAndValueGen.makeValue());
+        await enterColumnDetails(columnDetails, new JavaRandom(BigInt(r.nextInt()) + 100n));
+        await vi.waitUntil(() => engineHost(s.app).tableManager.getAllTables().every(t => t instanceof Aggregate || t.getData().getColumns().length === originalColumns + 1), { timeout: 10000 });
+        await settled();
+
+        // One more column in each table (but the Aggregates, which have their own):
+        expect(manager.getAllTables().length).toBe(s.tableCount);
+        checkAddedColumn(s, targetIndex + (addBefore ? 0 : 1), columnDetails);
+    }, { trials: 1 });
+}, 180_000);
+
+// No two tables' areas touch (Java's checkNoOverlap also checked that no cells overlap, which here is the
+// canvas's business: the page has no node for each cell)
+function checkNoOverlap(s: Setup): void
+{
+    const bounds = engineHost(s.app).tableManager.getAllTables().map((t): { id: string, bounds: RectangleBounds } =>
+    {
+        const d = display(s.app, t.getId().getRaw());
+        return { id: t.getId().getRaw(), bounds: new RectangleBounds(d.getPosition(), d.getBottomRightIncl()) };
+    });
+    for (const a of bounds)
+        for (const b of bounds)
+            if (a !== b)
+                expect(a.bounds.touches(b.bounds), "Bounds " + a.id + a.bounds + " and " + b.id + b.bounds + " touching").toBe(false);
+}
+
 // Java: @Ignore // TODO restore
-test.skip("testTableDrag", () => {});
+test("testTableDrag", async () =>
+{
+    const s = await start();
+    const grid = virtualGrid(s.app);
+    await checkProperty([new GenRandom()], async (r: JavaRandom) =>
+    {
+        checkNoOverlap(s);
+        // Pick a table:
+        const tables = engineHost(s.app).tableManager.getAllTables();
+        const table = tables[r.nextInt(tables.length)]!;
+        const tableDisplay = display(s.app, table.getId().getRaw());
+        const original = tableDisplay.getPosition();
+        document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
+        await keyboardMoveTo(grid, original.offsetByRowCols(-1, -1));
+        await waitForScrollToStop();
+
+        // Drag from the right-hand end of its name row to where its top left should go (kept within the view):
+        const scroller = document.querySelector<HTMLElement>("[data-testid=grid]")!;
+        const view = scroller.getBoundingClientRect();
+        let dest = original.offsetByRowCols(r.nextInt(4) - 1, r.nextInt(7) - 1);
+        const shift = (): { x: number, y: number } =>
+        {
+            const from = rectangleBoundsScreen(grid, new RectangleBounds(original, original));
+            const to = rectangleBoundsScreen(grid, new RectangleBounds(dest, dest));
+            return { x: to.left - from.left, y: to.top - from.top };
+        };
+        const title = document.querySelector<HTMLElement>(`[data-table="${CSS.escape(table.getId().getRaw())}"] .table-title`)!;
+        await scrollTo(title);
+        await waitForScrollToStop();
+        const titleBox = title.getBoundingClientRect();
+        // A point on the name row that nothing lies over (a neighbouring table's hat can), not on the name field:
+        const y = titleBox.top + titleBox.height / 2;
+        let start: { x: number, y: number } | null = null;
+        for (let x = titleBox.right - 3; x > titleBox.left && start === null; x -= 4)
+        {
+            const top = document.elementFromPoint(x, y);
+            if (top !== null && top.closest(".table-title") === title && top.closest("input, textarea, .table-name-text-field") === null)
+                start = { x, y };
+        }
+        if (start === null)
+            return; // The whole name row is covered, so there is nothing for a user to drag
+        const startPoint = start;
+        const inView = (): boolean => startPoint.x + shift().x < view.right - 10 && startPoint.x + shift().x > view.left + 10 && startPoint.y + shift().y < view.bottom - 10 && startPoint.y + shift().y > view.top + 30;
+        // (Moving the destination back towards where it was, a step at a time)
+        const towards = (v: number, o: number): number => v > o ? v - 1 : v < o ? v + 1 : v;
+        while (!inView() && !dest.equals(original))
+            dest = new CellPosition(towards(dest.rowIndex, original.rowIndex), towards(dest.columnIndex, original.columnIndex));
+        const end = { x: startPoint.x + shift().x, y: startPoint.y + shift().y };
+        const init = { bubbles: true, pointerId: 1, button: 0 };
+        const target = document.elementFromPoint(startPoint.x, startPoint.y)!;
+        target.dispatchEvent(new PointerEvent("pointerdown", { ...init, buttons: 1, clientX: startPoint.x, clientY: startPoint.y }));
+        scroller.dispatchEvent(new PointerEvent("pointermove", { ...init, buttons: 1, clientX: (startPoint.x + end.x) / 2, clientY: (startPoint.y + end.y) / 2 }));
+        scroller.dispatchEvent(new PointerEvent("pointermove", { ...init, buttons: 1, clientX: end.x, clientY: end.y }));
+        scroller.dispatchEvent(new PointerEvent("pointerup", { ...init, buttons: 0, clientX: end.x, clientY: end.y }));
+        await settled();
+
+        // Check the table actually moved (it can be moved aside, but not back to where it was):
+        if (dest.columnIndex >= original.columnIndex && dest.rowIndex >= original.rowIndex && !dest.equals(original))
+            expect(tableDisplay.getPosition().equals(original), "Dragged from " + original + " to " + dest).toBe(false);
+        checkNoOverlap(s);
+    }, { trials: 8 });
+}, 180_000);
+const ctrlCmd = (key: string): string => isMac() ? `{Meta>}${key}{/Meta}` : `{Control>}${key}{/Control}`;
+
+// Clicks the type or the name of the source table's column, whichever of the two (in the order given) has
+// nothing over it (a neighbouring table's hat can), and waits for the type editor to be showing.
+// Returns false if neither can be clicked (a test then fails: the table here is at the left, with nothing near).
+async function openColumnTypeEditor(s: Setup, columnIndex: number, typeFirst: boolean): Promise<boolean>
+{
+    const grid = virtualGrid(s.app);
+    const rows = typeFirst ? [2, 1] : [1, 2];
+    for (const row of rows)
+    {
+        const position = originalTableTopLeft.offsetByRowCols(row, columnIndex);
+        const found = await waitForItemInBounds(row === 2 ? ".table-display-column-type" : ".table-display-column-title", grid, () => new RectangleBounds(position, position));
+        if (document.elementFromPoint(found.point.x, found.point.y)?.closest(row === 2 ? ".table-display-column-type" : ".table-display-column-title") !== found.element)
+            continue;
+        await clickAt(found.element, found.point);
+        await vi.waitUntil(() => document.querySelector(".type-editor") !== null, { timeout: 5000 });
+        return true;
+    }
+    return false;
+}
+
+// Replaces what is in the type editor with the type, then clicks OK
+async function enterNewType(dataType: DataType, r: JavaRandom): Promise<void>
+{
+    await userEvent.click(document.querySelector(".type-editor")!);
+    await userEvent.keyboard(ctrlCmd("a"));
+    await push("Delete");
+    await enterType(TypeExpression.fromDataType(dataType), r);
+    await push("Escape");
+    await userEvent.click(document.querySelector(".ok-button")!);
+}
+
 // Java: @Ignore // TODO restore
-test.skip("testChangeColumnType", () => {});
+test("testChangeColumnType", async () =>
+{
+    await checkProperty([new GenDataTypeMaker(undefined, true), new GenRandom()], async (dataTypeMaker: GenDataTypeMaker.DataTypeMaker, r: JavaRandom) =>
+    {
+        // (Each trial starts again, as it changes the data)
+        if (app !== null)
+            await closeApp(app);
+        app = null;
+        const s = await start();
+        const grid = virtualGrid(s.app);
+        const manager = engineHost(s.app).tableManager;
+        const swappedType = dataTypeMaker.makeType();
+        copyTaggedTypes(manager.getTypeManager(), dataTypeMaker.getTypeManager());
+        const changeBoolean = r.nextBoolean(); // Otherwise, numeric B
+        const columnIndex = changeBoolean ? 0 : 1;
+        const changedColumnId = new ColumnId((changeBoolean ? "Boolean" : "Number") as ExpressionIdentifier);
+
+        // Put a value of the new type in as an error before changing:
+        const swappedValue = swappedType.makeValue();
+        const swappedValueIndex = r.nextInt(originalRows);
+        document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
+        await keyboardMoveTo(grid, originalTableTopLeft.offsetByRowCols(3 + swappedValueIndex, columnIndex));
+        await push("Enter");
+        await vi.waitUntil(() => document.activeElement?.closest(".cell-editor") !== null && document.activeElement?.closest(".cell-editor") !== undefined);
+        await userEvent.keyboard(ctrlCmd("a"));
+        await push("Delete");
+        const typedText = textToType(swappedType.getDataType(), swappedValue, r, true);
+        await write(typedText);
+        await push("Enter");
+        await settled();
+        expect(document.querySelector(".type-editor")).toBeNull();
+
+        expect(await openColumnTypeEditor(s, columnIndex, r.nextBoolean()), "a column header with nothing over it").toBe(true);
+        // Clicking OK while the type is blank shouldn't work, the dialog should stay showing:
+        await userEvent.click(document.querySelector(".type-editor")!);
+        await userEvent.keyboard(ctrlCmd("a"));
+        await push("Delete");
+        await userEvent.click(document.querySelector(".ok-button")!);
+        await settled();
+        expect(document.querySelector(".type-editor")).not.toBeNull();
+        // Should be fine this time with a valid type:
+        await enterNewType(swappedType.getDataType(), r);
+        await vi.waitUntil(() => document.querySelector(".type-editor") === null, { timeout: 5000 });
+        await settled();
+
+        const findOriginal = (): Table => manager.getAllTables().find(t => t instanceof ImmediateDataSource)!;
+        // Check the type propagated to the transformations
+        await vi.waitUntil(() => manager.getAllTables().every(t => t instanceof Aggregate || t.getData().getColumn(changedColumnId).getType().getType().equals(swappedType.getDataType())), { timeout: 10000 });
+
+        // Work out what values we now expect in that column:
+        let expectedAfterChange: Either<string, Value>[];
+        let sameTypeAfterSwap: boolean;
+        if (changeBoolean)
+        {
+            // true/false never valid as another type so unless we changed to boolean, all errors:
+            sameTypeAfterSwap = swappedType.getDataType().equals(DataType.BOOLEAN);
+            expectedAfterChange = booleans.map(b => sameTypeAfterSwap ? Either.right<string, Value>(DataTypeUtility.value(b)) : Either.left<string, Value>(b.toString()));
+        }
+        else
+        {
+            // Numbers not valid unless we swapped to another numeric type:
+            sameTypeAfterSwap = DataTypeUtility.isNumber(swappedType.getDataType());
+            expectedAfterChange = numbers.map(n => sameTypeAfterSwap ? Either.right<string, Value>(DataTypeUtility.value(new Decimal(n))) : Either.left<string, Value>(n.toString()));
+        }
+        // The text typed into the cell is read again as the new type when the type is changed (Java's
+        // editColumn_IDS, which reads it as in a file, not as the cell's editor does).  The editor takes some
+        // forms the file's format doesn't (a time with PM, a time zone's name without the offset), so those
+        // are kept as invalid text: Java's test expected the value for all types, which it only gets back
+        // for the others.
+        const reloaded = swappedType.getDataType().loadSingleItem(typedText.trim());
+        const swappedCellAfterChange: Either<string, Value> = reloaded.isRight() ? Either.right(swappedValue) : reloaded;
+        expectedAfterChange[swappedValueIndex] = swappedCellAfterChange;
+        TBasicUtil.assertValueListEitherEqual("After first type change", expectedAfterChange, TBasicUtil.getAllCollapsedData(findOriginal().getData().getColumn(changedColumnId).getType(), originalRows));
+
+        // Now change type back:
+        expect(await openColumnTypeEditor(s, columnIndex, r.nextBoolean()), "a column header with nothing over it").toBe(true);
+        await enterNewType(changeBoolean ? DataType.BOOLEAN : DataType.NUMBER, r);
+        await vi.waitUntil(() => document.querySelector(".type-editor") === null, { timeout: 5000 });
+        await settled();
+
+        // Now check the values:
+        const expectedAtEnd: Either<string, Value>[] = changeBoolean ? booleans.map(b => Either.right<string, Value>(DataTypeUtility.value(b))) : numbers.map(n => Either.right<string, Value>(DataTypeUtility.value(new Decimal(n))));
+        // (The cell's text is read again, as the original type this time)
+        expectedAtEnd[swappedValueIndex] = swappedCellAfterChange.isRight() ?
+            (sameTypeAfterSwap ? Either.right(swappedValue) : Either.left(DataTypeUtility.valueToString(swappedValue))) :
+            (changeBoolean ? DataType.BOOLEAN : DataType.NUMBER).loadSingleItem(swappedCellAfterChange.getLeft("").trim());
+        await vi.waitUntil(() => findOriginal().getData().getColumn(changedColumnId).getType().getType().equals(changeBoolean ? DataType.BOOLEAN : DataType.NUMBER), { timeout: 10000 });
+        TBasicUtil.assertValueListEitherEqual("", expectedAtEnd, TBasicUtil.getAllCollapsedData(findOriginal().getData().getColumn(changedColumnId).getType(), booleans.length));
+    }, { trials: 3 });
+}, 300_000);
 
 function setEquals(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean
 {

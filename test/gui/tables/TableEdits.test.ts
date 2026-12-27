@@ -53,7 +53,7 @@ import { GenTableId } from "../../engine/tests-tables/fixtures/gen/GenTableId.js
 import { clickOnItemInBounds, rectangleBoundsScreen, clickAt, waitForItemInBounds } from "../base/clickTableLocation.js";
 import { triggerTableHeaderContextMenu } from "../base/clickOnTableHeader.js";
 import { push, write } from "../base/keyboard.js";
-import { keyboardMoveTo, keyboardMoveToTableCell, scrollTo, waitForScrollToStop } from "../base/scrollTo.js";
+import { keyboardMoveTo, keyboardMoveToTableCell, waitForScrollToStop } from "../base/scrollTo.js";
 import { selectAllCurrentTextField } from "../base/textField.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { settled } from "../base/settled.js";
@@ -617,10 +617,6 @@ test("testTableDrag", async () =>
         const table = tables[r.nextInt(tables.length)]!;
         const tableDisplay = display(s.app, table.getId().getRaw());
         const original = tableDisplay.getPosition();
-        document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
-        await keyboardMoveTo(grid, original.offsetByRowCols(-1, -1));
-        await waitForScrollToStop();
-
         // Drag from the right-hand end of its name row to where its top left should go (kept within the view):
         const scroller = document.querySelector<HTMLElement>("[data-testid=grid]")!;
         const view = scroller.getBoundingClientRect();
@@ -632,7 +628,9 @@ test("testTableDrag", async () =>
             return { x: to.left - from.left, y: to.top - from.top };
         };
         const title = document.querySelector<HTMLElement>(`[data-table="${CSS.escape(table.getId().getRaw())}"] .table-title`)!;
-        await scrollTo(title);
+        // (Scrolled to directly: moving the selection near it can't be relied on, as the cells next to it can be
+        // in the margin or in another table, which the selection doesn't stop at one by one)
+        title.scrollIntoView({ block: "center", inline: "center" });
         await waitForScrollToStop();
         const titleBox = title.getBoundingClientRect();
         // A point on the name row that nothing lies over (a neighbouring table's hat can), not on the name field:

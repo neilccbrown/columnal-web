@@ -40,7 +40,6 @@ class NumberDetails
         else
             this.fullIntegerPart = Utility.numberToString(intPart);
         this.fullFracPart = Utility.getFracPartAsString(n, 0, -1);
-        // TODO should these be taken from NumberEntry?
         this.displayIntegerPart = this.fullIntegerPart;
         this.displayFracPart = this.fullFracPart;
         this.displayDotState = DotStatus.VISIBLE;

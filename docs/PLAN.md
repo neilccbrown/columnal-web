@@ -2133,9 +2133,11 @@ User-facing features and behaviour:
   scroll position is done (2026-12-27): it went back to the top on each keystroke, even with the selected item then
   out of sight; now the selected item stays where it was (`LexCompletionListScroll.test.ts`). The `list[3]` fix (to `element`), Java's
   commented-out `ExpressionSaver` stub, is done (2026-12-27, for a whole column: `Table1#ACC1[3]`).
-- Other GUI: whether the table hat shows the calculations when there are one or two (`TableHat.ts:126`);
-  selecting an entire table (`EntireTableSelection.ts:33`); take the number-format settings from
-  NumberEntry (`NumberColumnFormatter.ts:43`).
+- Other GUI: whether an Aggregate's table hat shows its calculations when there are one or two
+  (`TableHat.ts:126`): for the owner (asked 2026-12-27: names only, names and expressions, or leave it).
+  The other two needed nothing (2026-12-27): selecting an entire table works (the TODO in
+  `EntireTableSelection.ts:33` is in `doPaste`, so is part of the paste item), and there is no `NumberEntry`, in
+  Java or here, for `NumberColumnFormatter` to take settings from (comment removed).
 
 Type system and engine gaps:
 - Return the actual type literal once the GADT is defined: `TypeLiteralExpression.ts:120`, `:136`, `:142`,

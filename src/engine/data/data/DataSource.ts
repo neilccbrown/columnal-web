@@ -1,6 +1,7 @@
 // Port of xyz.columnal.data.DataSource (data module).
 // Load this class (and its subclasses) through DataSources.ts: loadOne constructs an
 // ImmediateDataSource, so this module and its subclasses' modules import each other.
+import { Token, type Parser } from "antlr4ng";
 import type { ExpressionIdentifier } from "../../anns/Annotations.js";
 import { ColumnId } from "../../identifiers/id/ColumnId.js";
 import type { SaveTag } from "../../identifiers/id/SaveTag.js";
@@ -67,7 +68,6 @@ export abstract class DataSource extends Table
             const format = DataSource.loadFormat(manager.getTypeManager(), Utility.getDetailLines(immed.dataFormat().detailPrefixed()), true);
             const columns: ColumnMaker<EditableColumn, Value>[] = [];
 
-            //TODO check for data row even length, error if not (allow & ignore blank lines)
             for (let i = 0; i < format.length; i++)
             {
                 const t = format[i]!.dataType;
@@ -99,7 +99,6 @@ export abstract class DataSource extends Table
         const format = DataSource.loadFormat(manager.getTypeManager(), Utility.getDetailLines(immed.dataFormat().detail()), true);
         const columns: ColumnMaker<EditableColumn, Value>[] = [];
 
-        //TODO check for data row even length, error if not (allow & ignore blank lines)
         for (let i = 0; i < format.length; i++)
         {
             const t = format[i]!.dataType;
@@ -166,28 +165,46 @@ export abstract class DataSource extends Table
     protected abstract dataEquals(obj: DataSource): boolean;
 
     // Java: the two constructors of the private nested class LoadedRecordSet extends EditableRecordSet
+    // (Not in Java, which left a row with the wrong number of values to fail as a parse error.)  Loads a row of
+    // `count` values with `loadValue` (after `loadSeparator`, for all but the first), giving an error that says
+    // what is wrong if the row has fewer values or more.  (A blank line isn't a row: the caller skips it.)
+    private static loadCheckedRow(p: Parser, count: number, loadSeparator: (() => void) | null, loadValue: (i: number) => void): void
+    {
+        // (A row ends with a newline, which the parser matches, and may have spaces before it)
+        const atEnd = (): boolean =>
+        {
+            let k = 1;
+            while (p.vocabulary.getSymbolicName(p.tokenStream.LA(k)) === "WS")
+                k += 1;
+            const la = p.tokenStream.LA(k);
+            return la === Token.EOF || p.vocabulary.getSymbolicName(la) === "NEWLINE";
+        };
+        for (let i = 0; i < count; i++)
+        {
+            if (i !== 0 && loadSeparator !== null)
+            {
+                if (atEnd())
+                    throw new UserException("The row has " + i + " value" + (i === 1 ? "" : "s") + " but the table has " + count + " columns");
+                loadSeparator();
+            }
+            if (atEnd())
+                throw new UserException("The row has " + i + " value" + (i === 1 ? "" : "s") + " but the table has " + count + " columns");
+            loadValue(i);
+        }
+        if (!atEnd())
+            throw new UserException("The row has more values than the table's " + count + " column" + (count === 1 ? "" : "s"));
+    }
+
     private static loadedRecordSet1(columns: readonly ColumnMaker<EditableColumn, Value>[], immed: DataSourceImmediateContext): EditableRecordSet
     {
         return new EditableRecordSet(Utility.mapList(columns, c => DataSource.create(c)), () => Utility.loadDataOld1(Utility.getDetailLines(immed.values().detailPrefixed()), p =>
-        {
-            for (let i = 0; i < columns.length; i++)
-            {
-                columns[i]!.loadRow1(p);
-            }
-        }));
+            DataSource.loadCheckedRow(p, columns.length, null, i => columns[i]!.loadRow1(p))));
     }
 
     private static loadedRecordSet2(columns: readonly ColumnMaker<EditableColumn, Value>[], immed: TableParser2.DataSourceImmediateContext): EditableRecordSet
     {
         return new EditableRecordSet(Utility.mapList(columns, c => DataSource.create(c)), () => Utility.loadData(Utility.getDetailLines(immed.values().detail()), p =>
-        {
-            for (let i = 0; i < columns.length; i++)
-            {
-                if (i !== 0)
-                    p.comma();
-                columns[i]!.loadRow(p);
-            }
-        }, columns.every(c => c.canLoadPlain()) ? DataSource.loadPlainRow(columns) : null));
+            DataSource.loadCheckedRow(p, columns.length, () => p.comma(), i => columns[i]!.loadRow(p)), columns.every(c => c.canLoadPlain()) ? DataSource.loadPlainRow(columns) : null));
     }
 
     // (Not in Java) Loads a line of plain values without ANTLR (see PlainDataLine), if it is one: false,

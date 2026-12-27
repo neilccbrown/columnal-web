@@ -2097,9 +2097,10 @@ User-facing features and behaviour:
 - Import dialogs: show progress while downloading (`ImportURLDialog.vue:109`); a tickbox for excluding
   nested HTML tables (`HTMLImporter.ts:109`); "TODO display" in `TextImporter.ts:100`.
 - Linked tables: prompt to transform to a non-linked table (`LinkedDataSource.ts:52`).
-- Data loading: check that data rows have an even length and error if not, allowing and ignoring blank
-  lines (`DataSource.ts:70`, `:102`); warn on bad content but keep it for writing again
-  (`TableManager.ts:364`).
+- Data loading: done (2026-12-27): a data row with fewer values than the table has columns, or more, fails with
+  "The row has N values but the table has M columns" (or "more values than the table's M columns"), and blank
+  lines are ignored (`DataSource.loadCheckedRow`, tests in `LoadRowLength.test.ts`; it did fail before, but as
+  a bare parse error). Not done: warn on bad content but keep it for writing again (`TableManager.ts:364`).
 - Number parsing: make the comma-stripping a parameter (`NumericColumnStorage.ts:61`); support `.` as the
   thousands separator and `,` as the decimal point (`GuessFormat.ts:652`).
 - Concatenate: done (2026-12-27): the marker column is "Source", or "Source 2", "Source 3" and so on if a source

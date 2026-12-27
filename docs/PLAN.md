@@ -2177,8 +2177,8 @@ Type system and engine gaps:
 Docs and resources:
 - Book: done (2026-12-27): `data-immutability.ad` now says how a manual edit is made (the question when a
   transformation's cell is edited) and `transformations-filter.ad` has examples (text, `|`, `&`, and no rows
-  kept). Not done: `types-tagged.ad:31` (a screenshot of a categories column, which needs the app run and
-  captured; the other "Missing content" sections of that page are the owner's to write).
+  kept). The screenshot of a categories column in `types-tagged.ad` is done too (2026-12-27,
+  `book/images/tagged-categories.png`). The other "Missing content" sections of that page are the owner's to write.
 - Function docs (`resources/funcdoc/` is now ours to edit: `scripts/golden/funcdoc.sh` applies the original
   stylesheets to it, and not to the reference copy; after any edit run it, and commit the goldens). Done:
   more `to text` examples (`conversion.xml:102`), and the "Or" example, which was the "And" one copied (it used
@@ -2187,8 +2187,8 @@ Docs and resources:
     original `extract-tests.xsl` takes `exampleGroup`s (the tables) only inside a `function`, not a
     `naryOperatorGroup`, so such examples would be shown in the docs but not tested. Doing it needs the
     stylesheet (and `scripts/funcdoc/funcdoc.mjs`) changed too. For the owner to decide.
-  - The type special cases for `*` and `>>` (`operators.xml:277`, `:288`): commented-out blocks that need a
-    design of how to document operators with type-level results.
+  - Help for `*`: done (2026-12-27): documented as `/` is, as a binary operator multiplying units, with examples.
+    `>>` (`operators.xml`) is still a commented-out block: how to document a function-typed operator is for the owner.
   - `mini` mandatory in `funcdoc.xsd:145`: no function has a `mini` yet, so each would need its text written.
 
 Tests that Java ignores, or that were never written:

@@ -274,17 +274,24 @@
             <output>10.44{m/s}</output>
         </example>
     </binaryOperator>
-    <!-- TODO need special case for types
-    <naryOperatorGroup title="Multiplying">
+    <binaryOperator title="Multiply">
         <operator>*</operator>
-        <argTypes unit="u">Number{@unitvar $u}</argTypes>
-        <resultType>Number{@unitvar u1 * @unitvar u2 * @unitvar un}</resultType>
+        <argTypeLeft>Number{@unitvar u}</argTypeLeft>
+        <argTypeRight>Number{@unitvar v}</argTypeRight>
+        <resultType>Number{@unitvar u*@unitvar v}</resultType>
         <description>
-            <
+            <p>Multiplies the two sides together.</p>
+            <p>The result will have appropriate units, multiplying the units of the two sides.  Several items can be multiplied in one go, as in <code>2 * 3 * 4</code>.</p>
         </description>
-        <
-    </naryOperatorGroup>
-    -->
+        <example>
+            <input>2 * 3 * 4</input>
+            <output>24</output>
+        </example>
+        <example>
+            <input>3{m/s} * 4{s}</input>
+            <output>12{m}</output>
+        </example>
+    </binaryOperator>
     <!-- TODO need special case for types
     <naryOperatorGroup title="Function chaining">
         <operator>&gt;&gt;</operator>

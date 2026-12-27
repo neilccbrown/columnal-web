@@ -28,7 +28,9 @@ A market researcher is asking people whether they prefer a new product in red or
 The fix is to use a tagged type with two possibilities, Red and Black.  That way no other data can enter the system and cause such confusion.
 ====
 
-// TODO screenshot
+A categories column looks like this.  The line under the column's name gives its type, here `Colour`, which has the tags `Red` and `Black`:
+
+image::images/tagged-categories.png["A table called Survey, with a Text column of participants and a Preference column of type Colour, each value Red or Black",200]
 
 === Tagged types for choices
 

@@ -4,6 +4,7 @@
 import type { Expression } from "../../engine/expressions/transformations/expression/Expression.js";
 import type { Explanation } from "../../engine/expressions/transformations/expression/explanation/Explanation.js";
 import type { ExplanationLocation } from "../../engine/expressions/transformations/expression/explanation/ExplanationLocation.js";
+import { TruncatedValue } from "../../engine/expressions/transformations/expression/explanation/TruncatedValue.js";
 import type { TableId } from "../../engine/identifiers/id/TableId.js";
 import { HashMap } from "../../engine/java/HashMap.js";
 import { InternalException } from "../../engine/utility-error/error/InternalException.js";
@@ -107,6 +108,7 @@ export function explanationInfo(explanation: Explanation, srcTableId: TableId): 
             const target = { classes: new Set<string>(), inlineStyles: new Map<string, string>() };
             let link: LocationLink | null = null;
             let highlight: HighlightExpression | null = null;
+            let full: string | null = null;
             for (const style of styles)
             {
                 style.applyTo(target);
@@ -114,12 +116,15 @@ export function explanationInfo(explanation: Explanation, srcTableId: TableId): 
                     link = style;
                 else if (style instanceof HighlightExpression)
                     highlight = style;
+                else if (style instanceof TruncatedValue)
+                    full = style.full;
             }
             segments.push({
                 text,
                 classes: [...target.classes],
                 link: link === null ? null : { table: link.location.tableId.getRaw(), column: link.location.columnId?.getRaw() ?? null, row: link.location.rowIndex },
                 highlight: highlight === null ? null : highlights.indexOf(highlight),
+                full,
             });
         });
         return segments;

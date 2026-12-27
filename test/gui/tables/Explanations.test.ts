@@ -113,6 +113,30 @@ describe("A cell's \"Why?\"", () =>
         await vi.waitUntil(() => flowText() === null);
     });
 
+    test("a shortened number is shown in full when clicked, and shortened again when clicked again", async () =>
+    {
+        await withTransformations(mgr => mgr.record(new Calculate(mgr, at("R", 14, 9), tableId("T"), new HashMap([[new ColumnId("D"), parse(mgr, "[column\\\\A / 3, 1 / 7]")]]))));
+        const before = await why("R", 0, 2);
+        expect(before).toContain("was [0.666667…, 0.142857…]");
+        const values = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(".explanation-flow .truncated-value")];
+        // (The list's line is the first: the ones below explain its items)
+        const [first, second] = values();
+        expect(first!.textContent).toBe("0.666667…");
+        expect(first!.title).toBe("Click to show the full value");
+        await userEvent.click(first!);
+        await vi.waitUntil(() => first!.textContent!.startsWith("0.66666666666666666666"));
+        expect(first!.textContent).not.toContain("…");
+        expect(first!.title).toBe("Click to shorten");
+        // Only that one:
+        expect(second!.textContent).toBe("0.142857…");
+        await userEvent.click(first!);
+        await vi.waitUntil(() => flowText() === before);
+        // And by the keyboard:
+        second!.focus();
+        await push("Enter");
+        await vi.waitUntil(() => second!.textContent!.startsWith("0.14285714285714285714"));
+    });
+
     test("an Aggregate's and a Filter's; a middle click closes it, and another replaces it", async () =>
     {
         await withTransformations();

@@ -12,6 +12,7 @@ import type { ColumnId } from "../../../identifiers/id/ColumnId.js";
 import { TableAndColumnRenames } from "../../../identifiers/id/TableAndColumnRenames.js";
 import type { TableId } from "../../../identifiers/id/TableId.js";
 import type { DataType } from "../../../types/data/datatype/DataType.js";
+import { TruncatedValue } from "./explanation/TruncatedValue.js";
 import { DataTypeUtility } from "../../../types/data/datatype/DataTypeUtility.js";
 import type { DataTypeValue } from "../../../types/data/datatype/DataTypeValue.js";
 import type { TypeManager } from "../../../types/data/datatype/TypeManager.js";
@@ -127,8 +128,8 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
         }
         else
         {
-            // TODO hyperlink truncated items to allow displaying their full value
-            return StyledString.concat(this.toDisplay(Expression.DisplayType.SIMPLE, BracketedStatusEnum.DONT_NEED_BRACKETS, expressionStyler), StyledString.s(" was "), StyledString.s(DataTypeUtility.valueToString(value, null, false, {
+            const truncated: { readonly short: string, readonly full: string }[] = [];
+            const marked = DataTypeUtility.valueToString(value, null, false, {
                 truncateNumber(number: Decimal): string
                 {
                     if (!Utility.isIntegral(number))
@@ -142,12 +143,23 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
                         const newScale = targetSF - bd.precision(true) + bd.decimalPlaces();
 
                         const rounded = bd.toSignificantDigits(targetSF, Decimal.ROUND_HALF_UP);
-                        return (newScale > 0 ? rounded.toFixed(newScale) : toPlainString(rounded)) + "…";
+                        const short = (newScale > 0 ? rounded.toFixed(newScale) : toPlainString(rounded)) + "…";
+                        // Marked, to be styled below:
+                        return "\uE000" + String(truncated.push({ short, full: DataTypeUtility.valueToStringFX(number) }) - 1) + "\uE001";
                     }
                     // Use default behaviour:
                     return DataTypeUtility.valueToStringFX(number);
                 },
-            })), using);
+            });
+            // Each shortened number carries its full value, for the display to show on request:
+            const valueText = StyledString.concat(...marked.split(/\uE000(\d+)\uE001/).map((part, i) =>
+            {
+                if (i % 2 === 0)
+                    return StyledString.s(part);
+                const t = truncated[Number(part)]!;
+                return StyledString.s(t.short).withStyle(new TruncatedValue(t.full));
+            }));
+            return StyledString.concat(this.toDisplay(Expression.DisplayType.SIMPLE, BracketedStatusEnum.DONT_NEED_BRACKETS, expressionStyler), StyledString.s(" was "), valueText, using);
         }
     }
 

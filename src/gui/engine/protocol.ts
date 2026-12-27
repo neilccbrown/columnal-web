@@ -153,7 +153,8 @@ export interface ExplanationInfo
 
 /**
  * A part of an explanation's line: its text and style classes, the location it links to (Java:
- * hyperlinkLocation's Clickable), and the innermost expression it shows (an index into highlights).
+ * hyperlinkLocation's Clickable), the innermost expression it shows (an index into highlights), and, if
+ * its text is a shortened value, the value in full.
  */
 export interface ExplanationSegment
 {
@@ -161,6 +162,7 @@ export interface ExplanationSegment
     readonly classes: readonly string[];
     readonly link: { readonly table: string, readonly column: string | null, readonly row: number | null } | null;
     readonly highlight: number | null;
+    readonly full: string | null;
 }
 
 /**

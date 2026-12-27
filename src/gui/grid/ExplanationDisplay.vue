@@ -2,9 +2,10 @@
 // Java: ExplanationDisplay (app): why a Check failed, or how a transformation's cell was calculated,
 // below the cell it is for, centred on its column, 250 to 500 px wide (docs/gui-spec/tables.md).  Its
 // lines, the last first, each start "⬑ " after the first; locations are links that select their cell; an
-// expression shown more than once is highlighted everywhere while one is hovered.  The cross, or a
+// expression shown more than once is highlighted everywhere while one is hovered.  A shortened number
+// (ending "…") is shown in full when clicked, and shortened again when clicked again.  The cross, or a
 // middle click, closes it.
-import { computed, shallowRef } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import type { ExplanationInfo, ExplanationSegment } from "../engine/protocol.js";
 import { t } from "../i18n.js";
 
@@ -52,6 +53,21 @@ function hover(segment: ExplanationSegment, hovering: boolean): void
     highlighted.value = next;
 }
 
+// The shortened values now shown in full, by their place in parts:
+const expanded = shallowRef<ReadonlySet<number>>(new Set());
+watch(() => props.info, () =>
+{
+    expanded.value = new Set();
+});
+
+function toggle(i: number): void
+{
+    const next = new Set(expanded.value);
+    if (!next.delete(i))
+        next.add(i);
+    expanded.value = next;
+}
+
 // The flow's parts: "Loading...", or the lines' segments, with "\n⬑ " between lines (Java: joining)
 type Part = { readonly separator: string } | { readonly segment: ExplanationSegment };
 const parts = computed<Part[]>(() =>
@@ -94,6 +110,19 @@ function auxClicked(e: MouseEvent): void
       @mouseenter="hover(part.segment, true)"
       @mouseleave="hover(part.segment, false)"
     >{{ part.segment.text }}</a><span
+      v-else-if="part.segment.full !== null"
+      class="styled-text"
+      :class="[part.segment.classes, { highlight: isHighlighted(part.segment) }]"
+      role="button"
+      tabindex="0"
+      :aria-expanded="expanded.has(i)"
+      :title="t(expanded.has(i) ? 'click.to.shorten' : 'click.to.view.full')"
+      @click="toggle(i)"
+      @keydown.enter.prevent="toggle(i)"
+      @keydown.space.prevent="toggle(i)"
+      @mouseenter="hover(part.segment, true)"
+      @mouseleave="hover(part.segment, false)"
+    >{{ expanded.has(i) ? part.segment.full : part.segment.text }}</span><span
       v-else
       class="styled-text"
       :class="[part.segment.classes, { highlight: isHighlighted(part.segment) }]"
@@ -147,6 +176,10 @@ function auxClicked(e: MouseEvent): void
 .explanation-flow .styled-text-clickable {
     text-decoration: underline;
     color: inherit;
+    cursor: pointer;
+}
+.explanation-flow .truncated-value {
+    text-decoration: underline dotted;
     cursor: pointer;
 }
 .explanation-flow .explained-expression {

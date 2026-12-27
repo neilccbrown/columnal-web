@@ -323,7 +323,6 @@ export class RWrite
     public static writeRData(topLevel: RValue): Uint8Array
     {
         const d = new DataOutputStream();
-        // TODO compress
         d.writeByte("X".charCodeAt(0));
         d.writeByte("\n".charCodeAt(0));
         d.writeInt(3);

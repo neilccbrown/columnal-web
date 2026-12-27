@@ -272,22 +272,27 @@ export class DataTypeUtility
         }
         else if (item instanceof ListEx)
         {
-            let s = "[";
             const listEx = item;
-            for (let i = 0; i < listEx.size(); i++)
+            const itemsText = (count: number): string =>
             {
-                if (i !== 0)
-                    s += ", ";
-                const innerType = asExpressionOfType === null ? null : asExpressionOfType.apply((DataTypeUtility.arrayInnerVisitor ??= new class extends SpecificDataTypeVisitor<DataType>
+                let s = "";
+                for (let i = 0; i < count; i++)
                 {
-                    public override array(inner: DataType): DataType
+                    if (i !== 0)
+                        s += ", ";
+                    const innerType = asExpressionOfType === null ? null : asExpressionOfType.apply((DataTypeUtility.arrayInnerVisitor ??= new class extends SpecificDataTypeVisitor<DataType>
                     {
-                        return inner;
-                    }
-                }()));
-                s += DataTypeUtility.valueToString(listEx.get(i), innerType, false, truncater);
-            }
-            return s + "]";
+                        public override array(inner: DataType): DataType
+                        {
+                            return inner;
+                        }
+                    }()));
+                    s += DataTypeUtility.valueToString(listEx.get(i), innerType, false, truncater);
+                }
+                return s;
+            };
+            const truncated = truncater?.truncateList?.(listEx, n => "[" + itemsText(n) + ", …]") ?? null;
+            return truncated ?? "[" + itemsText(listEx.size()) + "]";
         }
         else if (item instanceof ValueFunctionBase)
         {
@@ -759,7 +764,9 @@ export namespace DataTypeUtility
     export interface Truncater
     {
         truncateNumber(number: Decimal): string;
-        // TODO also allow list truncation
+        // Returns the text to use for a list, or null to show all of it.  shortened(n) is its text with
+        // only the first n items.
+        truncateList?(list: ListEx, shortened: (items: number) => string): string | null;
     }
 
     export class PositionedUserException extends UserException

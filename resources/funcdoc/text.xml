@@ -246,4 +246,123 @@
             <output>"12345"</output>
         </example>
     </function>
+    
+    <function name="left">
+        <argType name="text">Text</argType>
+        <argType name="count">Number</argType>
+        <returnType name="start of text">Text</returnType>
+        <description>
+            <p>Gets the given number of characters from the start of the text.</p>
+            <p>If the text is shorter than that, the whole text is returned.  A negative count is an error.</p>
+            <p>As with <link namespace="text" function="text length"/>, a character here is a Unicode codepoint.</p>
+        </description>
+        <example>
+            <inputArg>("Hello", 2)</inputArg>
+            <output>"He"</output>
+        </example>
+        <example>
+            <inputArg>("Hi", 10)</inputArg>
+            <output>"Hi"</output>
+        </example>
+        <example>
+            <inputArg>("Hello", 0)</inputArg>
+            <output>""</output>
+        </example>
+    </function>
+    
+    <function name="right">
+        <argType name="text">Text</argType>
+        <argType name="count">Number</argType>
+        <returnType name="end of text">Text</returnType>
+        <description>
+            <p>Gets the given number of characters from the end of the text.</p>
+            <p>If the text is shorter than that, the whole text is returned.  A negative count is an error.</p>
+        </description>
+        <example>
+            <inputArg>("Hello", 2)</inputArg>
+            <output>"lo"</output>
+        </example>
+        <example>
+            <inputArg>("Hi", 10)</inputArg>
+            <output>"Hi"</output>
+        </example>
+        <example>
+            <inputArg>("Hello", 0)</inputArg>
+            <output>""</output>
+        </example>
+    </function>
+    
+    <function name="middle">
+        <synonym>substring</synonym>
+        <argType name="text">Text</argType>
+        <argType name="start">Number</argType>
+        <argType name="count">Number</argType>
+        <returnType name="part of text">Text</returnType>
+        <description>
+            <p>Gets the given number of characters from the text, beginning at the given position.  The first character is at position 1.</p>
+            <p>If the text ends first, the characters up to the end are returned (none, if the start is past the end).  A start below 1, or a negative count, is an error.</p>
+        </description>
+        <example>
+            <inputArg>("Hello", 2, 3)</inputArg>
+            <output>"ell"</output>
+        </example>
+        <example>
+            <inputArg>("Hello", 4, 10)</inputArg>
+            <output>"lo"</output>
+        </example>
+        <example>
+            <inputArg>("Hello", 9, 2)</inputArg>
+            <output>""</output>
+        </example>
+    </function>
+    
+    <function name="within">
+        <synonym>contains</synonym>
+        <argType name="to find">Text</argType>
+        <argType name="source">Text</argType>
+        <returnType name="is within">Boolean</returnType>
+        <description>
+            <p>Checks whether the first text occurs anywhere within the second.  Upper and lower case are different.</p>
+            <p>An empty text is within every text.</p>
+        </description>
+        <example>
+            <inputArg>("at", "The cat")</inputArg>
+            <output>true</output>
+        </example>
+        <example>
+            <inputArg>("At", "The cat")</inputArg>
+            <output>false</output>
+        </example>
+        <example>
+            <inputArg>("", "The cat")</inputArg>
+            <output>true</output>
+        </example>
+    </function>
+    
+    <function name="positions within">
+        <synonym>find</synonym>
+        <argType name="to find">Text</argType>
+        <argType name="source">Text</argType>
+        <returnType name="positions">[Number]</returnType>
+        <description>
+            <p>Gets each position at which the first text occurs within the second, in order.  The first character is at position 1.  Occurrences which overlap are all included.</p>
+            <p>If the first text is empty, or does not occur, the list is empty.</p>
+        </description>
+        <example>
+            <inputArg>("at", "The cat in the hat")</inputArg>
+            <output>[6, 17]</output>
+        </example>
+        <example>
+            <inputArg>("aa", "aaaa")</inputArg>
+            <output>[1, 2, 3]</output>
+        </example>
+        <example>
+            <inputArg>("x", "The cat")</inputArg>
+            <output>[]</output>
+        </example>
+        <example>
+            <inputArg>("", "The cat")</inputArg>
+            <output>[]</output>
+        </example>
+    </function>
 </functionDocumentation>

@@ -150,6 +150,8 @@ test("to R's RDS, chosen by a click and OK (Down past the last stays on it): a d
     });
     expect(name).toBe("T.rds");
     const typeManager = new TypeManager(new UnitManager());
+    // Compressed (gzip):
+    expect([...bytes.slice(0, 2)]).toEqual([0x1f, 0x8b]);
     const rs = ConvertFromR.convertRToTable(typeManager, RRead.readRData(new JavaFile("/T.rds", bytes)), false)[0]!.getSecond();
     expect(rs.getColumnIds().map(c => c.getRaw())).toEqual(["Name", "Size", "Day", "Ok"]);
     const values = (column: string): string[] => [0, 1].map(i => DataTypeUtility.valueToString(rs.getColumn(new ColumnId(column)).getType().getCollapsed(i)));

@@ -137,6 +137,19 @@ describe("A cell's \"Why?\"", () =>
         await vi.waitUntil(() => second!.textContent!.startsWith("0.14285714285714285714"));
     });
 
+    test("a long list is shortened, and shown in full when clicked", async () =>
+    {
+        const numbers = Array.from({ length: 12 }, (_, i) => String(i + 1));
+        await withTransformations(mgr => mgr.record(new Calculate(mgr, at("R", 14, 9), tableId("T"), new HashMap([[new ColumnId("D"), parse(mgr, `[${numbers.join(", ")}]`)]]))));
+        const before = await why("R", 0, 2);
+        const short = `[${numbers.slice(0, 10).join(", ")}, …]`;
+        expect(before).toContain(`was ${short}`);
+        const value = document.querySelector<HTMLElement>(".explanation-flow .truncated-value")!;
+        expect(value.textContent).toBe(short);
+        await userEvent.click(value);
+        await vi.waitUntil(() => value.textContent === `[${numbers.join(", ")}]`);
+    });
+
     test("an Aggregate's and a Filter's; a middle click closes it, and another replaces it", async () =>
     {
         await withTransformations();

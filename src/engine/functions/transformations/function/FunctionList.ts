@@ -42,6 +42,11 @@ import { RoundSF } from "./number/RoundSF.js";
 import { GetOptionalOrDefault } from "./optional/GetOptionalOrDefault.js";
 import { GetOptionalOrError } from "./optional/GetOptionalOrError.js";
 import { GetOptionalsFromList } from "./optional/GetOptionalsFromList.js";
+import { StringLeft } from "./StringLeft.js";
+import { StringMid } from "./StringMid.js";
+import { StringRight } from "./StringRight.js";
+import { StringWithin } from "./StringWithin.js";
+import { StringWithinIndex } from "./StringWithinIndex.js";
 import { StringLength } from "./StringLength.js";
 import { StringTrim } from "./StringTrim.js";
 import { Sum } from "./Sum.js";
@@ -106,18 +111,17 @@ export class FunctionList
                 new Single(),
                 new StringJoin(),
                 new StringJoinWith(),
-                // TODO document and put back all these string functions:
-                //new StringLeft(),
+                new StringLeft(),
                 new StringLength(),
                 new StringLowerCase(),
-                //new StringMid(),
+                new StringMid(),
                 new StringReplace(),
                 new StringReplaceMany(),
                 new StringSplit(),
-                //new StringRight(),
+                new StringRight(),
                 new StringTrim(),
-                //new StringWithin(),
-                //new StringWithinIndex(),
+                new StringWithin(),
+                new StringWithinIndex(),
                 new Sum(),
                 new ToString(),
                 new TypeOf(),
@@ -127,7 +131,7 @@ export class FunctionList
             ...FromString.getFunctions(),
             ...LookupFunctions.getLookupFunctions(),
             ...([
-                // TODO document and put back all these date conversion functions:
+                // (Java had a TODO to put back those which read text; "from text to" does that)
                 new ToDate(),
                 new ToTime(),
                 new ToDateTime(),

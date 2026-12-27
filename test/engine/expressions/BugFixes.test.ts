@@ -57,13 +57,15 @@ describe("Java bug fixes", () =>
         expect(check(new RaiseExpression(new BooleanLiteral(true), num(1))).length).toBeGreaterThan(0);
     });
 
-    // Java's StringWithinIndex (not in FunctionList) never calculated the item asked for.
+    // Java's StringWithinIndex (not offered there) never calculated the item asked for, counted from 0,
+    // and would go on for ever looking for an empty text.
     test("StringWithinIndex", () =>
     {
-        const f = new StringWithinIndex().getInstance(() => { throw new Error("Unused"); });
+        const f = new StringWithinIndex().getInstance(new TypeManager(new UnitManager()), () => { throw new Error("Unused"); });
         const result = f.call(["a", "banana"]) as ListEx;
-        expect(result.get(1)).toEqual(new Decimal(3));
+        expect(result.get(1)).toEqual(new Decimal(4));
         expect(result.size()).toBe(3);
+        expect((f.call(["", "banana"]) as ListEx).size()).toBe(0);
     });
 
     // Java let a DateTimeException through from these functions: a crash, rather than an error

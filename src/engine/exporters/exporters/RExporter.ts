@@ -1,4 +1,5 @@
 // Port of xyz.columnal.exporters.RExporter (exporters module).
+import { gzipSync } from "fflate";
 import type { Localized } from "../../anns/Annotations.js";
 import type { Table } from "../../data/data/Table.js";
 import { ConvertFromR } from "../../r-interop/rinterop/ConvertFromR.js";
@@ -11,7 +12,8 @@ export class RExporter implements Exporter
 {
     public exportData(data: Table): Uint8Array
     {
-        return RWrite.writeRData(ConvertToR.convertTableToR(data.getData(), ConvertFromR.TableType.TIBBLE));
+        // Compressed, as R's saveRDS does by default (Java's weren't; R reads either):
+        return gzipSync(RWrite.writeRData(ConvertToR.convertTableToR(data.getData(), ConvertFromR.TableType.TIBBLE)), { mtime: 0 });
     }
 
     public getName(): Localized

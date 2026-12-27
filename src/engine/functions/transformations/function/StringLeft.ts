@@ -1,22 +1,25 @@
 // Port of xyz.columnal.transformations.function.StringLeft (functions module).
-// Not in FunctionList: in Java it no longer extends FunctionDefinition.
+// PORT-NOTE: in Java this no longer extended FunctionDefinition, so was not offered; here it is again.
 import { ValueFunction } from "../../../expressions/transformations/expression/function/ValueFunction.js";
 import { ValueClass, type DataType } from "../../../types/data/datatype/DataType.js";
 import { DataTypeUtility } from "../../../types/data/datatype/DataTypeUtility.js";
 import type { Value } from "../../../utility/utility/Value.js";
+import type { TypeManager } from "../../../types/data/datatype/TypeManager.js";
+import type { Unit } from "../../../types/data/unit/Unit.js";
+import type { Either } from "../../../utility-adt/utility/adt/Either.js";
+import { FunctionDefinition } from "./FunctionDefinition.js";
 import { IndexOutOfBoundsException } from "../../../java/JavaExceptions.js";
 import { javaOffsetByCodePoints } from "../../../java/JavaString.js";
 import { UserException } from "../../../utility-error/error/UserException.js";
 
-export class StringLeft //extends FunctionDefinition
+export class StringLeft extends FunctionDefinition
 {
     public constructor()
     {
-        //super("text:left");
+        super("text:left");
     }
 
-    //@Override
-    public getInstance(_paramTypes: (s: string) => DataType): ValueFunction
+    public override getInstance(_typeManager: TypeManager, _paramTypes: (s: string) => Either<Unit, DataType>): ValueFunction
     {
         return new StringLeft.Instance();
     }

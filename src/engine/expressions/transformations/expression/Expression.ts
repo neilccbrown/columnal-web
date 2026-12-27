@@ -25,7 +25,7 @@ import { UserException } from "../../../utility-error/error/UserException.js";
 import type { StyledShowable } from "../../../utility-error/styled/StyledShowable.js";
 import { StyledString, type StyleTarget } from "../../../utility-error/styled/StyledString.js";
 import { Log } from "../../../utility/log/Log.js";
-import { Utility } from "../../../utility/utility/Utility.js";
+import { ListEx, Utility } from "../../../utility/utility/Utility.js";
 import type { Value } from "../../../utility/utility/Value.js";
 import type { BracketedStatus } from "./BracketedStatus.js";
 import { BracketedStatus as BracketedStatusEnum } from "./BracketedStatus.js";
@@ -46,6 +46,9 @@ import { ExpressionVisitorStream } from "./visitor/ExpressionVisitorStream.js";
 /**
  * Created by neil on 24/11/2016.
  */
+// A list longer than this is shortened in an explanation:
+const MAX_EXPLAINED_LIST_ITEMS = 10;
+
 export abstract class Expression extends ExpressionBase implements StyledShowable, Replaceable<Expression>, Explanation.ExplanationSource
 {
     public static readonly MAX_STRING_SOLVER_LENGTH = 8;
@@ -129,7 +132,16 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
         else
         {
             const truncated: { readonly short: string, readonly full: string }[] = [];
+            const mark = (short: string, full: string): string => "\uE000" + String(truncated.push({ short, full }) - 1) + "\uE001";
             const marked = DataTypeUtility.valueToString(value, null, false, {
+                truncateList(list: ListEx, shortened: (items: number) => string): string | null
+                {
+                    if (list.size() <= MAX_EXPLAINED_LIST_ITEMS)
+                        return null;
+                    // Numbers shortened within are shown so, and in full with the rest of the list:
+                    const short = shortened(MAX_EXPLAINED_LIST_ITEMS).replace(/\uE000(\d+)\uE001/g, (_m, i: string) => truncated[Number(i)]!.short);
+                    return mark(short, DataTypeUtility.valueToStringFX(list));
+                },
                 truncateNumber(number: Decimal): string
                 {
                     if (!Utility.isIntegral(number))
@@ -145,13 +157,13 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
                         const rounded = bd.toSignificantDigits(targetSF, Decimal.ROUND_HALF_UP);
                         const short = (newScale > 0 ? rounded.toFixed(newScale) : toPlainString(rounded)) + "…";
                         // Marked, to be styled below:
-                        return "\uE000" + String(truncated.push({ short, full: DataTypeUtility.valueToStringFX(number) }) - 1) + "\uE001";
+                        return mark(short, DataTypeUtility.valueToStringFX(number));
                     }
                     // Use default behaviour:
                     return DataTypeUtility.valueToStringFX(number);
                 },
             });
-            // Each shortened number carries its full value, for the display to show on request:
+            // Each shortened number or list carries its full value, for the display to show on request:
             const valueText = StyledString.concat(...marked.split(/\uE000(\d+)\uE001/).map((part, i) =>
             {
                 if (i % 2 === 0)

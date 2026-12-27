@@ -2162,15 +2162,17 @@ Type system and engine gaps:
   column's type); sending errors back (`Utility.report`; there is nowhere to send them).
 - Fixed (2026-12-27): the help for `from text` told the reader to use a "date from string" function, which
   doesn't exist (Java's `ToTemporalFunction.fromString` is not registered).
-- Smaller: type-variable substitutions for `IdentTypeExpression.ts:38`; list truncation
-  (`DataTypeUtility.ts:762`); a styled string (`:822`).
+- Smaller: type-variable substitutions for `IdentTypeExpression.ts:38`; a styled string (`:822`).
 - Utility: the delay is wrong if the delay feature is used
   (`Workers.ts:36`). The last column in `readColumnChunk` is handled (checked 2026-12-27,
   `ReadColumnChunk.test.ts`).
-- Performance and cleanup: compress (`RWrite.ts:326`); `BigDecimalMath.ts:178` special cases; fewer `add`
+- Performance and cleanup: `BigDecimalMath.ts:178` special cases; fewer `add`
   calls (`NumericColumnStorage.ts:218`); the signature in its own file (`FunctionDefinition.ts:121`).
-- Functions: document and put back the string functions and the date conversion functions
-  (`FunctionList.ts:109`, `:130`).
+- Done (2026-12-27, the owner's choice): the text functions Java left out are back, with help: `left`, `right`,
+  `middle`, `within` and `positions within` (which counts from 1, not Java's 0, and finds an empty text
+  nowhere). A list of more than 10 items in an explanation shows the first 10, then "…", and is shown in full
+  when clicked. Exported R files are compressed (gzip, as R's `saveRDS`; Java's weren't). The date conversion
+  functions TODO needed nothing: `from text to` reads dates.
 
 Docs and resources:
 - Book: done (2026-12-27): `data-immutability.ad` now says how a manual edit is made (the question when a

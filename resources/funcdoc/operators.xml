@@ -53,7 +53,6 @@
             <p>Joins text items together in order.</p>
             <p>This operator can also be used in match expressions, usually to match and remove items from the beginning or end of a text item (see examples, below).</p>
         </description>
-        <!-- TODO an example joining a table column together ? -->
         <example>
             <input>"a" ; "b" ; "c"</input>
             <output>"abc"</output>
@@ -168,7 +167,6 @@
             <p>The items are checked left-to-right and are not evaluated beyond the first false item.  See the first example for how this is useful.</p>
         </description>
         <example>
-            <!-- TODO have a table to provide list -->
             <description>Will not cause an error because list size is checked before getting the item.</description>
             <input>(@call function\\list length([6, 7]) &gt;= 2) &amp; (@call function\\element([6, 7], 2) = 5)</input>
             <output>false</output>
@@ -191,7 +189,6 @@
             <p>The items are checked left-to-right and are not evaluated beyond the first true item.  See the first example for how this is useful.</p>
         </description>
         <example>
-            <!-- TODO have a table to provide list -->
             <description>Will not cause an error because list size is checked before getting the item, and so the third item (which would be an error) is never looked at.</description>
             <input>(@call function\\list length([6, 7]) &lt; 3) | (@call function\\element([6, 7], 3) = 5)</input>
             <output>true</output>
@@ -292,16 +289,4 @@
             <output>12{m}</output>
         </example>
     </binaryOperator>
-    <!-- TODO need special case for types
-    <naryOperatorGroup title="Function chaining">
-        <operator>&gt;&gt;</operator>
-        <argType></argType>
-        <resultType></resultType>
-        <description>
-            <p>Takes the item on the left and feeds it to the function on the right
-        </description>
-        <example>
-        </example>
-    </naryOperatorGroup>
-    -->
 </functionDocumentation>

@@ -142,7 +142,6 @@
                         </xs:simpleContent>
                     </xs:complexType>
                 </xs:element>
-                <!-- TODO add mini as mandatory here -->
                 <xs:element ref="description"/>
                 <xs:element ref="seeAlso" minOccurs="0" maxOccurs="unbounded"/>
                 <xs:element ref="equivalence" minOccurs="0" maxOccurs="unbounded"/>

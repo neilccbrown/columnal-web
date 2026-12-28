@@ -2182,14 +2182,12 @@ Docs and resources:
 - Function docs (`resources/funcdoc/` is now ours to edit: `scripts/golden/funcdoc.sh` applies the original
   stylesheets to it, and not to the reference copy; after any edit run it, and commit the goldens). Done:
   more `to text` examples (`conversion.xml:102`), and the "Or" example, which was the "And" one copied (it used
-  `&`, and did not show Or's short-circuiting). Not done:
-  - Tables in the And/Or examples (`operators.xml:171`, `:194`) and the join-text example (`:56`): the
-    original `extract-tests.xsl` takes `exampleGroup`s (the tables) only inside a `function`, not a
-    `naryOperatorGroup`, so such examples would be shown in the docs but not tested. Doing it needs the
-    stylesheet (and `scripts/funcdoc/funcdoc.mjs`) changed too. For the owner to decide.
+  `&`, and did not show Or's short-circuiting). Also:
   - Help for `*`: done (2026-12-27): documented as `/` is, as a binary operator multiplying units, with examples.
-    `>>` (`operators.xml`) is still a commented-out block: how to document a function-typed operator is for the owner.
-  - `mini` mandatory in `funcdoc.xsd:145`: no function has a `mini` yet, so each would need its text written.
+  - Dropped (2026-12-28, the owner's choice): tables in the And/Or and join-text examples (they would need our
+    own copy of `extract-tests.xsl` to be tested, and the examples show the behaviour already), and making
+    `mini` mandatory in `funcdoc.xsd` (no function has one, and nothing shows it).
+  - `>>` ("function chaining"): there is no such operator, here or in Java, so its commented-out entry is removed.
 
 Tests that Java ignores, or that were never written:
 - Ignored in Java, tried again (2026-12-23): `testUnmatchedIfFix1`-`3` (both the `test/gui` and `test/gui-logic`

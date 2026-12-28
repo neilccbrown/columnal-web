@@ -319,7 +319,10 @@ class EnsureRoundTrip implements DataTypeVisitorGet<null>
                 {
                     const orig = g.get(i);
                     const secs = (orig as LocalTime).toNanoOfDay() / 1_000_000_000.0;
-                    const value = DataTypeUtility.value(dateTimeInfo, LocalTime.ofNanoOfDay(Math.trunc(Math.round(secs) * 1_000_000_000.0)))!;
+                    // PORT-NOTE: bug fix.  Java's rounding made a time in the day's last half second into
+                    // 24:00, which isn't a time, so this failed now and then.
+                    const wholeSecs = Math.min(Math.round(secs), 24 * 60 * 60 - 1);
+                    const value = DataTypeUtility.value(dateTimeInfo, LocalTime.ofNanoOfDay(wholeSecs * 1_000_000_000))!;
                     g.set(i, Either.right(value));
                 }
                 break;

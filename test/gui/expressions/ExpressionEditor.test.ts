@@ -158,6 +158,8 @@ describe("TestExpressionEditor", () =>
     test("testTupleAndListType", () => testSimple("@call function\\\\core\\as type(type{[[(k k:Number, v v:[Boolean])]]}, @call function\\\\conversion\\from text(\"[]\"))"));
     test("testNumberType", () => testSimple("@call function\\\\core\\as type(type{Number{1}}, @call function\\\\conversion\\from text(\"3\"))"));
     test("testNumberType2", () => testSimple("@call function\\\\core\\as type(type{Number{m/s}}, @call function\\\\conversion\\from text(\"3\"))"));
+    // (A record among several arguments has its own brackets to type, unlike one which is the only argument)
+    test("testRecordArgument", () => testSimple("@call function\\\\core\\as type(type{(a: Number, z: Number)}, (a: 1, z: 2))"));
     test("testList", () => testSimple("[1, 2, 3]"));
     test("testList2", () => testSimple("1 + 2 + [3 * 4] + 5"));
     test("testList3", () => testSimple("1 + 2 + [@invalidops(3, @unfinished \"*\", 4, @unfinished \"/\", 5)] + 6", "1 + 2 + [3 * 4 / 5] + 6"));

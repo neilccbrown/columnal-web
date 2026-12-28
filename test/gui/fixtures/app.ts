@@ -6,6 +6,7 @@ import { userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-vue";
 import { defineComponent, h, ref } from "vue";
 import type { TableManager } from "../../../src/engine/data/data/TableManager.js";
+import { alerts } from "../../../src/gui/alerts.js";
 import App from "../../../src/gui/App.vue";
 import { EngineHost } from "../../../src/gui/engine/EngineHost.js";
 import { InPageTransport } from "../../../src/gui/engine/transports.js";
@@ -126,6 +127,8 @@ export async function closeApp(app: RenderedApp): Promise<void>
     }
     cleanup();
     await session?.close();
+    // (The alerts are kept outside the app: one left showing would cover the next app's window)
+    alerts.value = [];
     app.store.close();
     history.replaceState(null, "", location.pathname + location.search);
     // (The app's own connection closes as it unmounts)

@@ -25,4 +25,5 @@ test("testEntry", () => checkProperty([new CompositeGenerator<ExpressionValue>([
     assumeTrue(expressionValue.expression.toString().length < 500);
     await close();
     await testEntryImpl(expressionValue, r, a => { app = a; });
-}, { trials: 10 }), 600_000);
+// (Not shrunk: each try takes long enough that shrinking would run out of time, hiding the failure)
+}, { trials: 10, shrink: false }), 600_000);

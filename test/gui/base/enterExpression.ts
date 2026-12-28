@@ -146,11 +146,14 @@ export function enterExpression(typeManager: TypeManager, expression: Expression
                 await write("(");
                 // Delete closing bracket:
                 await push("Delete");
+                // (Only a sole argument can leave its brackets to the call's: with more, a record's
+                // fields would be typed as arguments of their own)
+                const argStatus = args.length === 1 ? EntryBracketStatus.DIRECTLY_ROUND_BRACKETED : EntryBracketStatus.SURROUNDED_BY_KEYWORDS;
                 for (let i = 0; i < args.length; i++)
                 {
                     if (i > 0)
                         await write(",");
-                    await enter(args[i]!, EntryBracketStatus.DIRECTLY_ROUND_BRACKETED);
+                    await enter(args[i]!, argStatus);
                 }
                 await write(")");
             };

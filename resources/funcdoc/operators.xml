@@ -252,6 +252,36 @@
         </example>
     </naryOperatorGroup>
     
+    <naryOperatorGroup title="Greater-than comparison">
+        <operator>&gt;</operator>
+        <operator>&gt;=</operator>
+        <typeArg>t</typeArg>
+        <typeConstraint>Comparable t</typeConstraint>
+        <argType>t</argType>
+        <resultType>Boolean</resultType>
+        <description>
+            <p>Compares the values.</p>
+            <p>You can chain multiple greater-than and greater-than-or-equals in the same expression, but not mix them with less-than or less-than-or-equals.</p>
+            <p>Values of each type are ordered in the same way as for less-than and less-than-or-equals.  For example, numbers must all have the same units, false is less than true, and earlier dates are less than later dates.</p>
+        </description>
+        <example>
+            <input>3 &gt; 2 &gt;= 2</input>
+            <output>true</output>
+        </example>
+        <example>
+            <input>5{m} &gt;= 7{m}</input>
+            <output>false</output>
+        </example>
+        <example>
+            <input>"bear" &gt; "Zebra"</input>
+            <output>true</output>
+        </example>
+        <example>
+            <input>[1, 2, 3] &gt; [1, 2]</input>
+            <output>true</output>
+        </example>
+    </naryOperatorGroup>
+    
     <binaryOperator title="Divide">
         <operator>/</operator>
         <argTypeLeft>Number{@unitvar u}</argTypeLeft>
@@ -287,6 +317,36 @@
         <example>
             <input>3{m/s} * 4{s}</input>
             <output>12{m}</output>
+        </example>
+    </binaryOperator>
+    <binaryOperator title="Raise to a power">
+        <operator>^</operator>
+        <argTypeLeft>Number</argTypeLeft>
+        <argTypeRight>Number</argTypeRight>
+        <resultType>Number</resultType>
+        <description>
+            <p>Raises the left side to the power of the right side.</p>
+            <p>The left side can have units if the power is written as a whole number, or as one divided by a whole number (to take a root): the units are raised or rooted to match.  For any other power, neither side can have units.</p>
+        </description>
+        <example>
+            <input>2 ^ 10</input>
+            <output>1024</output>
+        </example>
+        <example>
+            <input>2 ^ (-1)</input>
+            <output>0.5</output>
+        </example>
+        <example>
+            <input>3{m} ^ 2</input>
+            <output>9{m^2}</output>
+        </example>
+        <example>
+            <input>9{m^2} ^ (1/2)</input>
+            <output>3{m}</output>
+        </example>
+        <example>
+            <input>4 ^ 1.5</input>
+            <output>8</output>
         </example>
     </binaryOperator>
 </functionDocumentation>

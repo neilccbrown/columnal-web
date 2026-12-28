@@ -2184,6 +2184,7 @@ Docs and resources:
   more `to text` examples (`conversion.xml:102`), and the "Or" example, which was the "And" one copied (it used
   `&`, and did not show Or's short-circuiting). Also:
   - Help for `*`: done (2026-12-27): documented as `/` is, as a binary operator multiplying units, with examples.
+  - Help for `^`, `>` and `>=`, which had none: done (2026-12-28).
   - Dropped (2026-12-28, the owner's choice): tables in the And/Or and join-text examples (they would need our
     own copy of `extract-tests.xsl` to be tested, and the examples show the behaviour already), and making
     `mini` mandatory in `funcdoc.xsd` (no function has one, and nothing shows it).

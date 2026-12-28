@@ -75,7 +75,6 @@ exports[`links that go nowhere 1`] = `
   "text.html -> #type-Boolean",
   "text.html -> #type-Number",
   "text.html -> #type-Text",
-  "type-Number.html -> operator-94.html",
   "type-Tagged.html -> maybe.html",
   "type-Unit.html -> function-core-asUnit.html",
   "types.html -> #function-asUnit",

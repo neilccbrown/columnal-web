@@ -106,3 +106,17 @@ test("a cell's \"Why?\" goes when its table is deleted", async () =>
     await vi.waitUntil(() => engineHost(a).tableManager.getSingleTableOrNull(tableId("C")) === null);
     await vi.waitUntil(() => document.querySelector(".explanation-flow") === null, { timeout: 5000 });
 });
+
+// A value which only the cell editor's forms read, such as a time with PM, was left invalid
+test("changing a column's type reads its values as typed into a cell", async () =>
+{
+    const a = await start();
+    const client = a.mainWindow()!.engine.client;
+    const display = a.mainWindow()!.grid()!.displays().find(d => d.info.id === "T")!;
+    // Not numbers, so kept in A as text:
+    await client.request("edit", "T", display.info.version, 0, 0, "3:00 PM");
+    await client.request("edit", "T", display.info.version, 0, 1, "15:30");
+    expect(await client.request("editColumn", "T", display.info.version, "A", { columnName: "A", type: "Time", defaultValue: "00:00:00" })).toBeNull();
+    await vi.waitUntil(() => value(a, "T", 0, "A") === "15:00:00", { timeout: 5000 });
+    expect(value(a, "T", 1, "A")).toBe("15:30:00");
+});

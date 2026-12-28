@@ -763,13 +763,9 @@ test("testChangeColumnType", async () =>
             sameTypeAfterSwap = DataTypeUtility.isNumber(swappedType.getDataType());
             expectedAfterChange = numbers.map(n => sameTypeAfterSwap ? Either.right<string, Value>(DataTypeUtility.value(new Decimal(n))) : Either.left<string, Value>(n.toString()));
         }
-        // The text typed into the cell is read again as the new type when the type is changed (Java's
-        // editColumn_IDS, which reads it as in a file, not as the cell's editor does).  The editor takes some
-        // forms the file's format doesn't (a time with PM, a time zone's name without the offset), so those
-        // are kept as invalid text: Java's test expected the value for all types, which it only gets back
-        // for the others.
-        const reloaded = swappedType.getDataType().loadSingleItem(typedText.trim());
-        const swappedCellAfterChange: Either<string, Value> = reloaded.isRight() ? Either.right(swappedValue) : reloaded;
+        // The text typed into the cell is read again as the new type when the type is changed, including in
+        // the forms which only the cell's editor takes (a time with PM, a time zone's name without the offset).
+        const swappedCellAfterChange: Either<string, Value> = Either.right(swappedValue);
         expectedAfterChange[swappedValueIndex] = swappedCellAfterChange;
         TBasicUtil.assertValueListEitherEqual("After first type change", expectedAfterChange, TBasicUtil.getAllCollapsedData(findOriginal().getData().getColumn(changedColumnId).getType(), originalRows));
 

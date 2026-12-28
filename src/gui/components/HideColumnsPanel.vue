@@ -19,6 +19,8 @@ const DRAG_FORMAT = "application/x-columnal-column-ids";
 
 const shownSelected = shallowRef<readonly string[]>([]);
 const hiddenSelected = shallowRef<readonly string[]>([]);
+// Whether hiding every column was just asked for
+const refused = shallowRef(false);
 // Java: allSourceColumns filtered by not being hidden
 const shown = computed(() => (props.srcColumns ?? []).filter(c => !hidden.value.includes(c)));
 
@@ -59,6 +61,10 @@ function addAllItemsToHidden(items: readonly string[]): void
         if (!next.includes(item))
             next.push(item);
     }
+    // At least one column stays shown (Java didn't say what hiding them all should do)
+    refused.value = srcList.length > 0 && srcList.every(c => next.includes(c));
+    if (refused.value)
+        return;
     // (Pair.comparator: by position, then by name)
     next.sort((a, b) => srcList.indexOf(a) - srcList.indexOf(b) || (a < b ? -1 : a > b ? 1 : 0));
     hidden.value = next;
@@ -68,6 +74,7 @@ function addAllItemsToHidden(items: readonly string[]): void
 function removeFromHidden(items: readonly string[]): void
 {
     hidden.value = hidden.value.filter(c => !items.includes(c));
+    refused.value = false;
     hiddenSelected.value = [];
 }
 
@@ -115,10 +122,23 @@ function transfer(): void
       @double-click="c => addAllItemsToHidden([c])"
       @enter="addAllItemsToHidden(shownSelected)"
     />
+    <p
+      v-if="refused"
+      class="hide-columns-refused"
+      role="alert"
+    >
+      At least one column must be left shown.
+    </p>
   </div>
 </template>
 
 <style scoped>
+.hide-columns-refused
+{
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
 /* Java: a GridPane with columns of 40%, 20% and 40% */
 .hide-columns-lists {
     display: grid;

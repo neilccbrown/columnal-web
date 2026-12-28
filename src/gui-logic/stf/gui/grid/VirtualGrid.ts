@@ -278,74 +278,33 @@ export class VirtualGrid extends GridWithColumnWidths
         const currentLastVisibleRow: AbsRowIndex = CellPosition.row(Math.trunc((this.display?.getHeight() ?? 0) / VirtualGrid.rowHeight)) + this.logicalScrollRowIndex;
         const lastRows: AbsRowIndex[] = Utility.mapList(this.gridAreas, gridArea => gridArea.getAndUpdateBottomRow(currentLastVisibleRow + maxExtra, () => this.updateSizeAndPositions()));
 
-        // The plan to fix overlaps: we go from the left-most column across to
-        // the right-most, keeping track of which tables exist in this column.
-        // If for any given column, we find an overlap, we pick one table
-        // to remain in this column, then punt any overlappers to the right
-        // until they no longer overlap.  Then we continue this process,
-        // making sure to take account that tables may have moved, and thus the
-        // furthest column may also have changed.
+        // The plan to fix overlaps: we go from the left-most table to the right-most, moving each
+        // to the right of all those before it which share any of its rows.  This keeps such tables in
+        // the left-to-right order which they had.
+        // PORT-NOTE: Java only moved a table which overlapped, so one moved past another stayed there,
+        // and they changed order.
 
-        // Pairs each grid area with its integer priority.  Starts in order of table left-most index:
         // (Java's sort is stable)
-        const gridAreas: Pair<number, GridArea>[] = [...this.gridAreas]
-            .sort((a, b) => a.getPosition().columnIndex - b.getPosition().columnIndex || (a.getSortKey() < b.getSortKey() ? -1 : a.getSortKey() > b.getSortKey() ? 1 : 0))
-            .map((x, i) => new Pair(i, x));
+        const gridAreas: GridArea[] = [...this.gridAreas]
+            .sort((a, b) => a.getPosition().columnIndex - b.getPosition().columnIndex || (a.getSortKey() < b.getSortKey() ? -1 : a.getSortKey() > b.getSortKey() ? 1 : 0));
 
-        // Any currently open grid areas.  These will not overlap with each other vertically:
-        const openGridAreas: Pair<number, GridArea>[] = [];
-
-        // Note: gridAreas.size() may change during the loop!  But nothing at position
-        // before i will be modified or looked at.
-        gridAreaLoop: for (let i = 0; i < gridAreas.length; i++)
+        for (let i = 0; i < gridAreas.length; i++)
         {
             const cur = gridAreas[i]!;
-
-            // Check for overlap with open grid areas:
-            for (const openGridArea of openGridAreas)
+            const position = cur.getPosition();
+            let column = position.columnIndex;
+            for (let j = 0; j < i; j++)
             {
-                if (this.overlap(openGridArea.getSecond(), cur.getSecond()))
-                {
-                    // Shunt us sideways so that we don't overlap, and add to right point in list
-                    // We may overlap more tables, but that is fine, we will get shunted again
-                    // next time round if needed
-                    let curPos = cur.getSecond().getPosition();
-                    curPos = new CellPosition(curPos.rowIndex, openGridArea.getSecond().getBottomRightIncl().columnIndex + CellPosition.col(1));
-                    cur.getSecond().setPosition(curPos);
-
-                    // Now need to add us to the gridAreas list at correct place.  We don't
-                    // worry about removing ourselves as it's more hassle than it's worth.
-
-                    // The right place is the end, or the first time that we compare less
-                    // when comparing left-hand edge coordinates (and secondarily, priority)
-                    for (let j = i + 1; j < gridAreas.length; j++)
-                    {
-                        const lhs = gridAreas[j]!.getSecond().getPosition().columnIndex;
-                        if (curPos.columnIndex < lhs
-                                 || (curPos.columnIndex === lhs && cur.getFirst() < gridAreas[j]!.getFirst()))
-                        {
-                            gridAreas.splice(j, 0, cur);
-                            continue gridAreaLoop;
-                        }
-                    }
-
-                    gridAreas.push(cur);
-                    continue gridAreaLoop;
-                }
+                const before = gridAreas[j]!;
+                if (this.shareRows(before, cur))
+                    column = Utility.maxCol(column, before.getBottomRightIncl().columnIndex + CellPosition.col(1));
             }
-            // Close any grid areas that we have gone to the right of:
-            for (let k = openGridAreas.length - 1; k >= 0; k--)
-            {
-                if (openGridAreas[k]!.getSecond().getBottomRightIncl().columnIndex < cur.getSecond().getPosition().columnIndex)
-                    openGridAreas.splice(k, 1);
-            }
-
-            // Add ourselves to the open areas:
-            openGridAreas.push(cur);
+            if (column !== position.columnIndex)
+                cur.setPosition(new CellPosition(position.rowIndex, column));
         }
 
         this.currentColumns.set(
-                CellPosition.col(gridAreas.reduce((max, g) => Math.max(max, g.getSecond().getBottomRightIncl().columnIndex + 1), 0)
+                CellPosition.col(gridAreas.reduce((max, g) => Math.max(max, g.getBottomRightIncl().columnIndex + 1), 0)
                     + this.columnsToRight));
         if (!this.currentKnownLastRowInclBound)
         {
@@ -372,21 +331,9 @@ export class VirtualGrid extends GridWithColumnWidths
         });
     }
 
-    private overlap(a: GridArea, b: GridArea): boolean
+    private shareRows(a: GridArea, b: GridArea): boolean
     {
-        const aLeftIncl = a.getPosition().columnIndex;
-        const aRightIncl = a.getBottomRightIncl().columnIndex;
-        const aTopIncl = a.getPosition().rowIndex;
-        const aBottomIncl = a.getBottomRightIncl().rowIndex;
-
-        const bLeftIncl = b.getPosition().columnIndex;
-        const bRightIncl = b.getBottomRightIncl().columnIndex;
-        const bTopIncl = b.getPosition().rowIndex;
-        const bBottomIncl = b.getBottomRightIncl().rowIndex;
-        const distinctHoriz = aLeftIncl > bRightIncl || bLeftIncl > aRightIncl;
-        const distinctVert = aTopIncl > bBottomIncl || bTopIncl > aBottomIncl;
-        const overlap = !(distinctHoriz || distinctVert);
-        return overlap;
+        return a.getPosition().rowIndex <= b.getBottomRightIncl().rowIndex && b.getPosition().rowIndex <= a.getBottomRightIncl().rowIndex;
     }
 
     private activateCell(cellPosition: CellPosition): void

@@ -4,6 +4,7 @@ import { userEvent } from "vitest/browser";
 import { FunctionList } from "../../../src/engine/functions/transformations/function/FunctionList.js";
 import { ColumnId } from "../../../src/engine/identifiers/id/ColumnId.js";
 import { HashMap } from "../../../src/engine/java/HashMap.js";
+import { Aggregate } from "../../../src/engine/transformations/transformations/Aggregate.js";
 import { Calculate } from "../../../src/engine/transformations/transformations/Calculate.js";
 import { Sort } from "../../../src/engine/transformations/transformations/Sort.js";
 import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
@@ -70,4 +71,17 @@ test("if later tables can't use the new name, the column is still renamed, with 
     const alert = await a.mainWindow()!.engine.client.request("setCalculateColumn", "C", "D", "E", "column\\\\A * 2", "UNNEEDED");
     expect(alert?.message).toBe("Later tables weren't changed to use the new name.  Table C2 already has a column named E.");
     await vi.waitUntil(() => columns(a, "C").join() === "A,B,E", { timeout: 5000 });
+});
+
+test("renaming an Aggregate's own column renames it in later tables", async () =>
+{
+    const a = await start(mgr =>
+    {
+        const parse = (src: string) => TFunctionUtil.parseExpression(src, mgr.getTypeManager(), FunctionList.getFunctionLookup(mgr.getUnitManager()));
+        mgr.record(new Aggregate(mgr, at("G", 8, 1), tableId("T"), [new Pair(new ColumnId("Total"), parse("@call function\\\\number\\sum(column\\\\A)"))], [new ColumnId("B")]));
+        mgr.record(new Calculate(mgr, at("C", 8, 8), tableId("G"), new HashMap([[new ColumnId("D"), parse("column\\\\Total * 2")]])));
+    });
+    expect(await a.mainWindow()!.engine.client.request("setAggregateColumn", "G", "Total", "Sum", "@call function\\\\number\\sum(column\\\\A)", ["B"], "UNNEEDED")).toBeNull();
+    await vi.waitUntil(() => engineHost(a).tableManager.getSingleTableOrNull(tableId("C")) !== null && columns(a, "C").join() === "B,D,Sum", { timeout: 5000 });
+    expect(table(a, "C").getData().getColumn(new ColumnId("D")).getType().getCollapsed(0)).toBeDefined();
 });

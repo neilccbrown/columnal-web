@@ -114,8 +114,20 @@ function pastedValue(column: Column, item: PastedValue): Either<string, Value>
         return item.value;
     else
         text = item.value.either(invalid => invalid, value => DataTypeUtility.valueToString(value));
-    const recognised = TableDisplayUtility.recogniser(column.getType().getType(), true).recogniser.process(ParseProgress.fromStart(text), false).flatMap(s => s.requireEnd());
+    return recogniseValue(column.getType().getType(), text);
+}
+
+// The value which text typed into a cell of the type stores: the value, or the text if it isn't one
+function recogniseValue(type: DataType, text: string): Either<string, Value>
+{
+    const recognised = TableDisplayUtility.recogniser(type, true).recogniser.process(ParseProgress.fromStart(text), false).flatMap(s => s.requireEnd());
     return recognised.either<Either<string, Value>>(() => Either.left(text), success => Either.right(success.value));
+}
+
+// The warning when a column is renamed, but later tables couldn't be changed to match
+function notRenamed(refused: string | null): EngineAlert | null
+{
+    return refused === null ? null : { title: "Rename column", message: "Later tables weren't changed to use the new name.  " + refused };
 }
 
 export class EngineHost implements EngineApi
@@ -880,6 +892,17 @@ export class EngineHost implements EngineApi
         }
     }
 
+    // Before a change to a Calculate's or Aggregate's own column which renames it: renames it, so that
+    // later tables use the new name, or says why not.  Returns the table as it then is.
+    // PORT-NOTE: bug fix.  Java left later tables using the old name.
+    private renameOwnColumn<T extends Calculate | Aggregate>(id: string, table: T, oldColumn: string | null, newColumn: string): { readonly table: T, readonly refused: string | null }
+    {
+        if (oldColumn === null || oldColumn === newColumn || !isUsed(this.tableManager, table))
+            return { table, refused: null };
+        const refused = this.renameColumnFrom(table, new ColumnId(oldColumn), new ColumnId(newColumn));
+        return { table: (this.tables.get(id)?.table ?? table) as T, refused };
+    }
+
     // Renames a column in the table where it starts and all after it, or returns why it can't
     private renameColumnFrom(origin: Table, from: ColumnId, to: ColumnId): string | null
     {
@@ -907,27 +930,15 @@ export class EngineHost implements EngineApi
         {
             const mgr = this.tableManager;
             const loaded = this.loadExpression(expression);
-            // PORT-NOTE: bug fix.  Java left later tables using the old name of a renamed column.  They
-            // are renamed first (unless this column was replacing one of the source's, which stays)
-            let current: Calculate = calc;
-            let replaced = oldColumn === null ? null : new ColumnId(oldColumn);
-            let refused: string | null = null;
-            if (replaced !== null && oldColumn !== newColumn && isUsed(mgr, calc)
-                && mgr.getSingleTableOrNull(calc.getSrcTableId())?.getData().getColumnOrNull(replaced) == null)
-            {
-                refused = this.renameColumnFrom(calc, replaced, new ColumnId(newColumn));
-                const renamed = this.tables.get(id)?.table;
-                if (refused === null && renamed instanceof Calculate)
-                {
-                    current = renamed;
-                    replaced = new ColumnId(newColumn);
-                }
-            }
+            const own = oldColumn !== null && mgr.getSingleTableOrNull(calc.getSrcTableId())?.getData().getColumnOrNull(new ColumnId(oldColumn)) == null;
+            // (A column which was replacing one of the source's: later tables keep that one)
+            const { table: current, refused } = own ? this.renameOwnColumn(id, calc, oldColumn, newColumn) : { table: calc, refused: null };
+            const replaced = oldColumn === null ? null : new ColumnId(own && refused === null ? newColumn : oldColumn);
             const newCols = Utility.appendToMap(current.getCalculatedColumns(), new ColumnId(newColumn), loaded, replaced);
             const toCalculate = new HashMap<ColumnId, Expression>();
             newCols.forEach((v, k) => toCalculate.set(k, v));
             mgr.edit(current, newId => new Calculate(mgr, current.getDetailsForCopy(newId), current.getSrcTableId(), toCalculate), renameOnEdit(rename, Calculate.suggestedName(toCalculate)));
-            return refused === null ? null : { title: "Rename column", message: "Later tables weren't changed to use the new name.  " + refused };
+            return notRenamed(refused);
         }
         catch (e)
         {
@@ -964,14 +975,16 @@ export class EngineHost implements EngineApi
             const newColumnId = new ColumnId(newColumn);
             const loaded = this.loadExpression(expression);
             const newSplitBy = splitBy.map(c => new ColumnId(c));
-            const oldColumns = agg.getColumnExpressions();
+            const { table: current, refused } = this.renameOwnColumn(id, agg, oldColumn, newColumn);
+            const replaced = oldColumn === null ? null : new ColumnId(refused === null ? newColumn : oldColumn);
+            const oldColumns = current.getColumnExpressions();
             const newCols = oldColumn === null ? [...oldColumns, new Pair(newColumnId, loaded)]
-                : oldColumns.map(c => c.getFirst().equals(new ColumnId(oldColumn)) ? new Pair(newColumnId, loaded) : c);
+                : oldColumns.map(c => c.getFirst().equals(replaced) ? new Pair(newColumnId, loaded) : c);
             // PORT-NOTE: bug fix.  Java's addColumnBefore_Agg (adding a column, renaming if the old name
             // was automatic) suggested the name from the old split, not the one chosen in the dialog,
             // which the Aggregate is given.
-            mgr.edit(agg, newId => new Aggregate(mgr, agg.getDetailsForCopy(newId), agg.getSrcTableId(), newCols, newSplitBy), renameOnEdit(rename, Aggregate.suggestedName(newSplitBy, newCols)));
-            return null;
+            mgr.edit(current, newId => new Aggregate(mgr, current.getDetailsForCopy(newId), current.getSrcTableId(), newCols, newSplitBy), renameOnEdit(rename, Aggregate.suggestedName(newSplitBy, newCols)));
+            return notRenamed(refused);
         }
         catch (e)
         {
@@ -1269,7 +1282,11 @@ export class EngineHost implements EngineApi
                                 stringVersion = e.getInvalid();
                             }
                             // Now turn String back into the new type:
-                            newValues.push(columnDetails.dataType.loadSingleItem(stringVersion.trim()));
+                            const text = stringVersion.trim();
+                            // As a file's value, or failing that as typed into a cell (e.g. a time with PM)
+                            // PORT-NOTE: Java only read it as in a file, so such a value stayed invalid
+                            const loaded = columnDetails.dataType.loadSingleItem(text);
+                            newValues.push(loaded.either(_ => recogniseValue(columnDetails.dataType, text), _ => loaded));
                         }
                         return ColumnUtility.makeImmediateColumn(columnDetails.dataType, c.getName(), newValues, columnDetails.defaultValue);
                     }

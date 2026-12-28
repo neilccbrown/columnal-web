@@ -342,6 +342,10 @@ describe("Hide columns and Custom columns", () =>
         await settled();
         await menu(".id-tableDisplay-menu-show-custom");
         await vi.waitUntil(() => document.querySelectorAll(".hidden-columns-list-view [role=option]").length === 1, { timeout: 5000 });
+        // The last column shown can't be hidden too:
+        await userEvent.dblClick(document.querySelector<HTMLElement>(".shown-columns-list-view [role=option]")!);
+        await vi.waitUntil(() => document.querySelector(".hide-columns-refused") !== null, { timeout: 5000 });
+        expect(document.querySelectorAll(".hidden-columns-list-view [role=option]").length).toBe(1);
         await userEvent.click(document.querySelector(".cancel-button")!);
         await settled();
         expect(columnNames()).toEqual(["B"]);

@@ -2119,6 +2119,11 @@ User-facing features and behaviour:
   (`@END XY COMMENTDISPLAY`), so no project with a comment could be reopened. `Table.FullSaver` writes the new line,
   and loading repairs files already saved so.
 - String literals in explanations and messages are in a monospace font (2026-12-28; a TODO in Java).
+- Owner's choices done (2026-12-28): changing a column's type reads a value which isn't one as in a file as if typed
+  into a cell (so a time with PM, say, is no longer left invalid; `testChangeColumnType` now expects the value back
+  for every type). Hiding every column is refused by the dialog. The grid keeps tables which share rows in their
+  left-to-right order when moving them apart (`VirtualGrid.updateSizeAndPositions`; `checkHorizSorted` is on). These
+  settle the matching notes under "Tests that Java ignores" and "Tried 2026-12-24" below.
 - Custom column display: fixed (2026-12-28), a Java bug (`Table.savePosition`'s "TODO output the list"): the hidden
   columns weren't saved, so all showed again on reopening. Test `SaveHiddenColumns.test.ts`.
 - Number parsing: done (2026-12-28, the owner's choice): a column imported from text, HTML or Excel which is written
@@ -2135,7 +2140,7 @@ User-facing features and behaviour:
   nothing, if it comes from a Join, Concatenate or other such table, if the new name is taken, if a later table runs
   R, or if a later table would stop working (`gui/engine/columnRename.ts`, `RenameThroughCalculate.test.ts`).
   Renaming a Calculate's own column now renames it in later tables too (2026-12-28; Java didn't). Where that can't
-  be done, the column is still renamed, with a warning. Not done for an Aggregate's own columns.
+  be done, the column is still renamed, with a warning. An Aggregate's own columns the same (2026-12-28).
 - Expression editor: done (2026-12-27): a pattern (`_`, `±`) in `<>` says "Patterns not allowed in <>" with a fix
   to `not(... =~ ...)`, and a `;` operand that isn't text has a fix wrapping it in `to text` (the TODO said
   `to.string`; `to text` is the function; strings in `web_en.properties`, tests in `ExpressionQuickFixAdded`). A

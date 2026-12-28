@@ -13,7 +13,7 @@ import { GenGridAreaList } from "../gen/GenGridAreaList.js";
 
 // For any given pair of tables, if they overlap vertically, checks
 // that they are still in the horizontal order that they were originally
-// (Unused, as in Java)
+// (Unused in Java, where the grid didn't keep the order)
 export function checkHorizSorted(sortedByOriginalX: readonly GridArea[]): void
 {
     // Check that this list is sorted by current X in the cases where they overlap:
@@ -64,29 +64,28 @@ describe("PropGridOverlap", () =>
     propertyTest("testLoad", [new GenGridAreaList()], (gridAreas: GenGridAreaList.GridAreaList) =>
     {
         const grid = new VirtualGrid(null, 0, 0);
-        const _sortedByOriginalX = sortByCurrentX(gridAreas.gridAreas);
+        const sortedByOriginalX = sortByCurrentX(gridAreas.gridAreas);
         grid.addGridAreas(gridAreas.gridAreas);
         checkNoOverlap(gridAreas.gridAreas);
-        //checkHorizSorted(sortedByOriginalX);
+        checkHorizSorted(sortedByOriginalX);
     }, { trials: 100 });
 
     propertyTest("testMove", [new GenGridAreaList(), new IntegerGenerator(), new IntegerGenerator(), new IntegerGenerator()], (gridAreas: GenGridAreaList.GridAreaList, toMove: number, newColumn: number, newRow: number) =>
     {
         const grid = new VirtualGrid(null, 0, 0);
-        const _sortedByOriginalX = sortByCurrentX(gridAreas.gridAreas);
         grid.addGridAreas(gridAreas.gridAreas);
         checkNoOverlap(gridAreas.gridAreas);
-        //checkHorizSorted(sortedByOriginalX);
 
         // (Java's Math.abs of Integer.MIN_VALUE is negative, as here with | 0)
-        gridAreas.gridAreas[(Math.abs(toMove) | 0) % gridAreas.gridAreas.length]!.setPosition(
-                new CellPosition(CellPosition.row((Math.abs(newColumn) | 0) % 25), CellPosition.col((Math.abs(newRow) | 0) % 25))
-        );
-
+        const moved = gridAreas.gridAreas[(Math.abs(toMove) | 0) % gridAreas.gridAreas.length]!;
+        const target = new CellPosition(CellPosition.row((Math.abs(newColumn) | 0) % 25), CellPosition.col((Math.abs(newRow) | 0) % 25));
+        // The order expected afterwards: as now, but with the moved one where it is put
+        const before = new Map(gridAreas.gridAreas.map(g => [g, g === moved ? target.columnIndex : g.getPosition().columnIndex]));
+        const expected = [...gridAreas.gridAreas].sort((a, b) => before.get(a)! - before.get(b)!);
+        moved.setPosition(target);
 
         checkNoOverlap(gridAreas.gridAreas);
-        // TODO
-        //checkHorizSortedBy(gridAreas.gridAreas, originalX);
+        checkHorizSorted(expected);
     }, { trials: 100 });
 
     test("testPair", () =>

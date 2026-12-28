@@ -22,8 +22,8 @@ npm run test:offline        # the built app offline, with its service worker (OF
 npm run typecheck           # type-check everything (vue-tsc)
 npm run lint                # ESLint
 npm run depcheck            # module layering rules (dependency-cruiser)
-npm run build               # production build into dist/, for GitHub Pages' path /columnal-web/
-npm run preview             # serve the build at http://localhost:4173/columnal-web/
+npm run build               # production build into dist/, as deployed to https://web.columnal.xyz/
+npm run preview             # serve the build at http://localhost:4173/
 ```
 
 Porting tools:
@@ -39,6 +39,11 @@ The book (Help ▸ Book) is AsciiDoc in `book/asciidoc/`, built into its own pag
 
 `scripts/golden/` contains scripts that generate expected test values by running the Java code on
 the JVM (requires Java 17+).
+
+## Deployment
+
+A push to `main` which passes all of CI's jobs is published to <https://web.columnal.xyz/> by GitHub
+Pages (the `deploy` job in `.github/workflows/ci.yml`).
 
 ## Licence
 

@@ -55,12 +55,7 @@ const pwa = VitePWA({
     },
 });
 
-// The built app is served from GitHub Pages' path for the repository (Phase 13 steps 8 and 9), in the
-// preview too, so that what is tried is what is deployed.  The dev server stays at the root.
-const BASE = "/columnal-web/";
-
-export default defineConfig(({ command, isPreview }) => ({
-    base: command === "build" || isPreview === true ? BASE : "/",
+export default defineConfig({
     plugins: [vue(), licences(), webrFiles(), book(), pwa],
     // The version, for the About dialog:
     define: { __COLUMNAL_VERSION__: JSON.stringify((JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version) },
@@ -75,4 +70,4 @@ export default defineConfig(({ command, isPreview }) => ({
     worker: {
         format: "es",
     },
-}));
+});

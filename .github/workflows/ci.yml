@@ -109,3 +109,29 @@ jobs:
       - run: npm run test:offline
         env:
           OFFLINE_BROWSERS: ${{ matrix.browser }}
+
+  # Publishes the site to GitHub Pages (https://web.columnal.xyz/), once everything else has passed
+  deploy:
+    needs: [check, test, gui, offline]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5

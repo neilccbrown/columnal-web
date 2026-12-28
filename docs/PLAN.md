@@ -2075,6 +2075,9 @@ Steps (each a checkpoint with the project owner):
 9. Deploy to GitHub Pages: a GitHub Actions workflow that builds and publishes the site on a push to
    `main` (enabled with the owner, as it publishes); a licences page linking webR's source (GPLv3), the
    fonts' and Columnal's licences.
+   - 2026-12-28: the site is `web.columnal.xyz`, so `base` is now `/` (replacing step 8's
+     `/columnal-web/`), and CI's `deploy` job publishes it once the other jobs pass. The licences page
+     is not done.
 
 ### Carry-overs: TODOs found in the code (scanned 2026-12-23)
 

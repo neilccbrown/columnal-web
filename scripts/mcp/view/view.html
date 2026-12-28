@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Columnal project</title>
+<!-- The app's style sheets (colours, fonts and number cells), put in by scripts/mcp/build.ts -->
+<style>/*APP_STYLE*/</style>
+<!-- The layout, from GridTable.vue and TableHatView.vue.  Always light, like the app. -->
+<style>
+    :root { color-scheme: light; }
+    body { margin: 0; font-family: var(--font-main); font-size: var(--font-size-main); background: var(--control-background); color: var(--text-color); }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 32px; padding: 0 8px; font-size: 14px; border-bottom: 1px solid var(--table-header-border); }
+    #status { flex: 1; min-width: 0; overflow: auto; white-space: nowrap; text-align: right; color: var(--text-color-faint); user-select: all; }
+    header button { background: var(--control-background-dark); border: 1px solid var(--control-border); border-radius: 3px; padding: 0 8px; }
+    .layout { display: flex; height: 440px; }
+    /* (The graph beside the names: its rows are as far apart as view.ts's PITCH) */
+    nav { display: flex; align-items: flex-start; width: 200px; flex: none; overflow: auto; border-right: 1px solid var(--table-header-border); background: var(--pane-background); padding: 4px; font-size: 14px; }
+    nav svg { flex: none; }
+    nav .edge { fill: rgb(128 128 128); }
+    nav .edge path { fill: none; stroke: rgb(128 128 128); stroke-width: 1.5; }
+    nav .edge.selected { fill: var(--focus-color); }
+    nav .edge.selected path { stroke: var(--focus-color); stroke-width: 2; }
+    nav circle { fill: var(--table-header-background-color); }
+    nav circle.transformation { fill: var(--table-header-transformation-background-color); }
+    nav circle.check-failing { fill: var(--table-header-background-color-check-failing); }
+    nav .names { flex: 1; min-width: 90px; margin-left: 2px; }
+    nav button { display: block; width: 100%; height: 25px; box-sizing: border-box; margin: 0 0 3px; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; border: 1px solid transparent; background: white; }
+    nav button:first-child { margin-top: 1.5px; }
+    nav button[aria-pressed="true"] { border-color: var(--focus-color); background: var(--faint-focus-color); }
+    nav button.problem { color: var(--error-text); font-weight: bold; }
+    main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--table-empty-background); }
+    .scroll { flex: 1; overflow: auto; padding: 10px 12px 16px; }
+    .hat { display: table; max-width: 100%; box-sizing: border-box; margin: 0 0 8px 24px; padding: 4px; border: 1px solid var(--table-row-label-border-color); border-radius: 5px; background: var(--table-row-label-background-color); box-shadow: 1px 1px 6px rgb(179 179 179 / 0.6); font-size: 90%; line-height: 1.3; color: var(--table-row-label-text-color); white-space: pre-wrap; overflow-wrap: break-word; }
+    .hat button.source { display: inline; padding: 0; border: 0; background: none; text-decoration: underline; }
+    .sheet { margin-left: 28px; box-shadow: 2px 2px 8px rgb(102 102 102 / 0.6); outline: 1px solid var(--table-border-color); line-height: var(--grid-row-height); }
+    .sheet.check { width: max-content; min-width: 100px; max-width: 300px; }
+    .title { height: var(--grid-row-height); padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--table-header-text-color); background: var(--table-header-background-color); }
+    .title.transformation { background: var(--table-header-transformation-background-color); }
+    .title.check-failing { background: var(--table-header-background-color-check-failing); }
+    .check-result { height: var(--grid-row-height); padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: pre; background: var(--table-cell); }
+    .head { position: sticky; top: -10px; z-index: 1; }
+    .header-row, .row { display: flex; height: var(--grid-row-height); }
+    .column-name, .column-type { flex: none; box-sizing: border-box; padding: 0 1px 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--column-header-background-color); color: var(--column-header-text-color); }
+    .column-type { font-size: 85%; }
+    .column-title-overwritten { font-weight: bold; }
+    .row { position: relative; }
+    .cell { flex: none; box-sizing: border-box; height: var(--grid-row-height); padding: 0 2px; overflow: hidden; background: var(--table-cell); border-right: 1px solid var(--table-divider); border-bottom: 1px solid var(--table-divider); white-space: pre; }
+    .cell:hover { background: var(--table-cell-hover); }
+    .cell.align-right { text-align: right; }
+    .cell.has-error { box-shadow: inset 1px 1px 0 1px var(--cell-error); }
+    .row-label { position: absolute; right: 100%; box-sizing: border-box; min-width: var(--label-width); height: var(--grid-row-height); padding: 0 2px 0 5px; text-align: right; font-family: var(--font-mono); font-size: var(--row-label-font-size); color: var(--table-row-label-text-color); background: var(--table-row-label-background-color); border-right: 1px solid var(--table-divider); border-bottom: 1px solid var(--table-divider); }
+    .table-error { width: max-content; max-width: 280px; margin: 6px; padding: 5px; border-radius: 5px; color: white; background: rgb(110 29 7); font-size: 80%; line-height: 1.3; white-space: pre-wrap; }
+    .pager { display: flex; gap: 10px; align-items: center; margin: 0; padding: 4px 12px; font-size: 13px; background: var(--status-bar-background); border-top: 1px solid var(--status-bar-border); }
+    .message { margin: 12px; }
+    .message.problem { color: var(--error-text); }
+    @media (display-mode: fullscreen) { .layout { height: calc(100vh - 34px); } }
+</style>
+</head>
+<body>
+<header><strong id="file"></strong><span id="status" role="status"></span><button id="open" hidden>Open in Columnal</button><button id="fullscreen" hidden>Full screen</button></header>
+<div class="layout">
+    <nav id="tables" aria-label="Tables"></nav>
+    <main id="table"><p class="message">Loading…</p></main>
+</div>
+<script type="module">/*VIEW_SCRIPT*/</script>
+</body>
+</html>

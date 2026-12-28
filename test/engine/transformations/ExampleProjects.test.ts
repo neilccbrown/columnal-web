@@ -1,7 +1,7 @@
 // The example projects offered on the initial window (resources/examples/) load without error and
 // give the results their descriptions promise.
 import { describe, expect, test } from "vitest";
-import sunspots from "../../../resources/examples/sunspots.rec?raw";
+import sunspots from "../../../resources/examples/sunspots.clmnl?raw";
 import { Table } from "../../../src/engine/data/data/Table.js";
 import type { TableManager } from "../../../src/engine/data/data/TableManager.js";
 import { TableId } from "../../../src/engine/identifiers/id/TableId.js";

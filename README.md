@@ -8,6 +8,8 @@ This is a work in progress. See [docs/PLAN.md](docs/PLAN.md) for the plan,
 [docs/PORT-STATUS.md](docs/PORT-STATUS.md) for progress, and [docs/CONVENTIONS.md](docs/CONVENTIONS.md)
 for how Java code is translated.
 
+To work on projects from an AI app (Claude Desktop, Claude Code...), see [docs/AI.md](docs/AI.md).
+
 ## Development
 
 Requires Node 24 or later.
@@ -23,6 +25,7 @@ npm run typecheck           # type-check everything (vue-tsc)
 npm run lint                # ESLint
 npm run depcheck            # module layering rules (dependency-cruiser)
 npm run build               # production build into dist/, as deployed to https://web.columnal.xyz/
+npm run mcp:build           # the MCP server for AI apps, into dist-mcp/
 npm run preview             # serve the build at http://localhost:4173/
 ```
 

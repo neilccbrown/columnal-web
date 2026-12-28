@@ -7,6 +7,7 @@ import UpdateBanner from "./components/UpdateBanner.vue";
 import DocWindowHost from "./lexeditor/DocWindowHost.vue";
 import { WorkerTransport, type EngineTransport } from "./engine/transports.js";
 import { projectHash, projectInHash, provideAppContext } from "./project/appContext.js";
+import { importLinkedProject, linkedProjectInHash } from "./project/linkImport.js";
 import { ProjectStore } from "./project/ProjectStore.js";
 import InitialWindow from "./windows/InitialWindow.vue";
 import MainWindow from "./windows/MainWindow.vue";
@@ -20,7 +21,8 @@ const props = defineProps<{
 }>();
 
 const store = shallowRef<ProjectStore | null>(null);
-void ProjectStore.open(props.storeName).then(s => { store.value = s; });
+const opening = ProjectStore.open(props.storeName);
+void opening.then(s => { store.value = s; });
 // (After the project's last save, which may still be going)
 onBeforeUnmount(() =>
 {
@@ -35,8 +37,26 @@ onBeforeUnmount(() =>
 
 // The project this tab shows, if any:
 const project = shallowRef<string | null>(projectInHash(location.hash));
-const hashChanged = (): void => { project.value = projectInHash(location.hash); };
+const hashChanged = (): void =>
+{
+    project.value = projectInHash(location.hash);
+    importLink();
+};
+// A link carrying a project: taken out of the URL at once, so that reloading doesn't import it again
+function importLink(): void
+{
+    const linked = linkedProjectInHash(location.hash);
+    if (linked === null)
+        return;
+    history.replaceState(null, "", location.pathname + location.search);
+    void opening.then(s => importLinkedProject(linked, s, id =>
+    {
+        history.replaceState(null, "", projectHash(id));
+        hashChanged();
+    }));
+}
 window.addEventListener("hashchange", hashChanged);
+importLink();
 onBeforeUnmount(() => window.removeEventListener("hashchange", hashChanged));
 
 provideAppContext({

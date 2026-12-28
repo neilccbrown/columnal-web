@@ -16,6 +16,6 @@ export const EXAMPLE_PROJECTS: readonly ExampleProject[] = [
         id: "sunspots",
         name: "initial.example.sunspots",
         detail: "initial.example.sunspots.detail",
-        load: async () => (await import("@resources/examples/sunspots.rec?raw")).default,
+        load: async () => (await import("@resources/examples/sunspots.clmnl?raw")).default,
     },
 ];

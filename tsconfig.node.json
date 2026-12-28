@@ -9,5 +9,5 @@
     "types": ["node", "vite/client"]
   },
   "exclude": ["test/gui/**"],
-  "include": ["test/**/*.ts", "scripts/**/*.ts", "*.config.ts", "src/engine/**/*.ts", "src/gui-logic/**/*.ts"]
+  "include": ["test/**/*.ts", "scripts/**/*.ts", "scripts/mcp/virtual.d.ts", "*.config.ts", "src/engine/**/*.ts", "src/gui-logic/**/*.ts", "src/ai/**/*.ts", "src/gui/engine/**/*.ts", "src/gui/store/EngineStore.ts", "src/gui/project/columnLookupCopy.ts", "src/gui/project/typeCopy.ts", "src/gui/grid/cellDisplay.ts", "src/gui/grid/textSpans.ts"]
 }

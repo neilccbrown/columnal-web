@@ -1,4 +1,4 @@
-// Writes resources/examples/sunspots.rec, the "Sunspot cycles" example project, from NOAA SWPC's
+// Writes resources/examples/sunspots.clmnl, the "Sunspot cycles" example project, from NOAA SWPC's
 // observed solar cycle indices (a US government work, so public domain):
 //
 //   curl -o obs.json https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json
@@ -81,5 +81,5 @@ transformation("RRR", "Ranked", "sort", "ByCycle", [
 transformation("KKK", "\"Years in cycle\"", "check", "Joined", [
     "CHECK ALLROWS @EXPRESSION Year >= Start"], 1, 33);
 
-writeFileSync(fileURLToPath(new URL("../../resources/examples/sunspots.rec", import.meta.url)), lines.join("\n") + "\n");
+writeFileSync(fileURLToPath(new URL("../../resources/examples/sunspots.clmnl", import.meta.url)), lines.join("\n") + "\n");
 console.log(`Wrote ${kept.length} months of ${complete.size} years`);

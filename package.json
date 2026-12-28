@@ -17,6 +17,7 @@
     "dev": "vite",
     "prebuild": "npm run gen",
     "build": "vue-tsc --build && vite build",
+    "mcp:build": "npm run gen && node --import tsx scripts/mcp/build.ts",
     "preview": "vite preview",
     "pretypecheck": "npm run gen",
     "typecheck": "vue-tsc --build",
@@ -51,6 +52,10 @@
   "devDependencies": {
     "@asciidoctor/core": "^4.4.0",
     "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/core": "^2.6.0",
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.5",
     "@vitejs/plugin-vue": "^6.0.10",
@@ -77,6 +82,7 @@
     "workbox-core": "^7.4.1",
     "workbox-precaching": "^7.4.1",
     "workbox-range-requests": "^7.4.1",
-    "workbox-routing": "^7.4.1"
+    "workbox-routing": "^7.4.1",
+    "zod": "^4.6.7"
   }
 }

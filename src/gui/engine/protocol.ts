@@ -600,6 +600,8 @@ export interface EngineApi
      * "Copy values"); an alert if they couldn't be got; null if the table has been replaced.
      */
     copyAllValues(id: string, version: number): Promise<{ readonly content: Readonly<Record<string, string>> } | { readonly alert: EngineAlert } | null>;
+    /** Every table, as in the "tables" event (for callers which need them on demand, such as the AI tools). */
+    tableList(): readonly TableInfo[];
     /** The exporters (Java: ExporterManager's registered exporters). */
     exporters(): readonly ExporterInfo[];
     /** Exports a table with an exporter (by its index): the file's content, or an alert (any version). */
@@ -662,7 +664,7 @@ export interface EngineApi
 
 export type EngineMethod = keyof EngineApi;
 // (The engine only answers these, whatever a message names)
-export const ENGINE_METHODS: ReadonlySet<string> = new Set<EngineMethod>(["load", "save", "typeInfo", "setTypeInfo", "addComment", "setCommentContent", "setCommentBottomRight", "removeComment", "createDataTable", "pasteTable", "importers", "importFile", "importChoice", "importSource", "importDest", "importClose", "htmlTablePicked", "rTablesPicked", "importerPicked", "addColumn", "appendRows", "insertRows", "deleteRows", "renameTable", "deleteTable", "deleteColumn", "columnDetails", "columnLookup", "createTransformation", "transformationDetails", "setSort", "setJoin", "setConcatenate", "setR", "toggleConcatenateMarker", "setHiddenColumns", "setFilterExpression", "fixExpression", "reevaluate", "setCheck", "createCheck", "setSource", "calculateColumn", "setCalculateColumn", "moveCalculateColumn", "setAggregateColumn", "setAggregateSplitBy", "typeTransforms", "createTypeTransform", "createManualEditFromPrompt", "setManualEditIdentifier", "setManualEditEntries", "explanation", "editColumn", "setDisplay", "recipe", "copyAllValues", "exporters", "exportTable", "length", "rows", "copy", "pasteCells", "checkColumnRename", "renameColumnThrough", "setPosition", "canEdit", "edit", "deleteCells", "tasks", "idle"]);
+export const ENGINE_METHODS: ReadonlySet<string> = new Set<EngineMethod>(["load", "save", "typeInfo", "setTypeInfo", "addComment", "setCommentContent", "setCommentBottomRight", "removeComment", "createDataTable", "pasteTable", "importers", "importFile", "importChoice", "importSource", "importDest", "importClose", "htmlTablePicked", "rTablesPicked", "importerPicked", "addColumn", "appendRows", "insertRows", "deleteRows", "renameTable", "deleteTable", "deleteColumn", "columnDetails", "columnLookup", "createTransformation", "transformationDetails", "setSort", "setJoin", "setConcatenate", "setR", "toggleConcatenateMarker", "setHiddenColumns", "setFilterExpression", "fixExpression", "reevaluate", "setCheck", "createCheck", "setSource", "calculateColumn", "setCalculateColumn", "moveCalculateColumn", "setAggregateColumn", "setAggregateSplitBy", "typeTransforms", "createTypeTransform", "createManualEditFromPrompt", "setManualEditIdentifier", "setManualEditEntries", "explanation", "editColumn", "setDisplay", "recipe", "copyAllValues", "tableList", "exporters", "exportTable", "length", "rows", "copy", "pasteCells", "checkColumnRename", "renameColumnThrough", "setPosition", "canEdit", "edit", "deleteCells", "tasks", "idle"]);
 
 export type EngineEvent =
     // The list of tables changed, or a table in it was replaced:

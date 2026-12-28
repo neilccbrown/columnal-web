@@ -8,6 +8,7 @@ export default defineConfig(
     {
         ignores: [
             "dist/**",
+            "dist-mcp/**",
             "scripts/perf/dist/**",
             "node_modules/**",
             "reference/**",

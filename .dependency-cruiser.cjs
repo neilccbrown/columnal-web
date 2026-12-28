@@ -124,9 +124,9 @@ module.exports = {
         },
         {
             name: "no-ui-frameworks-below-gui",
-            comment: "Only src/gui may use Vue or UI component libraries.",
+            comment: "Only src/gui may use Vue or UI component libraries (src/ai also runs outside the page).",
             severity: "error",
-            from: { path: "^src/(engine|gui-logic)/" },
+            from: { path: "^src/(engine|gui-logic|ai)/" },
             to: { path: "node_modules/(vue|@vue|reka-ui|@ark-ui|@zag-js)/" },
         },
         {

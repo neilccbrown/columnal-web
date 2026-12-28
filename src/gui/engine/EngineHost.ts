@@ -1895,7 +1895,7 @@ export class EngineHost implements EngineApi
         setTimeout(() =>
         {
             this.tablesEventScheduled = false;
-            const tables = [...this.tables.values()].map(t => this.tableInfo(t.table, t.version));
+            const tables = this.tableInfos();
             const comments = [...this.comments].map(([c, id]) => ({
                 id,
                 column: c.getPosition().columnIndex,
@@ -1906,6 +1906,16 @@ export class EngineHost implements EngineApi
             }));
             this.sendEvent({ kind: "tables", tables, comments });
         }, 0);
+    }
+
+    public tableList(): readonly TableInfo[]
+    {
+        return this.tableInfos();
+    }
+
+    private tableInfos(): TableInfo[]
+    {
+        return [...this.tables.values()].map(t => this.tableInfo(t.table, t.version));
     }
 
     // Several changes come together (loading, re-running), so the event is sent once they're done:

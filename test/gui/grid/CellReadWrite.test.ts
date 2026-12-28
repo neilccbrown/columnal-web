@@ -7,7 +7,6 @@ import type { CellPosition } from "../../../src/engine/data/data/CellPosition.js
 import type { Table } from "../../../src/engine/data/data/Table.js";
 import type { JavaRandom } from "../../../src/engine/java/JavaRandom.js";
 import { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
-import { DataTypeUtility } from "../../../src/engine/types/data/datatype/DataTypeUtility.js";
 import { Either } from "../../../src/engine/utility-adt/utility/adt/Either.js";
 import type { Value } from "../../../src/engine/utility/utility/Value.js";
 import type { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGrid.js";
@@ -17,13 +16,14 @@ import { GenRandom } from "../../engine/tests-basic/fixtures/gen/GenRandom.js";
 import { GenValueSpecifiedType } from "../../engine/tests-functions/fixtures/gen/GenValueSpecifiedType.js";
 import { TTableUtil } from "../../engine/tests-tables/fixtures/TTableUtil.js";
 import { GenImmediateData } from "../../engine/tests-tables/fixtures/gen/GenImmediateData.js";
-import { textToType } from "../../gui-logic/stf/fixtures/textToType.js";
+import { cellText } from "../../gui-logic/stf/fixtures/textToType.js";
 import { checkProperty } from "../../support/quickcheck.js";
 import { copyToClipboard } from "../base/clipboard.js";
 import { write } from "../base/keyboard.js";
 import { keyboardMoveToTableCell } from "../base/scrollTo.js";
 import { renderEngineGrid } from "../fixtures/engineGrid.js";
 import { settled } from "../base/settled.js";
+import { writeInCell } from "../base/writeInCell.js";
 
 const gen = (minTables: number, maxTables: number) => new GenImmediateData({ numTables: { minTables, maxTables } });
 
@@ -70,7 +70,8 @@ test("propCheckDataRead", () => checkProperty([gen(2, 4), new GenRandom()], asyn
             const row = r.nextInt(tableLen);
             const pos = await keyboardMoveToTableCell(virtualGrid, displayOf(table), row, column);
             const copiedFromTable = await copyToClipboard();
-            const valueFromData = DataTypeUtility.valueToString(table.getData().getColumns()[column]!.getType().getCollapsed(row));
+            const source = table.getData().getColumns()[column]!;
+            const valueFromData = cellText(source.getType().getType(), source.getType().getCollapsed(row));
             expect(copiedFromTable, `Location ${pos.toString()} row : ${row} col: ${column}`).toEqual(valueFromData);
         }
     }
@@ -99,7 +100,8 @@ test("propCheckDataDelete", () => checkProperty([gen(2, 4), new GenRandom()], as
             await userEvent.keyboard(r.nextBoolean() ? "{Backspace}" : "{Delete}");
             await settled();
             const copiedFromTable = await copyToClipboard();
-            const valueFromData = DataTypeUtility.valueToString(table.getData().getColumns()[column]!.getDefaultValue()!);
+            const source = table.getData().getColumns()[column]!;
+            const valueFromData = cellText(source.getType().getType(), source.getDefaultValue()!);
             expect(copiedFromTable, `Location ${pos.toString()} row : ${row} col: ${column}`).toEqual(valueFromData);
         }
     }
@@ -144,13 +146,13 @@ test("propCheckDataWrite", () => checkProperty([gen(3, 5), new GenRandom(), new 
                 await write(str);
             }, async val =>
             {
-                await write(textToType(type, val, r, true));
+                await writeInCell(type, val, r);
             });
             await userEvent.keyboard("{Enter}");
             await userEvent.keyboard("{ArrowUp}");
 
             const copiedFromTable = await copyToClipboard();
-            const valueEntered = value.either(s => "@INVALID\"" + s + "\"", v => DataTypeUtility.valueToString(v));
+            const valueEntered = value.either(s => "@INVALID\"" + s + "\"", v => cellText(type, v));
             expect(copiedFromTable, `${target.toString()} ${table.getId().getRaw()} row ${row} col ${column}`).toEqual(valueEntered);
             writtenData.set(`${table.getId().getRaw()} ${row} ${column}`, { table, row, column, text: valueEntered, error: value.isLeft() });
             await assertErrorShowing(display, row, column, value.isLeft());
@@ -189,7 +191,7 @@ test("propCheckDataUndo", () => checkProperty([gen(2, 4), new GenRandom()], asyn
             const col = table.getData().getColumns()[column]!;
             const row = r.nextInt(tableLen);
             const pos = await keyboardMoveToTableCell(virtualGrid, displayOf(table), row, column);
-            let valueFromData = DataTypeUtility.valueToString(col.getType().getCollapsed(row));
+            let valueFromData = cellText(col.getType().getType(), col.getType().getCollapsed(row));
             let copiedFromTable = await copyToClipboard();
             expect(copiedFromTable, `Location ${pos.toString()} row : ${row} col: ${column}`).toEqual(valueFromData);
             // Now start editing:
@@ -209,7 +211,7 @@ test("propCheckDataUndo", () => checkProperty([gen(2, 4), new GenRandom()], asyn
             }
             await settled();
             copiedFromTable = await copyToClipboard();
-            valueFromData = DataTypeUtility.valueToString(col.getType().getCollapsed(row));
+            valueFromData = cellText(col.getType().getType(), col.getType().getCollapsed(row));
             expect(copiedFromTable, `Location ${pos.toString()} row : ${row} col: ${column} escape: ${escape}`).toEqual(valueFromData);
         }
     }

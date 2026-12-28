@@ -34,7 +34,7 @@ import { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBo
 import type { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGrid.js";
 import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
 import { GenDataTypeMaker } from "../../engine/tests-functions/fixtures/gen/type/GenDataTypeMaker.js";
-import { textToType } from "../../gui-logic/stf/fixtures/textToType.js";
+import { writeInCell } from "../base/writeInCell.js";
 import { enterType } from "../base/enterType.js";
 import { TypeExpression } from "../../../src/engine/expressions/transformations/expression/type/TypeExpressions.js";
 import { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
@@ -725,8 +725,7 @@ test("testChangeColumnType", async () =>
         await vi.waitUntil(() => document.activeElement?.closest(".cell-editor") !== null && document.activeElement?.closest(".cell-editor") !== undefined);
         await userEvent.keyboard(ctrlCmd("a"));
         await push("Delete");
-        const typedText = textToType(swappedType.getDataType(), swappedValue, r, true);
-        await write(typedText);
+        await writeInCell(swappedType.getDataType(), swappedValue, r);
         await push("Enter");
         await settled();
         expect(document.querySelector(".type-editor")).toBeNull();

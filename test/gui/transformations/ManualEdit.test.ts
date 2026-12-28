@@ -27,7 +27,7 @@ import type { Value } from "../../../src/engine/utility/utility/Value.js";
 import { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBounds.js";
 import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
 import { isMac } from "../../../src/gui/shortcuts.js";
-import { textToType } from "../../gui-logic/stf/fixtures/textToType.js";
+import { writeInCell } from "../base/writeInCell.js";
 import { TBasicUtil } from "../../engine/tests-basic/fixtures/data/TBasicUtil.js";
 import { GenRandom } from "../../engine/tests-basic/fixtures/gen/GenRandom.js";
 import { GenValueSpecifiedType } from "../../engine/tests-functions/fixtures/gen/GenValueSpecifiedType.js";
@@ -250,7 +250,7 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
             const oldContent = display(srcTableId)!.getCell(row, col);
             await push("Enter");
             await userEvent.keyboard(isMac() ? "{Meta>}a{/Meta}" : "{Control>}a{/Control}");
-            await write(textToType(columnTypes[col]!.getDataType(), value, r, true));
+            await writeInCell(columnTypes[col]!.getDataType(), value, r);
             await push("Enter");
 
             // Alert should be showing asking whether to create manual edit
@@ -351,7 +351,7 @@ test("propManualEdit", () => checkProperty([new GenDataAndTransforms(), new GenR
         {
             expect(alertShowing()).toBe(false);
             await userEvent.keyboard(isMac() ? "{Meta>}a{/Meta}" : "{Control>}a{/Control}");
-            await write(toEnter.either(s => s, v => textToType(columnTypes[col]!.getDataType(), v.getValue(), r, true)));
+            await toEnter.either(s => write(s), v => writeInCell(columnTypes[col]!.getDataType(), v.getValue(), r));
             await push("Enter");
             await settled();
         }
@@ -540,7 +540,10 @@ function getGraphicalContent(display: GridTableDisplay, tableData: RecordSet): C
                 return null;
             const content = cell.text;
             // Bit of a hack, but need to deal with truncated numbers, so we get direct content if truncated:
-            if (DataTypeUtility.isNumber(column.getType().getType()) && content.includes("…"))
+            // PORT-NOTE: a Text cell has the text itself, not as a value is written
+            if (cell.kind !== "error" && cell.plain === true)
+                values.push(cell.kind === "value" ? Either.right(content) : Either.left(content));
+            else if (DataTypeUtility.isNumber(column.getType().getType()) && content.includes("…"))
                 values.push(TBasicUtil.getSingleCollapsedData(column.getType(), row));
             else
                 values.push(column.getType().getType().loadSingleItem(content.trim()));

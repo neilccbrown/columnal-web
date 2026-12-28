@@ -353,11 +353,11 @@ describe("Projects", () =>
         // (Once the cells have their contents)
         await vi.waitUntil(() => [0, 1].every(r => ["Name", "Double", "Area", "Total", "Shout"].every(c => (cell("Calc", c, r) ?? "") !== "")));
         expect([0, 1].map(r => [cell("Calc", "Name", r), cell("Calc", "Double", r), cell("Calc", "Area", r), cell("Calc", "Total", r), cell("Calc", "Shout", r)])).toEqual([
-            ["\"apple\"", "6", "4", "1.5", "\"apple!\""],
-            ["\"banana\"", "-3", "0", "1.5", "\"banana!\""],
+            ["apple", "6", "4", "1.5", "apple!"],
+            ["banana", "-3", "0", "1.5", "banana!"],
         ]);
         await vi.waitUntil(() => (cell("Kept", "Name", 0) ?? "") !== "");
-        expect(cell("Kept", "Name", 0)).toBe("\"apple\"");
+        expect(cell("Kept", "Name", 0)).toBe("apple");
         expect(cell("Kept", "Name", 1)).toBeUndefined();
         expect([...document.querySelectorAll<HTMLTextAreaElement>(".grid-comment-field")].map(e => e.value)).toEqual(["A comment"]);
         // Saved in the current version once open, with the expressions in the current syntax:

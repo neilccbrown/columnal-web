@@ -56,7 +56,7 @@ describe("in the page", () =>
         expect(await client.request("length", c.id, c.version)).toBe(3);
         const rows = await client.request("rows", c.id, c.version, 0, 3);
         expect(rows?.map(r => r[2]!.text)).toEqual(["2", "5", "-6"]);
-        expect(rows?.[0]![1]).toEqual({ kind: "value", text: "\"a\"" });
+        expect(rows?.[0]![1]).toEqual({ kind: "value", text: "a", plain: true });
 
         // Tests can read the engine's objects directly:
         expect(transport.host.tableManager.getAllTables().map(t => t.getId().getRaw()).sort()).toEqual(["C", "T"]);

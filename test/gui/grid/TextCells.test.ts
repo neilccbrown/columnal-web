@@ -112,6 +112,23 @@ describe("Text cells", () =>
         }
     });
 
+    test("changing a Text column's type reads the text as it is, and changing it back keeps it", async () =>
+    {
+        const { engine, display, text, unmount } = await open();
+        try
+        {
+            await engine.client.request("edit", "K", display().info.version, 0, 2, "12");
+            await engine.client.request("editColumn", "K", display().info.version, "S", { columnName: "S", type: "Number", defaultValue: "0" });
+            await vi.waitUntil(() => display().getCell(2, 0)?.kind === "value" && text(2, 0) === "12");
+            await engine.client.request("editColumn", "K", display().info.version, "S", { columnName: "S", type: "Text", defaultValue: "\"\"" });
+            await vi.waitUntil(() => display().getCell(2, 0)?.kind === "value" && display().info.columnTypes[0] === "Text" && text(2, 0) === "12");
+        }
+        finally
+        {
+            unmount();
+        }
+    });
+
     test("copying and pasting a cell adds no quotes", async () =>
     {
         const { grid, display, text, unmount } = await open();

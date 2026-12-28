@@ -27,12 +27,12 @@ describe("Importing a text file", () =>
         expect(texts(".import-choice-label")).toEqual(["Encoding", "Column separator", "Column quote"]);
         expect(texts(".import-choice-combo")).toEqual(["UTF-8", ",", "None"]);
         expect(texts(".import-src-grid .import-column-name")).toEqual(["Col 1", "Col 2"]);
-        expect(cells(".import-src-grid")).toEqual([["\"Name\"", "\"Age\""], ["\"Alice\"", "\"30\""], ["\"Bob\"", "\"41\""], ["\"Carol\"", "\"25\""]]);
+        expect(cells(".import-src-grid")).toEqual([["Name", "Age"], ["Alice", "30"], ["Bob", "41"], ["Carol", "25"]]);
         // (The first row is the column names, so the area is below it)
         expect(description()).toBe("Rows ↕ 2-4 of 4.  Columns ↔ 1-2 of 2.");
         expect(texts(".import-dest-grid .import-column-name")).toEqual(["Name", "Age"]);
         expect(texts(".import-dest-grid .import-column-type")).toEqual(["Text", "Number"]);
-        expect(cells(".import-dest-grid")).toEqual([["\"Alice\"", "30"], ["\"Bob\"", "41"], ["\"Carol\"", "25"]]);
+        expect(cells(".import-dest-grid")).toEqual([["Alice", "30"], ["Bob", "41"], ["Carol", "25"]]);
         // The preview's rows are level with the area's:
         const area = document.querySelector(".prospective-import-rectangle")!.getBoundingClientRect();
         const firstPreviewRow = document.querySelector(".import-dest-grid .import-data-cell")!.getBoundingClientRect();
@@ -164,10 +164,11 @@ describe("Importing other files", () =>
         expect(texts(".import-choice-label")).toEqual(["Remove leading/trailing spaces from values"]);
         expect(document.querySelector<HTMLInputElement>(".import-choice .check-box")!.checked).toBe(true);
         expect(texts(".import-dest-grid .import-column-name")).toEqual(["Animal", "Legs"]);
-        expect(cells(".import-dest-grid")).toEqual([["\"Cat\"", "4"], ["\"Bird\"", "2"]]);
+        expect(cells(".import-dest-grid")).toEqual([["Cat", "4"], ["Bird", "2"]]);
         // Without trimming, Cat has its spaces:
         await userEvent.click(document.querySelector(".import-choice .check-box")!);
-        await vi.waitUntil(() => cells(".import-dest-grid")[0]?.[0] === "\" Cat \"", { timeout: 5000 });
+        // (Not cells(), which trims: a Text cell shows its spaces)
+        await vi.waitUntil(() => document.querySelector(".import-dest-grid .import-data-cell")?.textContent === " Cat ", { timeout: 5000 });
         await ok();
         await vi.waitUntil(() => newTables(a).length === 1, { timeout: 5000 });
         expect(tableValues(a, newTables(a)[0]!)).toEqual([["\" Cat \"", "4"], ["\"Bird\"", "2"]]);

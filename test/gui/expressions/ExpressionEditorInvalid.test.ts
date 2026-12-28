@@ -17,9 +17,9 @@ import { settle } from "../base/editorDisplay.js";
 import { enterAndDeleteSmartBrackets } from "../base/enterType.js";
 import { GenInvalidExpressionSource } from "./GenInvalidExpressionSource.js";
 
-// Java: @Ignore // TODO restore.  Passes on most random inputs (it passed 20 trials in each browser), but not all:
-// CI's WebKit run found `@function:1.2a<=z&1z&@then1.2azz::a(@case`, which loads back without its `@function`.
-test.skip("testLoadSaveInvalid", () => checkProperty([new GenInvalidExpressionSource()], async (invalid: string) =>
+// Java: @Ignore // TODO restore.  The failure found here (an unclosed @function lost its "@function") is
+// fixed, and has a test in test/gui-logic/lex-editor/BugFixes.test.ts.
+test("testLoadSaveInvalid", () => checkProperty([new GenInvalidExpressionSource()], async (invalid: string) =>
 {
     const dummyManager = new DummyManager();
     const expressionEditorA = await makeExpressionEditor(dummyManager, null);

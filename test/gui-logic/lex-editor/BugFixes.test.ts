@@ -126,4 +126,19 @@ describe("Java bug fixes", () =>
             expect(save(loaded), src + " saved as " + saved).toBe(saved);
         }
     });
+
+    // Java's ExpressionSaver lost text of unfinished expressions when saving: the "@function" of an unclosed
+    // function (after its @then), and the commas in an unclosed bracket (found by testLoadSaveInvalid).
+    test.each([
+        "@function a@then b",
+        "@function:1.2a<=z&1z&@then1.2azz::a(@case",
+        "(a,1@orcase",
+        "[a,(@endfunction",
+        "@if][a,@if[",
+    ])("unfinished text is saved as typed: %s", source =>
+    {
+        const mgr = new DummyManager();
+        const lexer = new ExpressionLexer(new SimpleObjectProperty<Expression.ColumnLookup>(TFunctionUtil.dummyColumnLookup()), mgr.getTypeManager(), FunctionList.getFunctionLookup(mgr.getUnitManager()), () => TFunctionUtil.createTypeState(mgr.getTypeManager()), null);
+        expect(lexer.process(source, 0, NO_INSERT).result.toString().replaceAll(/[ ()]/g, "")).toBe(source.replaceAll(/[ ()]/g, ""));
+    });
 });

@@ -288,7 +288,18 @@ export class ExpressionSaver extends SaverBase<Expression, ExpressionSaver, Op, 
         return new SaverBase.BracketAndNodes<Expression, ExpressionSaver, BracketContent, Expression>({
             apply(items: BracketContent): Expression | null
             {
-                return saver.record<Expression>(closed.location, items.expressions.length === 1 ? items.expressions[0]! : new InvalidOperatorExpression(items.expressions));
+                if (items.expressions.length === 1)
+                    return saver.record<Expression>(closed.location, items.expressions[0]!);
+                // PORT-NOTE: bug fix.  Java left the commas out here, so they were lost when saved.
+                const withCommas: Expression[] = [];
+                items.expressions.forEach((expression, i) =>
+                {
+                    withCommas.push(expression);
+                    const comma = items.commas[i];
+                    if (comma !== undefined)
+                        withCommas.push(saver.locationRecorder.record(comma.getSecond(), new InvalidIdentExpression(comma.getFirst().getContent())));
+                });
+                return saver.record<Expression>(closed.location, new InvalidOperatorExpression(withCommas));
             },
 
             applySingle(singleItem: Expression): Expression
@@ -1109,7 +1120,10 @@ class FunctionParamThen extends SaverBase.Terminator<Expression, ExpressionSaver
         if (params !== null)
         {
             const args = [...params];
-            saver.currentScopes.push(new SaverBase.Scope<Expression, Op, Keyword, BracketContent>(keywordErrorDisplayer, saver.expect([ExpressionLexer.Keyword.ENDFUNCTION], s => saver.expectSingle(locationRecorder, s), (e, s) => Either.left<Expression, Terminator>(locationRecorder.record<Expression>(new CanonicalSpan(this.initialFunction.start, s.end), new LambdaExpression(args, e))), () => [...itemsIfInvalid], null, false)));
+            saver.currentScopes.push(new SaverBase.Scope<Expression, Op, Keyword, BracketContent>(keywordErrorDisplayer, saver.expect([ExpressionLexer.Keyword.ENDFUNCTION], s => saver.expectSingle(locationRecorder, s), (e, s) => Either.left<Expression, Terminator>(locationRecorder.record<Expression>(new CanonicalSpan(this.initialFunction.start, s.end), new LambdaExpression(args, e))),
+                // PORT-NOTE: bug fix.  Java left out the "@function" here (unlike DefineThen's "@define"), so an
+                // unclosed function lost it when saved.
+                () => [saver.keywordToInvalid(ExpressionLexer.Keyword.FUNCTION, this.initialFunction), ...itemsIfInvalid], null, false)));
         }
         else
         {

@@ -2191,8 +2191,11 @@ Docs and resources:
   - `>>` ("function chaining"): there is no such operator, here or in Java, so its commented-out entry is removed.
 
 Tests that Java ignores, or that were never written:
+- Fixed (2026-12-28), Java bugs found by `testLoadSaveInvalid`, which is restored: saving an unfinished expression
+  lost the `@function` of an unclosed function (after its `@then`), and the commas inside an unclosed bracket
+  (`ExpressionSaver`, tests in `lex-editor/BugFixes.test.ts`).
 - Ignored in Java, tried again (2026-12-23): `testUnmatchedIfFix1`-`3` (both the `test/gui` and `test/gui-logic`
-  copies) pass, so are restored. (`testLoadSaveInvalid`, `ExpressionEditorInvalid`, passed 20 trials in each browser but failed on CI's WebKit with `@function:1.2a<=z&1z&@then1.2azz::a(@case`, which loads back without its `@function`, so it is skipped again: Java's ignore was probably for this, and it is a load/save bug to look at.) Still skipped
+  copies) pass, so are restored. Still skipped
   and why: `testColumnToListFix1` ("TODO re-enable this and get it passing") and `testAsType1` ("TODO fix the
   scoping issue") fail, as the fixes aren't offered, so each is a feature to build; `testUnclosedInternal3b`
   (`ExpressionEditor.test.ts:184`, bare "TODO") fails (the editor shows `@iffunction\\number\abs(5@then[0@else…`
@@ -2221,7 +2224,6 @@ Tests that Java ignores, or that were never written:
   - `testPosIncomplete6` expects the display `@then (1 + 2` for an unclosed bracket and the editor's display text is
     `@then ((1 + 2)` (its typed content is right); `testUnclosedInternal3b` (a stray `]`) shows the typed
     text without spaces. Java ignored both with no reason; not changed.
-  - `testLoadSaveInvalid` passes in Chromium again (it failed on CI's WebKit, above), so is left skipped.
 - Still stubs: `PropFormat` (the non-GUI halves are in `PropFormatNoGUI.test.ts`, so the GUI halves of
   `testGuessFormatGUI` and the rest remain), `BlankMainWindow.test.ts:221` (`propUndoAddAndEditData`) and
   `PropExpressionEditor.test.ts` (`testEntry`).

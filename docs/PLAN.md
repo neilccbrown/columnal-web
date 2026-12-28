@@ -2116,6 +2116,8 @@ User-facing features and behaviour:
 - Saving comments: fixed (2026-12-27), a Java bug: the last comment ran into the `DISPLAY` section
   (`@END XY COMMENTDISPLAY`), so no project with a comment could be reopened. `Table.FullSaver` writes the new line,
   and loading repairs files already saved so.
+- Custom column display: fixed (2026-12-28), a Java bug (`Table.savePosition`'s "TODO output the list"): the hidden
+  columns weren't saved, so all showed again on reopening. Test `SaveHiddenColumns.test.ts`.
 - Number parsing: make the comma-stripping a parameter (`NumericColumnStorage.ts:61`); support `.` as the
   thousands separator and `,` as the decimal point (`GuessFormat.ts:652`).
 - Concatenate: done (2026-12-27): the marker column is "Source", or "Source 2", "Source 3" and so on if a source

@@ -164,7 +164,9 @@ export abstract class Table
             case Table.Display.COLLAPSED: out.t(DisplayLexer.COLLAPSED, displayVocab); break;
             case Table.Display.CUSTOM:
                 out.t(DisplayLexer.EXCEPT, displayVocab);
-                // TODO output the list;
+                // PORT-NOTE: Java left this list as a TODO, so the hidden columns showed again on reopening
+                for (const columnId of this.showColumns.getSecond())
+                    out.id(columnId);
                 break;
         }
         out.nl();

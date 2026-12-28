@@ -101,7 +101,9 @@ else
         {
             const inputSrc = readFileSync(input, "utf8");
             const javaFile = input.replace(/input-([^/]*)$/, "java-$1");
-            const javaSaved = existsSync(javaFile) ? withoutPackages(readFileSync(javaFile, "utf8")) : inputSrc;
+            // Known difference: Java saved a custom column display without the columns it hides
+            const javaSaved = existsSync(javaFile) ? withoutPackages(readFileSync(javaFile, "utf8"))
+                .replace("SHOWCOLUMNS EXCEPT\n", "SHOWCOLUMNS EXCEPT" + (inputSrc.match(/SHOWCOLUMNS EXCEPT(.*)\n/)?.[1] ?? "") + "\n") : inputSrc;
             // The port saves the input as Java did (or fails as Java did):
             expect(loadAndSave(inputSrc)).toBe(javaSaved);
             // The port reads the file saved by Java, and saves it unchanged:

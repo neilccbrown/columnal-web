@@ -17,6 +17,7 @@
     "dev": "vite",
     "prebuild": "npm run gen",
     "build": "vue-tsc --build && vite build",
+    "mcp:pack": "npm run mcp:build && node --import tsx scripts/mcp/pack.ts",
     "mcp:build": "npm run gen && node --import tsx scripts/mcp/build.ts",
     "preview": "vite preview",
     "pretypecheck": "npm run gen",

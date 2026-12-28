@@ -3,6 +3,7 @@
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import viewHtml from "virtual:columnal-view";
 import { ProjectFile } from "./ProjectFile.js";
+import { settings } from "./options.js";
 import { createServer } from "./server.js";
 
 const USAGE = `Usage: columnal-mcp [--overwrite] [--no-data] [--app-url=URL] [file.clmnl]
@@ -12,10 +13,8 @@ const USAGE = `Usage: columnal-mcp [--overwrite] [--no-data] [--app-url=URL] [fi
 
 async function main(args: readonly string[]): Promise<void>
 {
-    const appUrl = args.find(a => a.startsWith("--app-url="))?.substring("--app-url=".length);
-    const flags = args.filter(a => a.startsWith("--") && !a.startsWith("--app-url="));
-    const files = args.filter(a => !a.startsWith("--"));
-    if (flags.some(f => f !== "--overwrite" && f !== "--no-data") || files.length > 1)
+    const chosen = settings(args, process.env);
+    if (chosen === null)
     {
         console.error(USAGE);
         process.exitCode = 2;
@@ -23,10 +22,10 @@ async function main(args: readonly string[]): Promise<void>
     }
     // Standard output carries the protocol, so anything the engine logs goes to standard error:
     console.log = console.info = console.debug = (...what: unknown[]) => console.error(...what);
-    const project = new ProjectFile({ allowData: !flags.includes("--no-data"), overwrite: flags.includes("--overwrite") });
-    if (files[0] !== undefined)
-        await project.load(files[0]);
-    const server = createServer(project, viewHtml, appUrl === undefined ? {} : { url: appUrl });
+    const project = new ProjectFile(chosen);
+    if (chosen.file !== undefined)
+        await project.load(chosen.file);
+    const server = createServer(project, viewHtml, chosen.appUrl === undefined ? {} : { url: chosen.appUrl });
     await server.connect(new StdioServerTransport());
     process.stdin.on("end", () => void server.close().then(() => process.exit(0)));
 }

@@ -5,6 +5,21 @@ on your own AI subscription, open a `.clmnl` file and add to it with Columnal's 
 
 ## Setting it up
 
+### Claude Desktop extension
+
+```sh
+npm install
+npm run mcp:pack         # makes dist-mcp/columnal.mcpb
+```
+
+Double-click `columnal.mcpb` (or drag it onto Claude Desktop) and choose Install.  Claude Desktop
+runs it with its own copy of Node, so nothing else is needed.  Its settings are whether Claude may
+read table values, and whether to save over the file opened.  To update, pack it again and install
+over the old one.  If you set the server up by hand before (below), remove that, or Claude will have
+two copies of each tool.
+
+### Other AI apps, or by hand
+
 Build it (it is then one file which needs only Node 24 or later):
 
 ```sh

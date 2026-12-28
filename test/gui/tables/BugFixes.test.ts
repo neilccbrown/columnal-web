@@ -34,7 +34,7 @@ async function cellMenuItem(a: RenderedApp, id: string, row: number, column: num
 test("a cell's menu's Copy copies it, Cut copies it then clears it, and Paste stores the clipboard's text in it", async () =>
 {
     const a = await start();
-    expect(await copyToClipboard(() => cellMenuItem(a, "T", 0, 1, "id-copy"))).toBe("\"x\"");
+    expect(await copyToClipboard(() => cellMenuItem(a, "T", 0, 1, "id-copy"))).toBe("x");
     expect(await copyToClipboard(() => cellMenuItem(a, "T", 0, 0, "id-cut"))).toBe("2");
     await vi.waitUntil(() => value(a, "T", 0, "A") === "0", { timeout: 5000 });
     await setClipboardText("7");
@@ -75,7 +75,7 @@ test("pasting over cells: a block, adding rows if agreed to, and one value filli
     // (The left-out column is then reported)
     expect(await alertMessage()).toContain("left out");
     await userEvent.click([...document.querySelectorAll("button")].find(b => b.textContent.trim() === "OK")!);
-    await vi.waitUntil(() => cell("T", 2, 1)?.textContent.trim() === "\"six\"", { timeout: 5000 });
+    await vi.waitUntil(() => cell("T", 2, 1)?.textContent.trim() === "six", { timeout: 5000 });
 
     // One value fills the selected cells:
     await settled();

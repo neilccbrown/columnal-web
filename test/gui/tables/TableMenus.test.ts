@@ -103,7 +103,7 @@ test("copy values copies all the table's values", async () =>
         await tableMenu("C");
         await userEvent.click(document.querySelector(".id-tableDisplay-menu-copyValues")!);
     });
-    expect(text).toBe("1, \"a\", 2\n2.5, \"b\", 5\n-3, \"c\", -6");
+    expect(text).toBe("1, a, 2\n2.5, b, 5\n-3, c, -6");
 });
 
 test("pasting copied values into an empty cell makes a data table of them there, selected; plain text is imported", async () =>
@@ -139,7 +139,7 @@ test("pasting copied values into an empty cell makes a data table of them there,
         await tableMenu(pasted.getId().getRaw());
         await userEvent.click(document.querySelector(".id-tableDisplay-menu-copyValues")!);
     });
-    expect(text).toBe("1, \"a\", 2\n2.5, \"b\", 5\n-3, \"c\", -6");
+    expect(text).toBe("1, a, 2\n2.5, b, 5\n-3, c, -6");
 });
 
 test("keys on a focused add-column arrow (after its dialog) go on to the grid, but Enter stays with it", async () =>
@@ -315,7 +315,7 @@ test("a cut-off cell's whole text shows after hovering over it for a second", as
     await new Promise(resolve => setTimeout(resolve, 500));
     expect(document.querySelector(".virtual-grid-tooltip-flow")).toBeNull();
     const tip = await vi.waitUntil(() => document.querySelector(".virtual-grid-tooltip-flow"), { timeout: 2000 });
-    expect(tip.textContent?.trim()).toBe(`"${long}"`);
+    expect(tip.textContent?.trim()).toBe(long);
     // Not for a cell that isn't cut off:
     await userEvent.hover(cell(1));
     await vi.waitUntil(() => document.querySelector(".virtual-grid-tooltip-flow") === null);

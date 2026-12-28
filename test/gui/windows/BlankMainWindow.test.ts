@@ -20,6 +20,7 @@ import { GenRandom } from "../../engine/tests-basic/fixtures/gen/GenRandom.js";
 import { GenDataTypeMaker } from "../../engine/tests-functions/fixtures/gen/type/GenDataTypeMaker.js";
 import { GenTypeAndValueGen } from "../../engine/tests-functions/fixtures/gen/type/GenTypeAndValueGen.js";
 import { textToType } from "../../gui-logic/stf/fixtures/textToType.js";
+import { writeInCell } from "../base/writeInCell.js";
 import { checkProperty } from "../../support/quickcheck.js";
 import { enterType } from "../base/enterType.js";
 import { push, write } from "../base/keyboard.js";
@@ -407,7 +408,10 @@ async function enterValue(a: RenderedApp, position: CellPosition, value: Either<
     const grid = a.mainWindow()!.grid()!.grid;
     document.querySelector<HTMLElement>("[data-testid=grid]")!.focus();
     await keyboardMoveTo(grid, position);
-    const choice = random.nextInt(3);
+    let choice = random.nextInt(3);
+    // (Empty text can't be typed to start an edit)
+    if (choice === 2 && value.either(_ => false, v => v === ""))
+        choice = 1;
     if (choice === 1)
         await push("Enter");
     else if (choice === 0)
@@ -419,7 +423,7 @@ async function enterValue(a: RenderedApp, position: CellPosition, value: Either<
         await userEvent.keyboard(shortcut("a"));
         await push("Delete");
     }
-    await value.either(async s => await write(s), async v => await write(textToType(dataType, v, random, true)));
+    await value.either(async s => await write(s), async v => await writeInCell(dataType, v, random));
     await vi.waitUntil(() => document.activeElement?.closest(".cell-editor") !== null);
     await push("Enter");
     await idle(a);

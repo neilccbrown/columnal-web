@@ -13,7 +13,7 @@ import { Table } from "../../engine/data/data/Table.js";
 import { TableManager } from "../../engine/data/data/TableManager.js";
 import { TransformationManager } from "../../engine/transformations/transformations/TransformationManager.js";
 import { ClipboardUtils } from "../../engine/importers/importers/ClipboardUtils.js";
-import type { DataType } from "../../engine/types/data/datatype/DataType.js";
+import { DataType } from "../../engine/types/data/datatype/DataType.js";
 import { DataTypeUtility } from "../../engine/types/data/datatype/DataTypeUtility.js";
 import { Either } from "../../engine/utility-adt/utility/adt/Either.js";
 import { Pair } from "../../engine/utility-adt/utility/adt/Pair.js";
@@ -118,8 +118,12 @@ function pastedValue(column: Column, item: PastedValue): Either<string, Value>
 }
 
 // The value which text typed into a cell of the type stores: the value, or the text if it isn't one
+// PORT-NOTE: a Text column's cells show and take the text itself, with no quotes or escapes (Java: as
+// valueToString writes it, read by StringRecogniser), so every character typed or pasted is kept.
 function recogniseValue(type: DataType, text: string): Either<string, Value>
 {
+    if (type.equals(DataType.TEXT))
+        return Either.right(text);
     const recognised = TableDisplayUtility.recogniser(type, true).recogniser.process(ParseProgress.fromStart(text), false).flatMap(s => s.requireEnd());
     return recognised.either<Either<string, Value>>(() => Either.left(text), success => Either.right(success.value));
 }
@@ -1275,7 +1279,9 @@ export class EngineHost implements EngineApi
                             let typed = false;
                             try
                             {
-                                stringVersion = DataTypeUtility.valueToString(c.getType().getCollapsed(i));
+                                const old = c.getType().getCollapsed(i);
+                                // PORT-NOTE: text is converted as its cell shows it, without quotes
+                                stringVersion = c.getType().getType().equals(DataType.TEXT) ? Utility.cast(old, String) : DataTypeUtility.valueToString(old);
                             }
                             catch (e)
                             {
@@ -1285,6 +1291,11 @@ export class EngineHost implements EngineApi
                                 typed = true;
                             }
                             // Now turn String back into the new type:
+                            if (columnDetails.dataType.equals(DataType.TEXT))
+                            {
+                                newValues.push(Either.right(stringVersion));
+                                continue;
+                            }
                             const text = stringVersion.trim();
                             // As a file's value, or failing that, for text which was typed and not valid,
                             // as typed into a cell (e.g. a time with PM).  Not for a valid value of the old
@@ -1559,8 +1570,7 @@ export class EngineHost implements EngineApi
         let value: Either<string, Value>;
         try
         {
-            const recognised = TableDisplayUtility.recogniser(c.getType().getType(), true).recogniser.process(ParseProgress.fromStart(text), false).flatMap(s => s.requireEnd());
-            value = recognised.either<Either<string, Value>>(() => Either.left(text), success => Either.right(success.value));
+            value = recogniseValue(c.getType().getType(), text);
         }
         catch (e)
         {
@@ -2156,14 +2166,26 @@ function isNumberType(type: DataType): boolean
 /** Java: EditorKitCache.ValueLoader.run, and the error position the cell's RecogniserDocument finds. */
 function cellContent(column: Column, _columnIndex: number, row: number): CellContent
 {
+    // PORT-NOTE: a Text column's cell is given the text itself (see recogniseValue)
+    let plain: { plain?: true } = {};
     try
     {
+        if (column.getType().getType().equals(DataType.TEXT))
+        {
+            plain = { plain: true };
+            return { kind: "value", text: Utility.cast(column.getType().getCollapsed(row), String), ...plain };
+        }
         return { kind: "value", text: DataTypeUtility.valueToString(column.getType().getCollapsed(row)) };
     }
     catch (e)
     {
         if (e instanceof InvalidImmediateValueException)
-            return { kind: "invalid", text: e.getInvalid(), errorPosition: errorPosition(column, e.getInvalid()) };
+        {
+            // (An invalid text, stored before text was taken literally, or from a file, may look like any
+            // other, so it is always marked, until it is edited)
+            const position = errorPosition(column, e.getInvalid());
+            return { kind: "invalid", text: e.getInvalid(), errorPosition: plain.plain === true ? position ?? 0 : position, ...plain };
+        }
         if (e instanceof InternalException)
             Log.log(e);
         if (e instanceof UserException || e instanceof InternalException)

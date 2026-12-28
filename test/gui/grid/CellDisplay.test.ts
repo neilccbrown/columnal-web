@@ -19,7 +19,8 @@ describe("cell display", () =>
         await expect.poll(() => cell("K", 0, 0)?.classList.contains("loading")).toBe(false);
         expect(parts(cell("K", 0, 0))).toEqual([["stf-number-int", "1"], ["stf-number-dot", "."], ["stf-number-frac", "5"]]);
         expect(cell("K", 0, 0).classList.contains("align-right")).toBe(true);
-        expect(cell("K", 0, 1).textContent).toBe("\"a b\"");
+        // PORT-NOTE: text is shown without quotes (Java: with them)
+        expect(cell("K", 0, 1).textContent).toBe("a b");
         expect(cell("K", 0, 2).textContent).toBe("true");
         expect(cell("K", 0, 3).textContent).toBe("2021-03-04");
         expect(cell("K", 0, 1).classList.contains("stf-cell-text")).toBe(true);
@@ -45,9 +46,9 @@ describe("cell display", () =>
         await userEvent.click(page.getByTestId("grid"), { position: at(4, 1) });
         await userEvent.click(page.getByTestId("grid"), { position: at(5, 2), modifiers: ["Shift"] });
         expect(await copyToClipboard(() => userEvent.keyboard(isMac() ? "{Meta>}c{/Meta}" : "{Control>}c{/Control}")))
-            .toBe("1.5, \"a b\"\n@INVALID\"12x\", \"c\"");
+            .toBe("1.5, a b\n@INVALID\"12x\", c");
         // The table name row (right of the name field) selects the entire table:
         await userEvent.click(page.getByTestId("grid"), { position: { ...at(1, 1), x: vg.sumColumnWidths(0, 1) + 80 } });
-        expect(await copyToClipboard()).toBe("1.5, \"a b\", true, 2021-03-04\n@INVALID\"12x\", \"c\", false, 1999-12-31");
+        expect(await copyToClipboard()).toBe("1.5, a b, true, 2021-03-04\n@INVALID\"12x\", c, false, 1999-12-31");
     });
 });

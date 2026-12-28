@@ -34,7 +34,7 @@ import { RectangleBounds } from "../../../src/gui-logic/stf/gui/grid/RectangleBo
 import type { VirtualGrid } from "../../../src/gui-logic/stf/gui/grid/VirtualGrid.js";
 import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
 import { GenDataTypeMaker } from "../../engine/tests-functions/fixtures/gen/type/GenDataTypeMaker.js";
-import { textToType } from "../../gui-logic/stf/fixtures/textToType.js";
+import { writeInCell } from "../base/writeInCell.js";
 import { enterType } from "../base/enterType.js";
 import { TypeExpression } from "../../../src/engine/expressions/transformations/expression/type/TypeExpressions.js";
 import { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
@@ -725,8 +725,7 @@ test("testChangeColumnType", async () =>
         await vi.waitUntil(() => document.activeElement?.closest(".cell-editor") !== null && document.activeElement?.closest(".cell-editor") !== undefined);
         await userEvent.keyboard(ctrlCmd("a"));
         await push("Delete");
-        const typedText = textToType(swappedType.getDataType(), swappedValue, r, true);
-        await write(typedText);
+        await writeInCell(swappedType.getDataType(), swappedValue, r);
         await push("Enter");
         await settled();
         expect(document.querySelector(".type-editor")).toBeNull();
@@ -766,6 +765,10 @@ test("testChangeColumnType", async () =>
         // The text typed into the cell is read again as the new type when the type is changed, including in
         // the forms which only the cell's editor takes (a time with PM, a time zone's name without the offset).
         const swappedCellAfterChange: Either<string, Value> = Either.right(swappedValue);
+        // (Every value is valid as Text, as it is)
+        const toText = swappedType.getDataType().equals(DataType.TEXT);
+        if (toText)
+            expectedAfterChange = (changeBoolean ? booleans.map(String) : numbers.map(String)).map(s => Either.right<string, Value>(s));
         expectedAfterChange[swappedValueIndex] = swappedCellAfterChange;
         TBasicUtil.assertValueListEitherEqual("After first type change", expectedAfterChange, TBasicUtil.getAllCollapsedData(findOriginal().getData().getColumn(changedColumnId).getType(), originalRows));
 
@@ -778,7 +781,11 @@ test("testChangeColumnType", async () =>
         // Now check the values:
         const expectedAtEnd: Either<string, Value>[] = changeBoolean ? booleans.map(b => Either.right<string, Value>(DataTypeUtility.value(b))) : numbers.map(n => Either.right<string, Value>(DataTypeUtility.value(new Decimal(n))));
         // (The cell's text is read again, as the original type this time)
-        expectedAtEnd[swappedValueIndex] = swappedCellAfterChange.isRight() ?
+        // PORT-NOTE: a Text cell's text has no quotes (Java: it did), so may now be read as the value
+        const originalType = changeBoolean ? DataType.BOOLEAN : DataType.NUMBER;
+        const swappedText = toText ? (swappedValue as string).trim() : "";
+        expectedAtEnd[swappedValueIndex] = toText ? originalType.loadSingleItem(swappedText).either(_ => Either.left<string, Value>(swappedText), v => Either.right<string, Value>(v)) :
+            swappedCellAfterChange.isRight() ?
             (sameTypeAfterSwap ? Either.right(swappedValue) : Either.left(DataTypeUtility.valueToString(swappedValue))) :
             (changeBoolean ? DataType.BOOLEAN : DataType.NUMBER).loadSingleItem(swappedCellAfterChange.getLeft("").trim());
         await vi.waitUntil(() => findOriginal().getData().getColumn(changedColumnId).getType().getType().equals(changeBoolean ? DataType.BOOLEAN : DataType.NUMBER), { timeout: 10000 });

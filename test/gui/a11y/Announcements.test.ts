@@ -25,7 +25,7 @@ test("the selection is announced: a table, a column, a cell and its value, a blo
     await keyboardMoveTo(grid, tCell(3, 0));
     await vi.waitUntil(() => said() === "T, A, row 1: 2");
     await keyboardMoveTo(grid, tCell(4, 1));
-    await vi.waitUntil(() => said() === "T, B, row 2: \"y\"");
+    await vi.waitUntil(() => said() === "T, B, row 2: y");
     await userEvent.keyboard("{Shift>}{ArrowLeft}{ArrowUp}{/Shift}");
     await vi.waitUntil(() => said() === "T: 2 rows by 2 columns selected");
     await keyboardMoveTo(grid, tCell(5, 0));

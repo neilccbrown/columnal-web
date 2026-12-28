@@ -6,7 +6,7 @@ import type { JavaRandom } from "../../../../src/engine/java/JavaRandom.js";
 import { ChronoField, ZonedDateTime } from "../../../../src/engine/java/time/JavaTime.js";
 import type { TemporalAccessor } from "../../../../src/engine/java/time/TemporalAccessor.js";
 import { GrammarUtility } from "../../../../src/engine/parsers/grammar/GrammarUtility.js";
-import type { DataType, TagType } from "../../../../src/engine/types/data/datatype/DataType.js";
+import { DataType, type TagType } from "../../../../src/engine/types/data/datatype/DataType.js";
 import { DataTypeUtility } from "../../../../src/engine/types/data/datatype/DataTypeUtility.js";
 import { DateTimeInfo } from "../../../../src/engine/types/data/datatype/DateTimeInfo.js";
 import type { NumberInfo } from "../../../../src/engine/types/data/datatype/NumberInfo.js";
@@ -18,6 +18,15 @@ import type { Value } from "../../../../src/engine/utility/utility/Value.js";
 
 // Java's String.format("%02d", n) etc.
 const pad = (n: number, width: number): string => String(n).padStart(width, "0");
+
+/**
+ * A value's text as its data cell shows, copies and takes it.
+ * PORT-NOTE: a Text column's cells have no quotes or escapes (Java: as valueToString writes it).
+ */
+export function cellText(dataType: DataType, value: Value): string
+{
+    return dataType.equals(DataType.TEXT) ? value as string : DataTypeUtility.valueToString(value);
+}
 
 /**
  * The text that EnterStructuredValueTrait.enterStructuredValue types into a cell for the value,

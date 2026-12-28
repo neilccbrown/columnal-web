@@ -202,15 +202,19 @@ export class ClipboardUtils
                     b.data(c.getSecond(), i);
                     if (!firstValueInRow)
                         plainText += ", ";
+                    // PORT-NOTE: a Text column's values are copied as plain text without quotes or
+                    // escapes, as its cells show them (Java: as valueToString writes them)
+                    const isText = c.getSecond().getType().equals(DataType.TEXT);
                     try
                     {
-                        plainText += DataTypeUtility.valueToString(c.getSecond().getCollapsed(i));
+                        const value = c.getSecond().getCollapsed(i);
+                        plainText += isText ? Utility.cast(value, String) : DataTypeUtility.valueToString(value);
                     }
                     catch (e)
                     {
                         if (!(e instanceof InvalidImmediateValueException))
                             throw e;
-                        plainText += OutputBuilder.token(vocabularyOf(DataParser), DataParser.INVALID) + OutputBuilder.quoted(e.getInvalid());
+                        plainText += isText ? e.getInvalid() : OutputBuilder.token(vocabularyOf(DataParser), DataParser.INVALID) + OutputBuilder.quoted(e.getInvalid());
                     }
                     firstValueInRow = false;
                 }

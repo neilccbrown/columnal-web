@@ -808,6 +808,8 @@ interface EditState
     // The cell, on the grid:
     readonly pos: CellPosition;
     readonly document: Document;
+    // Whether line breaks can be typed (a Text cell):
+    readonly lineBreaks: boolean;
     // Distinguishes each edit:
     readonly id: number;
 }
@@ -864,7 +866,7 @@ async function startEditing(point: { x: number, y: number } | null, pos: CellPos
     // Java: moveTo, the caret where the point is in the text shown (mapped to the cell's text)
     const shown = point === null ? null : hitTestCell(point, display, row, column);
     const caret = shown === null ? null : Math.min(document.getLength(), display.cellDisplayOnPage(row, column)?.mapCaretPos(shown) ?? shown);
-    editing.value = { display, pos, document, id };
+    editing.value = { display, pos, document, lineBreaks: content.kind !== "error" && content.plain === true, id };
     await nextTick();
     const field = editor.value;
     if (field === null || editing.value?.id !== id)
@@ -1258,6 +1260,7 @@ defineExpose({
             class="cell-editor table-data-cell"
             :document="editing.document"
             :aria-label="editorLabel"
+            :line-breaks="editing.lineBreaks"
             expanded
             :style="editorStyle"
             @focus-lost="editorFocusLost"

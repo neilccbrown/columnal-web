@@ -29,10 +29,10 @@ import { checkProperty } from "../../support/quickcheck.js";
 import { TBasicUtil } from "../../engine/tests-basic/fixtures/data/TBasicUtil.js";
 import { GenRandom } from "../../engine/tests-basic/fixtures/gen/GenRandom.js";
 import { GenTypeAndValueGen } from "../../engine/tests-functions/fixtures/gen/type/GenTypeAndValueGen.js";
-import { textToType } from "../../gui-logic/stf/fixtures/textToType.js";
+import { writeInCell } from "../base/writeInCell.js";
 import { triggerTableHeaderContextMenu } from "../base/clickOnTableHeader.js";
 import { withItemInBounds } from "../base/clickTableLocation.js";
-import { push, write } from "../base/keyboard.js";
+import { push } from "../base/keyboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
 import { closeApp, engineHost, renderApp, savedFile, waitForLoaded, type RenderedApp } from "../fixtures/app.js";
 import { settled } from "../base/settled.js";
@@ -145,7 +145,7 @@ async function changeValue(a: RenderedApp, colA: GenTypeAndValueGen.TypeAndValue
     await push("Enter");
     // Java: enterStructuredValue(type, value, r, deleteAll = true, allowFieldShortcut = false)
     await userEvent.keyboard(isMac() ? "{Meta>}a{/Meta}" : "{Control>}a{/Control}");
-    await write(textToType(colType.getType(), newVal, r, true));
+    await writeInCell(colType.getType(), newVal, r);
     await push("Enter");
     await settled();
     await vi.waitUntil(() => allLoaded(a, tableLength));

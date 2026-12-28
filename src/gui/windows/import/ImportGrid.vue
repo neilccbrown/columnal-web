@@ -5,6 +5,7 @@
 // are made.  The two grids scroll together (Java: ScrollLock.BOTH): scroll is shared.
 import { computed, onMounted, shallowRef, useTemplateRef } from "vue";
 import type { CellContent } from "../../engine/protocol.js";
+import { textSpans } from "../../grid/cellDisplay.js";
 
 export interface GridTable
 {
@@ -124,7 +125,16 @@ defineExpose({
             :class="{ 'has-error': cell.kind !== 'value' }"
             :style="{ left: (at.column + i) * WIDTH + 'px', top: (dataTop + r) * ROW + 'px' }"
           >
-            {{ cell.text }}
+            <template v-if="cell.kind !== 'error' && cell.plain">
+              <span
+                v-for="(span, j) in textSpans(cell.text)"
+                :key="j"
+                :class="span.classes"
+              >{{ span.text }}</span>
+            </template>
+            <template v-else>
+              {{ cell.text }}
+            </template>
           </div>
         </template>
       </template>

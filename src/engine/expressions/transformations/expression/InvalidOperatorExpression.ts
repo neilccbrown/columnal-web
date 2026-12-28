@@ -11,6 +11,7 @@ import { BracketedStatus } from "./BracketedStatus.js";
 import type { ErrorAndTypeRecorder } from "./ErrorAndTypeRecorder.js";
 import type { EvaluateState } from "./EvaluateState.js";
 import { type Expression, NonOperatorExpression } from "./Expressions.js";
+import { InvalidIdentExpression } from "./InvalidIdentExpression.js";
 import type { TypeState } from "./TypeState.js";
 import type { ExpressionVisitor } from "./visitor/ExpressionVisitor.js";
 
@@ -44,8 +45,17 @@ export class InvalidOperatorExpression extends NonOperatorExpression
     {
         if (saveDestination.needKeywords())
             return "@invalidops(" + this.items.map(x => x.save(saveDestination, BracketedStatus.NEED_BRACKETS, renames)).join(", ")+ ")";
-        else
-            return this.items.map(x => x.save(saveDestination, BracketedStatus.NEED_BRACKETS, renames)).join("");
+        // PORT-NOTE: Java bracketed the content of an unclosed bracket, so that reopening "(1+2"
+        // showed "((1+2)".
+        const unclosed = this.isUnclosedBracket();
+        return this.items.map((x, i) => x.save(saveDestination, unclosed && i === 1 ? BracketedStatus.DONT_NEED_BRACKETS : BracketedStatus.NEED_BRACKETS, renames)).join("");
+    }
+
+    // The shape which the editor makes of a bracket with no closing bracket, and its content
+    private isUnclosedBracket(): boolean
+    {
+        const first = this.items[0];
+        return this.items.length === 2 && first instanceof InvalidIdentExpression && (first.getText() === "(" || first.getText() === "[");
     }
 
     public override _test_childMutationPoints(): Pair<Expression, (e: Expression) => Expression>[]

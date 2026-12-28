@@ -36,6 +36,11 @@ export class InvalidIdentExpression extends NonOperatorExpression
         this.text = text;
     }
 
+    public getText(): string
+    {
+        return this.text;
+    }
+
     public override check(_dataLookup: Expression.ColumnLookup, _state: TypeState, _kind: Expression.ExpressionKind, _locationInfo: Expression.LocationInfo, _onError: ErrorAndTypeRecorder): Expression.CheckedExp | null
     {
         // Lexer will have given error so no need for further error:

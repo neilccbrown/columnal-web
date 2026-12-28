@@ -303,7 +303,7 @@ describe("TestExpressionEditorPosition", () =>
     test("testPosIncomplete3", () => checkProperty([new GenRandom()], (r: JavaRandom) => testCaretPositionsAndDisplay(r, "@i", "@i", [0, 1, 2], [0,2]), { trials: 1 }), 120_000);
     test("testPosIncomplete4", () => checkProperty([new GenRandom()], (r: JavaRandom) => testCaretPositionsAndDisplay(r, "@if", "@if  ", [0, 3]), { trials: 1 }), 120_000);
     test("testPosIncomplete5", () => checkProperty([new GenRandom()], (r: JavaRandom) => testCaretPositionsAndDisplay(r, "@if@then@else@endif", "@if  \n  @then  \n  @else  \n@endif ", [0, 3, 8, 13, 19]), { trials: 1 }), 120_000);
-    // Java: @Ignore
-    test.skip("testPosIncomplete6", () => checkProperty([new GenRandom()], (r: JavaRandom) => testCaretPositionsAndDisplay(r, "@iftrue@then(1+2@else3@endif+1", "@if true\n  @then (1 + 2\n  @else 3\n@endif  + 1", [0, 3,4,5,6,7, 12,13,14,15,16, 21,22, 28,29,30], [0, 3,7, 12,13,14,15,16, 21,22, 28,29,30]), { trials: 1 }), 120_000);
+    // Java ignored this: reopening the expression showed "((1 + 2)"
+    test("testPosIncomplete6", () => checkProperty([new GenRandom()], (r: JavaRandom) => testCaretPositionsAndDisplay(r, "@iftrue@then(1+2@else3@endif+1", "@if true\n  @then (1 + 2\n  @else 3\n@endif  + 1", [0, 3,4,5,6,7, 12,13,14,15,16, 21,22, 28,29,30], [0, 3,7, 12,13,14,15,16, 21,22, 28,29,30]), { trials: 1 }), 120_000);
     test("testPosIncompleteCase", () => checkProperty([new GenRandom()], (r: JavaRandom) => testCaretPositionsAndDisplay(r, "@case", "  @case ", [0, 5]), { trials: 1 }), 120_000);
 });

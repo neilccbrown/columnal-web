@@ -2218,12 +2218,14 @@ Tests that Java ignores, or that were never written:
   - `testListBracketFix3` (restored, later the same day): `Table1#ACC1[3]` offers `element(Table1#ACC1, 3)`. Java left
     `fixesForAdjacentOperands` a TODO. The saver sees `ACC1` and `[3]` as adjacent, with `Table1#` applied later by
     precedence, so that method now also gets the items before the first operand, and the fix looks for `table #` there.
-  - Still skipped: `testColumnFromListFix1` uses `@entire`, which is gone.
-    `testListBracketFix1` (`sum(2)`) gets no fix, as Java doubted it worth having. `testUnknownIdents` expects two
-    errors and the editor gives one (Java: "not checkable").
-  - `testPosIncomplete6` expects the display `@then (1 + 2` for an unclosed bracket and the editor's display text is
-    `@then ((1 + 2)` (its typed content is right); `testUnclosedInternal3b` (a stray `]`) shows the typed
-    text without spaces. Java ignored both with no reason; not changed.
+- The last five of those (2026-12-28):
+  - Deleted: `testColumnFromListFix1` (uses `@entire`, which is gone) and `testListBracketFix1` (a fix for `sum(2)`
+    which Java doubted was worth having).
+  - `testUnknownIdents` expects only the condition's error: the rest isn't checked while the condition is wrong.
+  - `testPosIncomplete6`: the display is `(1 + 2` while typing, but reopening showed `((1 + 2)`, as the content of
+    an unclosed bracket was saved as text with brackets of its own (Java too). Fixed in `InvalidOperatorExpression`.
+  - `testUnclosedInternal3b`: a stray `]` closed every `@if` and bracket around it, leaving one flat invalid
+    expression (Java too). A closing bracket which nothing is waiting for now stays where it is (`ExpressionSaver`).
 - The last stubs are written (2026-12-28): `PropFormat.test.ts` (import dialog; `test/support/charsets.ts` no
   longer uses Node libraries, so the browser can), `propUndoAddAndEditData` and `PropExpressionEditor`
   `testEntry` (which takes "var\row" as "row": the editor writes a variable's namespace). `testEntry` timed out

@@ -34,10 +34,6 @@ describe("TestExpressionQuickFixSyntax", () =>
     test("testBracketFix7", () => testFix("1 + 2 + [3 * 4 / 5] + 6", "*", cssClassFor("3 * (4 / 5)"), "1 + 2 + [3 * (4 / 5)] + 6"));
     // Test minuses:
     test("testBracketFix8", () => testFix("@if true @then abs(-5 - -6 * -7) @else 8 @endif", "*", cssClassFor("-5 - (-6 * -7)"), "@if true @then @call function\\\\number\\abs(-5 - (-6 * -7)) @else 8 @endif"));
-    // @Ignore in Java: "Not sure this is a fix worth suggesting when there is only one argument"
-    // If a function takes a list, and the user passes either one item (which is not of list type)
-    // or a tuple, offer to switch to list brackets:
-    test.skip("testListBracketFix1", () => testFix("sum(2)", "2", "", "@call function\\\\sum([2])"));
     // If a function takes a list, and the user passes either one item (which is not of list type)
     // or a tuple, offer to switch to list brackets:
     test("testListBracketFix2", () => testFix("sum(2, 3, 4)", "2", cssClassFor("@call function\\\\number\\sum([2, 3, 4])"), "@call function\\\\number\\sum([2, 3, 4])"));
@@ -48,11 +44,6 @@ describe("TestExpressionQuickFixSyntax", () =>
     // If a column-single-row is used where a list is expected, offer to switch to
     // a whole-column item:
     test("testColumnToListFix1", () => testFix("sum(ACC1)", "ACC1", cssClassFor("table\\\\Table1#ACC1"), "@call function\\\\number\\sum(table\\\\Table1#ACC1)"));
-    // @Ignore in Java: "Not sure if this fix is even worth implementing"
-    // If a column-all-rows is used where a non-list is expected, offer to switch to
-    // a column-single-row item:
-    // Note units aren't right here, but fix should still be offered:
-    test.skip("testColumnFromListFix1", () => testFix("@entire ACC1 + 6", "ACC1", cssClassFor("column\\\\ACC1"), "column\\\\ACC1 + 6"));
     test("testUnmatchedBracketFix1", () => testFix("(1+2", "", ExpressionUtil.makeCssClass(")"), "(1 + 2)"));
     test("testUnmatchedBracketFix2", () => testFix("[1+2", "", ExpressionUtil.makeCssClass("]"), "[1 + 2]"));
     test("testUnmatchedBracketFix3", () => testFix("([0];[1)", "", ExpressionUtil.makeCssClass("]"), "([0] ; [1])"));

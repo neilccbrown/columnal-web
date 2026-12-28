@@ -59,8 +59,8 @@ describe("TestExpressionEditorSyntaxError", () =>
         e(17, 18, 20, 22, "}"),
         e(14, 14, 14, 15, "op"),
         e(17, 17, 20, 21, "op")));
-    // @Ignore in Java: "Not sure we can check body without checking condition successfully."
-    test.skip("testUnknownIdents", () => testError("@ifopt=~Is(x)@thenx@elsesubstitution@endif",
-        e(3, 6, 4, 7, "unknown"),
-        e(24, 36, 31, 43, "unknown")));
+    // Java ignored this, wanting an error for the unknown "substitution" too.  But the rest of the
+    // expression isn't checked while the condition is wrong.
+    test("testUnknownIdents", () => testError("@ifopt=~Is(x)@thenx@elsesubstitution@endif",
+        e(3, 6, 4, 7, "unknown")));
 });

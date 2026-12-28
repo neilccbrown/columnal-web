@@ -182,6 +182,6 @@ describe("TestExpressionEditor", () =>
     test("testUnclosedInternal2", () => testSimple("@invalidops(@unfinished \"(\", (0 + (1+2)))", "(0+(1+2)"));
     test("testUnclosedInternal2b", () => testSimple("0 + @invalidops(@unfinished \"[\", (1+2))", "(0+[1+2)"));
     test("testUnclosedInternal3", () => testSimple("@if @invalidops(function\\\\number\\abs, @unfinished \"(\", 5) @then @invalidops(@unfinished \"[\", 0) @else 1 @endif", "@if abs(5 @then [0 @else 1 @endif"));
-    // Java: @Ignore // TODO
-    test.skip("testUnclosedInternal3b", () => testSimple("@if @invalidops(function\\\\number\\abs, @unfinished \"(\", 5) @then @invalidops(@unfinished \"[\", 0) @else @invalidops(1, @unfinished \"]\") @endif", "@if abs(5 @then [0 @else 1] @endif"));
+    // Java ignored this: the stray "]" broke up the whole @if
+    test("testUnclosedInternal3b", () => testSimple("@if @invalidops(function\\\\number\\abs, @unfinished \"(\", 5) @then @invalidops(@unfinished \"[\", 0) @else @invalidops(1, @unfinished \"]\") @endif", "@if abs(5 @then [0 @else 1] @endif"));
 });

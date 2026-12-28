@@ -389,6 +389,11 @@ export abstract class SaverBase<EXPRESSION extends StyledShowable, SAVER, OP ext
         const saver = this;
         return new class extends SaverBase.Terminator<EXPRESSION, SAVER, KEYWORD, BRACKET_CONTENT>
         {
+            public override isWaitingFor(keyword: KEYWORD): boolean
+            {
+                return expected.includes(keyword);
+            }
+
             public override terminate(makeContent: SaverBase.FetchContent<EXPRESSION, SAVER, BRACKET_CONTENT>, terminator: KEYWORD | null, keywordErrorDisplayer: CanonicalSpan): boolean
             {
                 const termIndex = terminator === null ? -1 : expected.indexOf(terminator);
@@ -710,6 +715,12 @@ export namespace SaverBase
          * @return true if the keyword matched and was consumed (always true if forceConsume was true), false if it didn't match and wasn't saved.
          */
         public abstract terminate(makeContent: FetchContent<EXPRESSION, SAVER, BRACKET_CONTENT>, terminator: KEYWORD | null, keywordErrorDisplayer: CanonicalSpan): boolean;
+
+        // Whether this is one of the keywords which the scope is waiting for
+        public isWaitingFor(_keyword: KEYWORD): boolean
+        {
+            return false;
+        }
     }
 
     // Op is typically an enum so we can't identity-hash-map it to a node, hence this wrapper

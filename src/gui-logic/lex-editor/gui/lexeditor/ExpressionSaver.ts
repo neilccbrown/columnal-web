@@ -241,6 +241,14 @@ export class ExpressionSaver extends SaverBase<Expression, ExpressionSaver, Op, 
         {
             this.currentScopes.push(new SaverBase.Scope<Expression, Op, Keyword, BracketContent>(errorDisplayer, new FunctionParamThen(this, errorDisplayer)));
         }
+        // PORT-NOTE: Java closed every scope on reaching a closing bracket which none of them was
+        // waiting for, so a stray one broke up the whole expression around it.  It is kept where it is.
+        else if ((keyword === Keyword.CLOSE_ROUND || keyword === Keyword.CLOSE_SQUARE)
+            && this.currentScopes.length > 1 && !this.currentScopes.some(s => s.terminator.isWaitingFor(keyword)))
+        {
+            this.locationRecorder.addErrorAndFixes(errorDisplayer, StyledString.concat(StyledString.s("Unexpected "), keyword.toStyledString()), []);
+            this.peekScope().items.push(Either.left(this.record<Expression>(errorDisplayer, new InvalidIdentExpression(keyword.getContent()))));
+        }
         else
         {
             let consumed = false;
@@ -507,6 +515,11 @@ export class ExpressionSaver extends SaverBase<Expression, ExpressionSaver, Op, 
         const saver = this;
         return new class extends SaverBase.Terminator<Expression, ExpressionSaver, Keyword, BracketContent>
         {
+            public override isWaitingFor(keyword: Keyword): boolean
+            {
+                return choices.some(c => c.keyword === keyword);
+            }
+
             public override terminate(makeContent: SaverBase.FetchContent<Expression, ExpressionSaver, BracketContent>, terminator: Keyword | null, keywordErrorDisplayer: CanonicalSpan): boolean
             {
                 const brackets = saver.miscBrackets(CanonicalSpan.fromTo(start, keywordErrorDisplayer));

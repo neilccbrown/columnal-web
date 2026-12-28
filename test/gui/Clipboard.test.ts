@@ -56,3 +56,18 @@ describe("writeClipboardLater", () =>
         expect((await readClipboard()).text).toBe("before");
     });
 });
+
+describe("Columnal's content kept by the page (Firefox and Safari)", () =>
+{
+    // (Chromium puts it on the clipboard, so there this passes without the page keeping it)
+    test("a copy too big for localStorage isn't hidden by the copy before", async () =>
+    {
+        await writeClipboardLater(Promise.resolve(CONTENT));
+        // (Bigger than any browser's localStorage allows)
+        const records = "r".repeat(12_000_000);
+        await writeClipboardLater(Promise.resolve({ "text/plain": "big", "application/records": records }));
+        const got = await readClipboard();
+        expect(got.text).toBe("big");
+        expect(got.records?.length).toBe(records.length);
+    });
+});

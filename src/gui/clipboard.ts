@@ -48,7 +48,16 @@ function keep(kept: Kept | null): void
     }
     catch
     {
-        // (Too big, or no storage: it is kept in this tab)
+        // (Too big, or no storage: it is kept in this tab, and what was stored before must go, as it is
+        // read first)
+        try
+        {
+            localStorage.removeItem(KEPT_KEY);
+        }
+        catch
+        {
+            // (No storage)
+        }
     }
 }
 

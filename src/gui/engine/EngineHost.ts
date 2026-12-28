@@ -1272,6 +1272,7 @@ export class EngineHost implements EngineApi
                         for (let i = 0; i < length; i++)
                         {
                             let stringVersion: string;
+                            let typed = false;
                             try
                             {
                                 stringVersion = DataTypeUtility.valueToString(c.getType().getCollapsed(i));
@@ -1281,13 +1282,16 @@ export class EngineHost implements EngineApi
                                 if (!(e instanceof InvalidImmediateValueException))
                                     throw e;
                                 stringVersion = e.getInvalid();
+                                typed = true;
                             }
                             // Now turn String back into the new type:
                             const text = stringVersion.trim();
-                            // As a file's value, or failing that as typed into a cell (e.g. a time with PM)
+                            // As a file's value, or failing that, for text which was typed and not valid,
+                            // as typed into a cell (e.g. a time with PM).  Not for a valid value of the old
+                            // type: a number read so as text would gain quotes, and couldn't be changed back.
                             // PORT-NOTE: Java only read it as in a file, so such a value stayed invalid
                             const loaded = columnDetails.dataType.loadSingleItem(text);
-                            newValues.push(loaded.either(_ => recogniseValue(columnDetails.dataType, text), _ => loaded));
+                            newValues.push(typed ? loaded.either(_ => recogniseValue(columnDetails.dataType, text), _ => loaded) : loaded);
                         }
                         return ColumnUtility.makeImmediateColumn(columnDetails.dataType, c.getName(), newValues, columnDetails.defaultValue);
                     }

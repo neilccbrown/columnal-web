@@ -122,3 +122,20 @@ test("changing a column's type reads its values as typed into a cell", async () 
     // (The change saved before the app is closed)
     await settled();
 });
+
+// Only what was typed is read as typed into a cell: a value of the old type which became text would gain
+// quotes, and then couldn't be changed back
+test("changing a column's type to text and back keeps its values", async () =>
+{
+    const a = await start();
+    const client = a.mainWindow()!.engine.client;
+    const change = async (type: string, defaultValue: string): Promise<void> =>
+    {
+        const display = a.mainWindow()!.grid()!.displays().find(d => d.info.id === "T")!;
+        expect(await client.request("editColumn", "T", display.info.version, "A", { columnName: "A", type, defaultValue })).toBeNull();
+        await settled();
+    };
+    await change("Text", "\"\"");
+    await change("Number", "0");
+    expect([value(a, "T", 0, "A"), value(a, "T", 1, "A")]).toEqual(["2", "1"]);
+});

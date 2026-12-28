@@ -85,3 +85,10 @@ test("renaming an Aggregate's own column renames it in later tables", async () =
     await vi.waitUntil(() => engineHost(a).tableManager.getSingleTableOrNull(tableId("C")) !== null && columns(a, "C").join() === "B,D,Sum", { timeout: 5000 });
     expect(table(a, "C").getData().getColumn(new ColumnId("D")).getType().getCollapsed(0)).toBeDefined();
 });
+
+test("renaming a column which no later table uses replaces it", async () =>
+{
+    const a = await startChain();
+    expect(await a.mainWindow()!.engine.client.request("setCalculateColumn", "C2", "E", "Sum", "column\\\\A", "UNNEEDED")).toBeNull();
+    await vi.waitUntil(() => engineHost(a).tableManager.getSingleTableOrNull(tableId("C2")) !== null && columns(a, "C2").join() === "A,B,D,Sum", { timeout: 5000 });
+});

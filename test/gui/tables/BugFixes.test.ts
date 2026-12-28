@@ -119,4 +119,6 @@ test("changing a column's type reads its values as typed into a cell", async () 
     expect(await client.request("editColumn", "T", display.info.version, "A", { columnName: "A", type: "Time", defaultValue: "00:00:00" })).toBeNull();
     await vi.waitUntil(() => value(a, "T", 0, "A") === "15:00:00", { timeout: 5000 });
     expect(value(a, "T", 1, "A")).toBe("15:30:00");
+    // (The change saved before the app is closed)
+    await settled();
 });

@@ -893,14 +893,15 @@ export class EngineHost implements EngineApi
     }
 
     // Before a change to a Calculate's or Aggregate's own column which renames it: renames it, so that
-    // later tables use the new name, or says why not.  Returns the table as it then is.
+    // later tables use the new name, or says why not.  Returns the table as it then is, and the column's
+    // name in it (the new one only if it was renamed here).
     // PORT-NOTE: bug fix.  Java left later tables using the old name.
-    private renameOwnColumn<T extends Calculate | Aggregate>(id: string, table: T, oldColumn: string | null, newColumn: string): { readonly table: T, readonly refused: string | null }
+    private renameOwnColumn<T extends Calculate | Aggregate>(id: string, table: T, oldColumn: string | null, newColumn: string): { readonly table: T, readonly name: string | null, readonly refused: string | null }
     {
         if (oldColumn === null || oldColumn === newColumn || !isUsed(this.tableManager, table))
-            return { table, refused: null };
+            return { table, name: oldColumn, refused: null };
         const refused = this.renameColumnFrom(table, new ColumnId(oldColumn), new ColumnId(newColumn));
-        return { table: (this.tables.get(id)?.table ?? table) as T, refused };
+        return { table: (this.tables.get(id)?.table ?? table) as T, name: refused === null ? newColumn : oldColumn, refused };
     }
 
     // Renames a column in the table where it starts and all after it, or returns why it can't
@@ -932,8 +933,8 @@ export class EngineHost implements EngineApi
             const loaded = this.loadExpression(expression);
             const own = oldColumn !== null && mgr.getSingleTableOrNull(calc.getSrcTableId())?.getData().getColumnOrNull(new ColumnId(oldColumn)) == null;
             // (A column which was replacing one of the source's: later tables keep that one)
-            const { table: current, refused } = own ? this.renameOwnColumn(id, calc, oldColumn, newColumn) : { table: calc, refused: null };
-            const replaced = oldColumn === null ? null : new ColumnId(own && refused === null ? newColumn : oldColumn);
+            const { table: current, name, refused } = own ? this.renameOwnColumn(id, calc, oldColumn, newColumn) : { table: calc, name: oldColumn, refused: null };
+            const replaced = name === null ? null : new ColumnId(name);
             const newCols = Utility.appendToMap(current.getCalculatedColumns(), new ColumnId(newColumn), loaded, replaced);
             const toCalculate = new HashMap<ColumnId, Expression>();
             newCols.forEach((v, k) => toCalculate.set(k, v));
@@ -975,8 +976,8 @@ export class EngineHost implements EngineApi
             const newColumnId = new ColumnId(newColumn);
             const loaded = this.loadExpression(expression);
             const newSplitBy = splitBy.map(c => new ColumnId(c));
-            const { table: current, refused } = this.renameOwnColumn(id, agg, oldColumn, newColumn);
-            const replaced = oldColumn === null ? null : new ColumnId(refused === null ? newColumn : oldColumn);
+            const { table: current, name, refused } = this.renameOwnColumn(id, agg, oldColumn, newColumn);
+            const replaced = name === null ? null : new ColumnId(name);
             const oldColumns = current.getColumnExpressions();
             const newCols = oldColumn === null ? [...oldColumns, new Pair(newColumnId, loaded)]
                 : oldColumns.map(c => c.getFirst().equals(replaced) ? new Pair(newColumnId, loaded) : c);

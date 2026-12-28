@@ -69,7 +69,7 @@ describe("Text cells", () =>
         }
     });
 
-    test("typing is stored literally, and Shift+Enter types a line break", async () =>
+    test("typing is stored literally, and Shift+Enter or Alt+Enter types a line break", async () =>
     {
         const { grid, display, text, unmount } = await open();
         try
@@ -78,6 +78,11 @@ describe("Text cells", () =>
             await userEvent.keyboard("{Enter}");
             await userEvent.keyboard("  \"a^n {Shift>}{Enter}{/Shift}b {Enter}");
             await vi.waitUntil(() => text(0, 0) === "  \"a^n \nb ");
+
+            await keyboardMoveToTableCell(grid.grid, display(), 2, 0);
+            await userEvent.keyboard("{Enter}");
+            await userEvent.keyboard("c{Alt>}{Enter}{/Alt}d{Enter}");
+            await vi.waitUntil(() => text(2, 0) === "c\nd");
         }
         finally
         {

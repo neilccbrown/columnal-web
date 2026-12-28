@@ -122,6 +122,7 @@ export function explanationInfo(explanation: Explanation, srcTableId: TableId): 
             segments.push({
                 text,
                 classes: [...target.classes],
+                style: Object.fromEntries(target.inlineStyles),
                 link: link === null ? null : { table: link.location.tableId.getRaw(), column: link.location.columnId?.getRaw() ?? null, row: link.location.rowIndex },
                 highlight: highlight === null ? null : highlights.indexOf(highlight),
                 full,

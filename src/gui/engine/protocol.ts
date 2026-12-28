@@ -160,6 +160,8 @@ export interface ExplanationSegment
 {
     readonly text: string;
     readonly classes: readonly string[];
+    // CSS of the styles which have no class, such as a string literal's monospace font
+    readonly style: Readonly<Record<string, string>>;
     readonly link: { readonly table: string, readonly column: string | null, readonly row: number | null } | null;
     readonly highlight: number | null;
     readonly full: string | null;

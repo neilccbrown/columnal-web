@@ -10,6 +10,6 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["vite/client"]
   },
-  "include": ["test/gui/**/*.ts", "src/**/*.ts", "src/**/*.vue", "test/engine/**/fixtures/**/*.ts", "test/gui-logic/**/fixtures/**/*.ts", "test/gui-logic/lex-editor/EditorHarness.ts", "test/gui-logic/lex-editor/*TestUtil.ts", "test/support/**/*.ts"],
+  "include": ["test/gui/**/*.ts", "src/**/*.ts", "src/**/*.vue", "test/engine/**/fixtures/**/*.ts", "test/gui-logic/**/fixtures/**/*.ts", "test/gui-logic/lex-editor/EditorHarness.ts", "test/gui-logic/lex-editor/*TestUtil.ts", "test/support/**/*.ts", "scripts/mcp/view/**/*.ts", "scripts/mcp/ProjectFile.ts"],
   "exclude": ["test/support/**/*.test.ts"]
 }

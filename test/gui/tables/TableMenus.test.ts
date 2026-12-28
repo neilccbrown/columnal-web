@@ -341,6 +341,21 @@ test("editing a column starts from its own default value, which OK keeps", async
     expect(after.getData().getColumns()[0]!.getDefaultValue()!.toString()).toBe("7");
 });
 
+test("an add-column arrow is only as wide as a row label of three digits, not the column it is in", async () =>
+{
+    await start();
+    const arrow = await vi.waitUntil(() => headerArrow("T"));
+    const label = document.createElement("span");
+    label.style.cssText = "position: absolute; font-family: var(--font-mono); font-size: var(--row-label-font-size)";
+    label.textContent = "000";
+    document.body.append(label);
+    const digits = label.getBoundingClientRect().width;
+    label.remove();
+    // (3ch and 8px)
+    expect(Math.abs(arrow.getBoundingClientRect().width - (digits + 8))).toBeLessThan(1);
+    expect(arrow.getBoundingClientRect().width).toBeLessThan(50);
+});
+
 // The table's add-column arrow by its header row: the one just right of the table's element
 function headerArrow(id: string): HTMLElement | undefined
 {

@@ -105,6 +105,7 @@ function auxClicked(e: MouseEvent): void
       v-else-if="part.segment.link !== null"
       class="styled-text"
       :class="[part.segment.classes, { highlight: isHighlighted(part.segment) }]"
+      :style="part.segment.style"
       :title="t('click.to.view')"
       @click.prevent="emit('jump', part.segment.link)"
       @mouseenter="hover(part.segment, true)"
@@ -113,6 +114,7 @@ function auxClicked(e: MouseEvent): void
       v-else-if="part.segment.full !== null"
       class="styled-text"
       :class="[part.segment.classes, { highlight: isHighlighted(part.segment) }]"
+      :style="part.segment.style"
       role="button"
       tabindex="0"
       :aria-expanded="expanded.has(i)"
@@ -126,6 +128,7 @@ function auxClicked(e: MouseEvent): void
       v-else
       class="styled-text"
       :class="[part.segment.classes, { highlight: isHighlighted(part.segment) }]"
+      :style="part.segment.style"
       @mouseenter="hover(part.segment, true)"
       @mouseleave="hover(part.segment, false)"
     >{{ part.segment.text }}</span></template></span>

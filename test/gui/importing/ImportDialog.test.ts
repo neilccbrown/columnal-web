@@ -44,6 +44,16 @@ describe("Importing a text file", () =>
         await vi.waitUntil(() => a.mainWindow()!.grid()!.displays().find(d => d.info.id === "people")?.getPosition().equals(TARGET) === true, { timeout: 5000 });
     });
 
+    test("the preview marks a Text column's empty text and outer spaces", async () =>
+    {
+        const a = await start();
+        await importFile(a, "marks.csv", "Name,Age\nBob,41\n  Alice ,30\n,25\n");
+        await vi.waitUntil(() => cells(".import-dest-grid").length === 3, { timeout: 5000 });
+        const preview = (selector: string): (string | null)[] => [...document.querySelectorAll(`.import-dest-grid ${selector}`)].map(e => e.textContent);
+        expect(preview(".stf-text-space")).toEqual(["  ", " "]);
+        expect(preview(".stf-text-empty")).toEqual([""]);
+    });
+
     test("Cancel imports nothing; Enter and Escape don't close it", async () =>
     {
         const a = await start();

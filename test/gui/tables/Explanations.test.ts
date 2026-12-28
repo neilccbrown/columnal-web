@@ -137,6 +137,16 @@ describe("A cell's \"Why?\"", () =>
         await vi.waitUntil(() => second!.textContent!.startsWith("0.14285714285714285714"));
     });
 
+    test("a string literal is in a monospace font", async () =>
+    {
+        await withTransformations(mgr => mgr.record(new Calculate(mgr, at("R", 14, 9), tableId("T"), new HashMap([[new ColumnId("D"), parse(mgr, "column\\\\B ; \"!\"")]]))));
+        await why("R", 0, 2);
+        const spans = [...document.querySelectorAll<HTMLElement>(".explanation-flow span")].filter(s => s.textContent === "\"!\"");
+        expect(spans.length).toBeGreaterThan(0);
+        expect(spans.some(s => getComputedStyle(s).fontFamily === "monospace")).toBe(true);
+        expect(getComputedStyle(document.querySelector(".explanation-flow")!).fontFamily).not.toBe("monospace");
+    });
+
     test("a long list is shortened, and shown in full when clicked", async () =>
     {
         const numbers = Array.from({ length: 12 }, (_, i) => String(i + 1));

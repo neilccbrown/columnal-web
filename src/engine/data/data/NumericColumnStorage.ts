@@ -76,7 +76,8 @@ export class NumericColumnStorage extends SparseErrorColumnStorage<Decimal> impl
     // Stores n at index, or at the end if index is null.
     private addDecimal(index: number | null, n: Decimal): void
     {
-        const isExact = n.isInteger() && n.abs().lte(MAX_EXACT);
+        // (The exponent, under 15 for anything below 10^15, saves making two Decimals to compare)
+        const isExact = n.isInteger() && (n.e < 15 || n.abs().lte(MAX_EXACT));
         if (!isExact && this.decimals === null)
             this.decimals = new Array<Decimal | null>(this.numbers.length).fill(null);
         if (index === null)
@@ -215,7 +216,6 @@ export class NumericColumnStorage extends SparseErrorColumnStorage<Decimal> impl
     public _addAll(items: Iterable<Either<string, Decimal>>): number
     {
         let count = 0;
-        // TODO this could be improved rather than calling add lots of times
         for (const item of items)
         {
             this.add(item.either(err =>

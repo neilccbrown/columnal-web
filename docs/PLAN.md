@@ -2191,12 +2191,16 @@ Type system and engine gaps:
   column's type); sending errors back (`Utility.report`; there is nowhere to send them).
 - Fixed (2026-12-27): the help for `from text` told the reader to use a "date from string" function, which
   doesn't exist (Java's `ToTemporalFunction.fromString` is not registered).
-- Smaller: type-variable substitutions for `IdentTypeExpression.ts:38`; a styled string (`:822`).
+- Smaller: a styled string (`:822`). Type-variable substitutions for `IdentTypeExpression.ts:38` wait for the
+  type literal design: a type literal has no type variables in scope (declarations use `toJellyType`).
 - Utility: the delay is wrong if the delay feature is used
   (`Workers.ts:36`). The last column in `readColumnChunk` is handled (checked 2026-12-27,
   `ReadColumnChunk.test.ts`).
-- Performance and cleanup: `BigDecimalMath.ts:178` special cases; fewer `add`
-  calls (`NumericColumnStorage.ts:218`); the signature in its own file (`FunctionDefinition.ts:121`).
+- Performance and cleanup (looked at 2026-12-28): adding a number to a column is about 5 times faster, as whole
+  numbers are no longer checked by making two `Decimal`s (the TODO about calling `add` for each was not where
+  the time went). Left alone: `BigDecimalMath.ts:178` special cases (little to gain, and they could change
+  rounding); the signature in its own file (`FunctionDefinition.ts`), as it would differ from what Java's
+  stylesheet writes, which `Funcdoc.test.ts` checks.
 - Done (2026-12-27, the owner's choice): the text functions Java left out are back, with help: `left`, `right`,
   `middle`, `within` and `positions within` (which counts from 1, not Java's 0, and finds an empty text
   nowhere). A list of more than 10 items in an explanation shows the first 10, then "…", and is shown in full

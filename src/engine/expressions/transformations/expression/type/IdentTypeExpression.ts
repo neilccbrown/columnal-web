@@ -35,7 +35,8 @@ export class IdentTypeExpression extends TypeExpression
 
     public override toDataType(typeManager: TypeManager): DataType | null
     {
-        // TODO pass in type variable subsitutions to this method
+        // TODO type variables can't be used here (in a type literal), only in a declaration's type, which uses
+        // toJellyType.  Nothing has substitutions to pass until type literals are designed (with their GADT).
         try
         {
             const typeDefinition = typeManager.lookupDefinition(new TypeId(this.value));

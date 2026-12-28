@@ -118,7 +118,7 @@ export abstract class FunctionDefinition implements StandardFunctionDefinition
         const key = funcDocKey;
         try
         {
-            // TODO move the signature to its own file?
+            // (The signature, the parameters' names, is in the types file, as Java's stylesheet writes it.)
             const sigKey = key + ":sig";
             return new FunctionDefinition.Details(
                 getString(FUNCTION_MINIS, key),

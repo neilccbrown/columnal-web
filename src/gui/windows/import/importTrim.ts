@@ -161,6 +161,12 @@ export class TrimUndo
         }
     }
 
+    /** Forgets them (when the data they were areas of is replaced). */
+    public clear(): void
+    {
+        this.recent.length = 0;
+    }
+
     /** Java: undoSelectionChange's pollLast. */
     public pop(): ImportTrim | null
     {

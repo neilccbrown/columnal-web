@@ -66,6 +66,11 @@
         this is fixed.  If there is a varying number of columns
             then you must specify the current number.</p></full>
     </help>
+    <help id="sheet" title="Sheet">
+        <short>Which of the spreadsheet's sheets to import.</short>
+        <full><p>A spreadsheet can have several sheets.  One is imported at a time: to import
+            several, import the file once for each.  Hidden and empty sheets are not listed.</p></full>
+    </help>
     <help id="separator" title="Column Separator">
         <short>The character used to separate columns in the file.</short>
         <full><p>The columns in each row need to be separated by a particular

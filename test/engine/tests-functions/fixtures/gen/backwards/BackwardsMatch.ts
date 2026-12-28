@@ -7,9 +7,10 @@ import { FunctionList } from "../../../../../../src/engine/functions/transformat
 import { Decimal, ONE } from "../../../../../../src/engine/java/JavaBigDecimal.js";
 import { javaShuffle } from "../../../../../../src/engine/java/JavaCollections.js";
 import { JavaRandom } from "../../../../../../src/engine/java/JavaRandom.js";
+import { ChronoUnit, type LocalDate } from "../../../../../../src/engine/java/time/JavaTime.js";
 import { DataType, SpecificDataTypeVisitor, type DataTypeVisitor, type TagType } from "../../../../../../src/engine/types/data/datatype/DataType.js";
 import { DataTypeUtility } from "../../../../../../src/engine/types/data/datatype/DataTypeUtility.js";
-import type { DateTimeInfo } from "../../../../../../src/engine/types/data/datatype/DateTimeInfo.js";
+import { DateTimeInfo } from "../../../../../../src/engine/types/data/datatype/DateTimeInfo.js";
 import type { NumberInfo } from "../../../../../../src/engine/types/data/datatype/NumberInfo.js";
 import type { TypeId } from "../../../../../../src/engine/types/data/datatype/TypeId.js";
 import { TypeManager } from "../../../../../../src/engine/types/data/datatype/TypeManager.js";
@@ -121,10 +122,25 @@ export class BackwardsMatch extends BackwardsProvider
                     IdentExpression.load(name), parent.make(DataType.TEXT, targetValue, 1), IdentExpression.load(name))];
             }
 
-            public date(_dateTimeInfo: DateTimeInfo): ExpressionMaker[]
+            public date(dateTimeInfo: DateTimeInfo): ExpressionMaker[]
             {
-                // TODO include date manipulation
-                return [];
+                // A date variable, moved by the number of days to the target:
+                if (dateTimeInfo.getType() !== DateTimeInfo.DateTimeType.YEARMONTHDAY)
+                    return [];
+                const dateVar = outer.findVarOfType(t => t.equals(targetType));
+                if (dateVar === null)
+                    return [];
+                const functions = FunctionList.getFunctionLookup(parent.getTypeManager().getUnitManager());
+                const day = parent.getTypeManager().getUnitManager().loadUse("day");
+                const from = dateVar.value as unknown as LocalDate;
+                const days = from.until(targetValue as unknown as LocalDate, ChronoUnit.DAYS);
+                const number = (n: number): Expression => new NumericLiteral(new Decimal(n), parent.makeUnitExpression(day));
+                return [
+                    () => new CallExpression(functions, "add days", IdentExpression.load(dateVar.name), number(days)),
+                    // (The same, the number of days being worked out from the two dates:)
+                    () => new CallExpression(functions, "add days", IdentExpression.load(dateVar.name),
+                        new CallExpression(functions, "days between", IdentExpression.load(dateVar.name), parent.make(targetType, targetValue, 1))),
+                ];
             }
 
             public bool(): ExpressionMaker[]

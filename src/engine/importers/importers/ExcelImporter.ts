@@ -13,6 +13,7 @@ import { ColumnId } from "../../identifiers/id/ColumnId.js";
 import { decimalFromDouble } from "../../java/JavaBigDecimal.js";
 import { javaListGet } from "../../java/JavaCollections.js";
 import type { JavaFile } from "../../java/JavaFile.js";
+import { SimpleObjectProperty } from "../../java/JavaFXBeans.js";
 import { LocalDate } from "../../java/time/JavaTime.js";
 import { Pair } from "../../utility-adt/utility/adt/Pair.js";
 import type { SimulationConsumerNoError } from "../../utility-functional/utility/function/simulation/SimulationConsumerNoError.js";
@@ -20,8 +21,11 @@ import type { SimulationSupplier } from "../../utility-functional/utility/functi
 import { ErrorHandler } from "../../utility/log/ErrorHandler.js";
 import { IdentifierUtility } from "../../utility/utility/IdentifierUtility.js";
 import { TranslationUtility } from "../../utility/utility/TranslationUtility.js";
+import { UnitType } from "../../utility/utility/UnitType.js";
 import { Workers } from "../../utility/utility/Workers.js";
+import { ChoiceDetails } from "./ChoiceDetails.js";
 import type { GuessFormat } from "./GuessFormat.js";
+import type { ImportChoice } from "./gui/ImporterGUI.js";
 import type { Importer } from "./Importer.js";
 import type { ImporterDialogs } from "./ImporterDialogs.js";
 import { ImporterUtility } from "./ImporterUtility.js";
@@ -43,10 +47,10 @@ export class ExcelImporter implements Importer
 
     public importFile(dialogs: ImporterDialogs, mgr: TableManager, destination: CellPosition, src: JavaFile, _origin: URL, recordLoadedTable: SimulationConsumerNoError<DataSource>): void
     {
-        let vals: string[][];
+        let sheets: readonly ExcelImporter.Sheet[];
         try
         {
-            vals = this.readFirstSheet(src);
+            sheets = this.readSheets(src);
         }
         catch (e)
         {
@@ -58,14 +62,14 @@ export class ExcelImporter implements Importer
             throw e;
         }
 
-        const importInfo = ExcelImporter.makeImport(mgr, vals);
+        const importInfo = ExcelImporter.makeSheetImport(mgr, sheets);
 
         dialogs.showImportChoices(src.getName(), importInfo, outcome =>
         {
             if (outcome !== null)
             {
                 const outcomeNonNull = outcome;
-                const makeDataSource: SimulationSupplier<DataSource> = () => new ImmediateDataSource(mgr, outcomeNonNull.getInitialLoadDetails(destination), ImporterUtility.makeEditableRecordSet(mgr.getTypeManager(), outcomeNonNull.getFormat().trim.trim(vals), outcomeNonNull.getFormat().columnInfo));
+                const makeDataSource: SimulationSupplier<DataSource> = () => new ImmediateDataSource(mgr, outcomeNonNull.getInitialLoadDetails(destination), ImporterUtility.makeEditableRecordSet(mgr.getTypeManager(), outcomeNonNull.getFormat().trim.trim(outcomeNonNull.getFormat().vals), outcomeNonNull.getFormat().columnInfo));
                 Workers.onWorkerThread("Loading " + src.getName(), Workers.Priority.LOAD_FROM_DISK, () => ErrorHandler.getErrorHandler().alertOnError_(TranslationUtility.getString("error.importing.excel"), () =>
                 {
                     const dataSource = makeDataSource();
@@ -76,18 +80,47 @@ export class ExcelImporter implements Importer
     }
 
     /**
-     * Reads the values of the first sheet of the workbook, as text, with the value of a merged
-     * cell in each cell of the merged region.  The rows are rectangular, with blank rows removed.
+     * The sheets which can be imported, each with its values: those which are shown (not hidden) and have
+     * something in them, in the workbook's order.  If there are none, the first sheet.
      *
      * PORT-NOTE: split out of importFile (which then shows the import dialog), so that it can be
      * tested without the GUI.  Throws InvalidFormatException if the file can't be read (Java:
-     * IOException or InvalidFormatException, which importFile ignores).
+     * IOException or InvalidFormatException, which importFile ignores).  Java only ever imported the
+     * first sheet; here the import dialog offers a choice.
      */
-    public readFirstSheet(src: JavaFile): string[][]
+    public readSheets(src: JavaFile): ExcelImporter.Sheet[]
     {
         const workbook = ExcelImporter.readWorkbook(src.readAllBytes());
-        // TODO offer sheet list as import choice
-        const datatypeSheet = workbook.Sheets[workbook.SheetNames[0]!]!;
+        const sheets: ExcelImporter.Sheet[] = [];
+        workbook.SheetNames.forEach((name, index) =>
+        {
+            if ((workbook.Workbook?.Sheets?.[index]?.Hidden ?? 0) !== 0)
+                return;
+            const vals = this.readSheet(workbook, name);
+            if (vals.length > 0)
+                sheets.push({ name, vals });
+        });
+        if (sheets.length === 0)
+        {
+            const name = workbook.SheetNames[0]!;
+            sheets.push({ name, vals: this.readSheet(workbook, name) });
+        }
+        return sheets;
+    }
+
+    /** The values of the first of readSheets' sheets (the one the import dialog shows at first). */
+    public readFirstSheet(src: JavaFile): string[][]
+    {
+        return this.readSheets(src)[0]!.vals;
+    }
+
+    /**
+     * The values of a sheet of the workbook, as text, with the value of a merged
+     * cell in each cell of the merged region.  The rows are rectangular, with blank rows removed.
+     */
+    private readSheet(workbook: XLSX.WorkBook, sheetName: string): string[][]
+    {
+        const datatypeSheet = workbook.Sheets[sheetName]!;
         const date1904 = workbook.Workbook?.WBProps?.date1904 === true;
 
         const vals: string[][] = [];
@@ -192,6 +225,34 @@ export class ExcelImporter implements Importer
                     return ExcelImporter.excelColumnName(index);
             }
         }(numSrcColumns, mgr, vals);
+    }
+
+    /**
+     * The import for the import dialog of a workbook's sheets (as given by readSheets): with more than
+     * one, a choice of which to import, its source format being the sheet's name.
+     */
+    public static makeSheetImport(mgr: TableManager, sheets: readonly ExcelImporter.Sheet[]): GuessFormat.Import<string, ExcelImporter.SheetImportInfo>
+    {
+        const format = new SimpleObjectProperty<string | null>(sheets[0]!.name);
+        const imports = new Map(sheets.map(s => [s.name, { vals: s.vals, plain: ExcelImporter.makeImport(mgr, s.vals) }] as const));
+        const choices: readonly ImportChoice[] = sheets.length < 2 ? [] : [{
+            kind: "pick",
+            details: new ChoiceDetails<string>("guess.sheet", "guess-format/sheet", sheets.map(s => s.name), null) as ChoiceDetails<unknown>,
+            choice: format as SimpleObjectProperty<unknown>,
+            // Each sheet has its own area:
+            newData: true,
+        }];
+        return {
+            getChoices: () => choices,
+            currentSrcFormat: () => format,
+            loadSource: sheet => imports.get(sheet)!.plain.loadSource(UnitType.UNIT),
+            loadDest: (sheet, trim) =>
+            {
+                const { vals, plain } = imports.get(sheet)!;
+                const dest = plain.loadDest(UnitType.UNIT, trim);
+                return new Pair({ vals, columnInfo: dest.getFirst().columnInfo, trim: dest.getFirst().trim }, dest.getSecond());
+            },
+        };
     }
 
     protected setValue(vals: string[][], rowIndex: number, columnIndex: number, val: string): void
@@ -324,6 +385,18 @@ export class ExcelImporter implements Importer
 
 export namespace ExcelImporter
 {
+    export interface Sheet
+    {
+        readonly name: string;
+        readonly vals: string[][];
+    }
+
+    /** What the import dialog gives: the chosen sheet's values, and how to import them. */
+    export interface SheetImportInfo extends ImportPlainTable.PlainImportInfo
+    {
+        readonly vals: readonly (readonly string[])[];
+    }
+
     /** org.apache.poi.openxml4j.exceptions.InvalidFormatException (or an IOException reading the file) */
     export class InvalidFormatException extends Error
     {

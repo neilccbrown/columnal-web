@@ -41,7 +41,9 @@ dialogs, for the engine), `src/engine/importers/importers/gui/ImporterGUI.ts` (t
   "" option, "None", or an empty text); with no "Other...", the first option is chosen. (Java showed the
   first option, while the choice stayed; fixed.) A text file's: "Encoding", "Column separator", "Column quote" (one character). An HTML table's:
   "Remove leading/trailing spaces from values" (checked), and for a page from Wikipedia, "Remove Wikipedia
-  footnotes". Excel and R files have none.
+  footnotes". R files have none. An Excel file with more than one sheet
+  that can be imported (not hidden, not empty) has "Sheet" (Java only imported the first); changing it
+  shows that sheet, with the area guessed for it, and forgets the earlier areas "Undo area" would go back to.
 - Below, "Original data" → "Imported preview", and the two side by side, scrolling together, with a divider
   between them (Java: a `SplitPane`), in the middle at first, which can be dragged (each side keeps at least
   5% of the width), or moved by the arrow keys once focused (a separator): the original

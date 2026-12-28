@@ -50,6 +50,14 @@ export class BackwardsTemporal extends BackwardsProvider
                 const t = DataType.date(new DateTimeInfo(convertAndType.getSecond()));
                 deep.push(() => this.call(convertAndType.getFirst(), this.parent.make(t, this.makeTemporalToMatch(convertAndType.getSecond(), targetValue as TemporalAccessor), maxLevels - 1)));
                 const target = targetValue as unknown as LocalDate;
+                // Add days to a date that many days earlier (or later, if negative):
+                deep.push(() =>
+                {
+                    const days = this.r.nextInt(-1000, 1000);
+                    return this.call("add days",
+                        this.parent.make(targetType, v(target.minusDays(days)), maxLevels - 1),
+                        this.parent.make(DataType.number(new NumberInfo(this.getUnit("day"))), num(days), maxLevels - 1));
+                });
                 deep.push(() => this.call("date from ymd",
                         this.parent.make(DataType.number(new NumberInfo(this.getUnit("year"))), num(target.year()), maxLevels - 1),
                         this.parent.make(DataType.number(new NumberInfo(this.getUnit("month"))), num(target.monthValue()), maxLevels - 1),

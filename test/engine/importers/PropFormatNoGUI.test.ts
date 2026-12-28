@@ -175,4 +175,21 @@ describe("PropFormat (non-GUI)", () =>
                 textRows, "<html><body><table><tr><td>" + textRows.join("</td></tr><tr><td>") + "</table>", target)
         );
     });
+
+    // Bugs found by the generator's blank values: a currency column with blanks was guessed to be text,
+    // and spaces around a blank made it invalid when loaded from a text file
+    test("testCurrencyOrMissing", async () =>
+    {
+        const typeManager = new TypeManager(new UnitManager());
+        const unitManager = DummyManager.make().getUnitManager();
+        const textRows = ["\u20ac1", "\u20ac3", " N/A ", "7", "N/A"];
+        const number = (n: string): TaggedValue => new TaggedValue(1, DataTypeUtility.value(parseBigDecimal(n, false)), typeManager.getMaybeType());
+        const none = new TaggedValue(0, null, typeManager.getMaybeType());
+        const target: Value[][] = [number("1"), number("3"), none, number("7"), none].map(v => [v]);
+        const format = new GuessFormat.FinalTextFormat(new GuessFormat.InitialTextFormat(Charset.UTF_8, ",", null), new GuessFormat.TrimChoice(0, 0, 0, 0), [new ColumnInfo(new OrBlankColumnType(new NumericColumnType(unitManager.loadUse("EUR"), 0, "\u20ac", null), "N/A"), new ColumnId("C 1"))]);
+
+        const guessed = GuessFormat.Import._test_getResultNoGUI(GuessFormat.guessTextFormat(DummyManager.make().getTypeManager(), unitManager, new Map([[Charset.UTF_8, textRows]]), format.initialTextFormat, format.trimChoice));
+        assertEquals("Guess", format, guessed);
+        checkDataValues(new GenFormattedData.FormatAndData(format, textRows, "", target), TextImporter.makeRecordSet(DummyManager.make().getTypeManager(), new JavaFile("/tmp/test.txt", javaUtf8Bytes(textRows.join("\n"))), guessed));
+    });
 });

@@ -15,12 +15,26 @@ export abstract class GenValueBaseE<T> extends GenValueBase<T>
 {
     public makeUnitExpression(unit: Unit): UnitExpression
     {
-        // TODO make more varied unit expressions which cancel out
+        const u = this.makeSimpleUnitExpression(unit);
+        // Sometimes multiply and divide by a unit, which cancels out:
+        if (this.r.nextInt(0, 5) !== 0)
+            return u;
+        const name = this.r.choose(["m", "s", "g", "USD"]);
+        const cancel = new SingleUnitExpression(name);
+        return this.r.nextBoolean()
+            ? new UnitDivideExpression(new UnitTimesExpression([u, cancel]), new SingleUnitExpression(name))
+            : new UnitTimesExpression([u, cancel, new UnitRaiseExpression(new SingleUnitExpression(name), new UnitExpressionIntLiteral(-1))]);
+    }
 
+    private makeSimpleUnitExpression(unit: Unit): UnitExpression
+    {
         if (unit.getDetails().size === 0)
             return new UnitExpressionIntLiteral(1);
 
-        // TODO add UnitRaiseExpression more (don't always split units into single powers)
+        // Sometimes a unit with a power is written as that power, not split into single ones:
+        const details = [...unit.getDetails()];
+        if (details.length === 1 && Math.abs(details[0]![1]) > 1 && this.r.nextBoolean())
+            return new UnitRaiseExpression(new SingleUnitExpression(details[0]![0].getName()), new UnitExpressionIntLiteral(details[0]![1]));
 
         // Flatten into a list of units, true for numerator, false for denom:
         const singleUnits: Pair<SingleUnit, boolean>[] = [...unit.getDetails()].flatMap(([key, value]) => Utility.replicate(Math.abs(value), new Pair<SingleUnit, boolean>(key, value > 0)));

@@ -48,7 +48,7 @@ async function changeChoice(index: number): Promise<void>
     const result = await engine.client.request("importChoice", props.session, index, change);
     otherError.value = otherError.value.map((e, i) => i === index ? result.error : e);
     if (result.changed)
-        await loadSource();
+        await loadSource(c.kind === "combo" && c.newData);
 }
 
 function setSelected(index: number, value: string): void
@@ -83,7 +83,7 @@ let previews = 0;
 const asTable = (p: ImportPreview): GridTable | null => p.kind === "table" ? { columns: p.columns, rows: p.rows } : null;
 
 // Java: the listener on the source format (called at first, and when it changes): the source loaded
-async function loadSource(): Promise<void>
+async function loadSource(newData = false): Promise<void>
 {
     const n = ++loads;
     const loaded = await engine.client.request("importSource", props.session);
@@ -106,8 +106,14 @@ async function loadSource(): Promise<void>
     guessTrim = loaded.trim;
     resetDisabled.value = false;
     src.value = asTable(loaded);
+    // Different data (another sheet) has its own area, and the old ones can't be gone back to:
+    if (newData)
+    {
+        setTrim(loaded.trim!, false);
+        undo.clear();
+    }
     // We use trim guess if size has changed from before:
-    if (oldColumns !== loaded.columns.length)
+    else if (oldColumns !== loaded.columns.length)
         setTrim(loaded.trim!, true);
     else
         setTrim(trim.value, true);

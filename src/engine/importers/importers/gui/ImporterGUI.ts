@@ -120,6 +120,6 @@ export namespace ImporterGUI
 /** TS-only: a choice in the import dialog (Java: a row of an Import's getGUI). */
 export type ImportChoice =
     // A choice of value (Java: ImporterGUI.makeGUI's row):
-    | { readonly kind: "pick", readonly details: ChoiceDetails<unknown>, readonly choice: SimpleObjectProperty<unknown> }
+    | { readonly kind: "pick", readonly details: ChoiceDetails<unknown>, readonly choice: SimpleObjectProperty<unknown>, readonly newData?: boolean }
     // A check box (Java: HTMLImporter's getGUI):
     | { readonly kind: "check", readonly labelKey: LocalizableKey, readonly helpKey: HelpKey, get(): boolean, set(checked: boolean): void };

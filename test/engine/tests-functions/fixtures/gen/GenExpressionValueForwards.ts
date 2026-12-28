@@ -5,7 +5,8 @@ import { ColumnUtility } from "../../../../../src/engine/data/data/ColumnUtility
 import { KnownLengthRecordSet } from "../../../../../src/engine/data/data/KnownLengthRecordSet.js";
 import { MemoryBooleanColumn } from "../../../../../src/engine/data/data/MemoryBooleanColumn.js";
 import type { RecordSet } from "../../../../../src/engine/data/data/RecordSet.js";
-import { AddSubtractExpression, AndExpression, ArrayExpression, BooleanLiteral, CallExpression, ComparisonExpression, DivideExpression, EqualExpression, FieldAccessExpression, IdentExpression, IfThenElseExpression, NotEqualExpression, NumericLiteral, OrExpression, RaiseExpression, RecordExpression, StringConcatExpression, StringLiteral, TemporalLiteral, TimesExpression, TypeLiteralExpression, type Expression } from "../../../../../src/engine/expressions/transformations/expression/Expressions.js";
+import { AddSubtractExpression, AndExpression, ArrayExpression, BooleanLiteral, CallExpression, ComparisonExpression, DivideExpression, EqualExpression, FieldAccessExpression, IdentExpression, IfThenElseExpression, MatchExpression, NotEqualExpression, NumericLiteral, OrExpression, RaiseExpression, RecordExpression, StringConcatExpression, StringLiteral, TemporalLiteral, TimesExpression, TypeLiteralExpression, type Expression } from "../../../../../src/engine/expressions/transformations/expression/Expressions.js";
+import { CanonicalSpan } from "../../../../../src/engine/expressions/transformations/expression/CanonicalSpan.js";
 import { TypePrimitiveLiteral } from "../../../../../src/engine/expressions/transformations/expression/type/TypeExpressions.js";
 import { FunctionList } from "../../../../../src/engine/functions/transformations/function/FunctionList.js";
 import { ColumnId } from "../../../../../src/engine/identifiers/id/ColumnId.js";
@@ -637,12 +638,23 @@ export class GenExpressionValueForwards extends GenExpressionValueBase
 
     private termDeep(maxLevels: number, type: DataType, terminals: readonly GenExpressionValueForwards.ExpressionMaker[], deeper: readonly GenExpressionValueForwards.ExpressionMaker[]): ValuesAndExpression
     {
-        //TODO generate match expressions here (valid for all types)
         let valueExp: ValuesAndExpression;
         if (deeper.length === 0 || (terminals.length !== 0 && (maxLevels <= 1 || deeper.length === 0 || this.r.nextInt(0, 2) === 0)))
             valueExp = this.r.choose(terminals)();
         else
             valueExp = this.r.choose(deeper)();
+        // A @match around it (valid for all types): its value is matched by a variable, which is given back,
+        // after a case which can't match (its guard is false)
+        if (this.r.nextInt(0, 8) === 0)
+        {
+            const never = ("never " + this.r.nextInt(1_000_000)) as ExpressionIdentifier;
+            const name = ("match " + this.r.nextInt(1_000_000)) as ExpressionIdentifier;
+            const exp = valueExp.getSecond();
+            valueExp = new Pair(valueExp.getFirst(), new MatchExpression(new CanonicalSpan(0, 0), exp, [
+                MatchExpression.MatchClause.unrecorded([new MatchExpression.Pattern(IdentExpression.load(never), new BooleanLiteral(false))], IdentExpression.load(never)),
+                MatchExpression.MatchClause.unrecorded([new MatchExpression.Pattern(IdentExpression.load(name), null)], IdentExpression.load(name)),
+            ], new CanonicalSpan(0, 0)));
+        }
         // Can only substitute with literal if it has constant value:
         const allValues = new TreeSet<Value>([], (a, b) => Utility.compareValues(a, b));
         for (const v of valueExp.getFirst())

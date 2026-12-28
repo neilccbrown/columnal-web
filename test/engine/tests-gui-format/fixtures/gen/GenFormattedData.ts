@@ -1,13 +1,16 @@
 // Port of test.gen.GenFormattedData (tests-gui-format testFixtures).
-import { BlankColumnType, CleanDateColumnType, NumericColumnType, TextColumnType } from "../../../../../src/engine/data/data/columntype/ColumnTypes.js";
+import { BlankColumnType, BoolColumnType, CleanDateColumnType, NumericColumnType, OrBlankColumnType, TextColumnType } from "../../../../../src/engine/data/data/columntype/ColumnTypes.js";
 import { javaReplace, javaTrim, NumberFormatException } from "../../../../../src/engine/java/JavaString.js";
 import { parseBigDecimal, decimalFromBigInt } from "../../../../../src/engine/java/JavaBigDecimal.js";
 import { isWhitespace } from "../../../../../src/engine/java/JavaCharacter.js";
 import { escapeHtml4 } from "../../../../../src/engine/java/StringEscapeUtils.js";
 import { LocalDate } from "../../../../../src/engine/java/time/JavaTime.js";
+import { ColumnInfo } from "../../../../../src/engine/importers/importers/ColumnInfo.js";
 import { GuessFormat } from "../../../../../src/engine/importers/importers/GuessFormat.js";
 import { DataTypeUtility } from "../../../../../src/engine/types/data/datatype/DataTypeUtility.js";
+import { TaggedValue } from "../../../../../src/engine/utility/utility/TaggedValue.js";
 import type { Value } from "../../../../../src/engine/utility/utility/Value.js";
+import { DummyManager } from "../../../tests-functions/fixtures/DummyManager.js";
 import { canEncode } from "../../../../support/charsets.js";
 import { Generator, type GenerationStatus, type SourceOfRandomness } from "../../../../support/quickcheck.js";
 import { TBasicUtil } from "../../../tests-basic/fixtures/data/TBasicUtil.js";
@@ -73,9 +76,15 @@ export class GenFormattedData extends Generator<GenFormattedData.FormatAndData>
             const columnTypes = format.columnTypes;
             for (let i = 0; i < columnTypes.length; i++)
             {
-                // TODO generate X-or-blank column types
-                const c = columnTypes[i]!;
-                // TODO add random spaces, randomise content using generators
+                const column = columnTypes[i]!;
+                // TODO randomise content using generators
+
+                // A number or blank is a number, apart from the blanks (which include the first row's,
+                // the second being a number, so that there is always one of each):
+                const orBlank = column.type instanceof OrBlankColumnType ? column.type : null;
+                const isBlankValue = orBlank !== null && (row === 0 || (row !== 1 && r.nextInt(5) === 0));
+                const c = orBlank === null ? column : new ColumnInfo(orBlank.getInner(), column.title);
+                const maybe = (value: Value | null): Value => new TaggedValue(value === null ? 0 : 1, value, DummyManager.make().getTypeManager().getMaybeType());
 
                 let entry = "";
                 // What is written to the text file, if not the same as the entry (which the HTML has):
@@ -83,7 +92,12 @@ export class GenFormattedData extends Generator<GenFormattedData.FormatAndData>
                 const quote = format.initialTextFormat.quote ?? "";
                 const quoted = quote !== "";
 
-                if (c.type instanceof NumericColumnType)
+                if (isBlankValue)
+                {
+                    entry = orBlank!.getBlankString();
+                    data.push(maybe(null));
+                }
+                else if (c.type instanceof NumericColumnType)
                 {
                     const numericColumnType = c.type;
                     if (!canEncode(format.initialTextFormat.charset, numericColumnType.unit.getDisplayPrefix()))
@@ -173,12 +187,26 @@ export class GenFormattedData extends Generator<GenFormattedData.FormatAndData>
 
                     entry += date.format(dateColumnType.getDateTimeFormatter());
                 }
+                else if (c.type instanceof BoolColumnType)
+                {
+                    const [trueWord, falseWord] = GenFormat.booleanSets.find(set => new BoolColumnType(...set).equals(c.type))!;
+                    const value = r.nextBoolean();
+                    const word = value ? trueWord : falseWord;
+                    // Capitals don't matter:
+                    entry += r.nextBoolean() ? word : word.charAt(0).toUpperCase() + word.slice(1);
+                    data.push(DataTypeUtility.value(value));
+                }
                 else if (c.type instanceof BlankColumnType)
                 {
                     data.push(DataTypeUtility.value(""));
                 }
                 else
                     throw new Error("UnsupportedOperationException: Missing case for column columntype? " + c.type.constructor.name);
+                if (orBlank !== null && !isBlankValue)
+                    data.push(maybe(data.pop()!));
+                // Stray spaces around a value which isn't text are ignored:
+                if (!(c.type instanceof TextColumnType) && !(c.type instanceof BlankColumnType) && entry !== "" && r.nextInt(10) === 0)
+                    entry = (r.nextBoolean() ? " " : "") + entry + (r.nextBoolean() ? " " : "  ");
                 line += fileEntry ?? entry;
                 if (i < columnTypes.length - 1)
                     line += String(format.initialTextFormat.separator);

@@ -64,6 +64,7 @@ const MAX_ROWS = 60;
 const KNOWN_DIFFERENCES = new Map<string, string>([
     ["html-01.html", "3"],
     ["html-02.html", "3"],
+    ["html-05.html", "16"],
     ["html-06.html", "3"],
     ["html-08-wiki.html", "3"],
     ["html-10.html", "3"],

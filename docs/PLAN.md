@@ -425,6 +425,11 @@ Carried over from Phase 5:
       it named the column `C6` and left out "Amount" and "5%". Now "%" counts as part of a number
       (as currency symbols already did) and quote marks are ignored. Of the importer golden files,
       five text files change, each now keeping all its rows and, where it has one, finding its header.
+  16. A column with a currency symbol or "%" and a blank such as "N/A" was guessed to be text, as the
+      blank lacks the symbol; now it is a number or blank, as a column of plain numbers would be. (So
+      one other word among amounts, as in "$5", "blockafter", "1,234", is also taken as the blank.)
+  17. A text file's blank with spaces around it (" N/A ") was an invalid value, though guessing and the
+      other importers ignore the spaces.
 
 **Tests:** the non-GUI halves of the format tests (`TestFormat`, and `PropFormat` as
 `PropFormatNoGUI`), and new Vitest unit tests for each gui-logic module, derived from the GUI tests
@@ -2098,7 +2103,8 @@ User-facing features and behaviour:
   only (`EngineHost.pasteCells`, tests in `tables/BugFixes.test.ts`). Not done: pasting over a whole selected table.
 - Excel import: done (2026-12-27): a file that can't be read is reported ("Error importing Excel" and the reason,
   as other importers' errors are), with no import dialog (`ExcelImporter.ts`, test in `Importers.test.ts`).
-  Not done: offer the sheet list as an import choice (`:89`), a new feature.
+  The sheet
+  list as an import choice: done (2026-12-28, `docs/gui-spec/importing.md`).
 - Import dialogs: progress while downloading is done (2026-12-27): "Import from URL" shows a bar and how much has
   arrived (of how much, if the server says), OK is disabled meanwhile, and Cancel now stops the download (before,
   the import still opened once it arrived). Strings in `web_en.properties`, tests in `importing/BugFixes.test.ts`.
@@ -2307,6 +2313,10 @@ Test-generator improvements (started 2026-12-23; done so far: `PropRunTransforma
   column reaches the target, and skips the target table. Not yet found why.
 - Text expressions (2026-12-28): the value generators also call `replace`, `replace many`, `left`, `right`, `middle`,
   `trim`, `split text` and the two joins (`BackwardsText.ts`), and match bodies use `replace` (`BackwardsMatch.ts`).
+- Expressions (2026-12-28): the value generators also call `any`, `all`, `none`, `count where`, `select`,
+  `apply each`, `combine` and `get single` (`BackwardsHigherOrder.ts`), `add days` and `days between`,
+  put `@match` around expressions of any type (forwards), and write units with powers and with parts
+  which cancel. Division by zero is not generated.
 - Expressions, done: `GenExpressionValueForwards.ts:132` (RaiseExpression is generated again, for a number
   without a unit, to a power of 1 to 3). Not done, each an open-ended "generate more kinds" with no spec in
   the code (ask the owner which kinds matter before starting): `GenExpressionValueForwards.ts:633` (match
@@ -2317,9 +2327,10 @@ Test-generator improvements (started 2026-12-23; done so far: `PropRunTransforma
 - Formats, done: `GenFormat.ts:78` (text is quoted with `"` or `'`, or not at all, and separators are kept in
   quoted text, `GenFormattedData.ts:119`) and `GenFormat.ts:94` (one-column files; 300 trials of
   `testGuessFormat` pass with them). Not done: `GenFormat.ts:63` (tag and boolean columns),
-  `GenFormattedData.ts:76` (X-or-blank columns) and `:78` (random spaces, random content): all change what
-  `GuessFormat` has to guess, so they need the owner's view on what it should do. `GenImmediateData.ts:55`
-  also open.
+  `GenFormattedData.ts:76` (X-or-blank columns) and `:78` (random spaces, random content). Done
+  (2026-12-28): boolean columns, number-or-blank columns and stray spaces around values which aren't text,
+  which found bugs 16 and 17 above. Tag columns don't apply (`GuessFormat` doesn't guess tagged types).
+  Random content and `GenImmediateData.ts:55` are still open.
 - Other, done: `PropTypecheck.test.ts:137` (no longer applies: the port's `NumberInfo` is only a unit, the
   display info being the numeric column type's); `PropTypecheckIndividual.test.ts:358` (`propAddSubtract` and
   `propTimes`; the tag expressions are still not typechecked there); `TestUnit.test.ts:132` (more failing

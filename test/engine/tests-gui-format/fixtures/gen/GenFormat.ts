@@ -1,6 +1,6 @@
 // Port of test.gen.GenFormat (tests-gui-format testFixtures).
 import type { ColumnType } from "../../../../../src/engine/data/data/columntype/ColumnType.js";
-import { BlankColumnType, CleanDateColumnType, ColumnType as ColumnTypes, NumericColumnType, TextColumnType } from "../../../../../src/engine/data/data/columntype/ColumnTypes.js";
+import { BlankColumnType, BoolColumnType, CleanDateColumnType, ColumnType as ColumnTypes, NumericColumnType, OrBlankColumnType, TextColumnType } from "../../../../../src/engine/data/data/columntype/ColumnTypes.js";
 import { ColumnId } from "../../../../../src/engine/identifiers/id/ColumnId.js";
 import { Charset } from "../../../../../src/engine/java/JavaCharset.js";
 import { LocalDate, type DateTimeFormatter } from "../../../../../src/engine/java/time/JavaTime.js";
@@ -20,6 +20,10 @@ export class GenFormat extends Generator<GuessFormat.FinalTextFormat>
 {
     public static CHARSETS: Charset[] = ["ISO-8859-1", "UTF-8", "UTF-16"].map(c => Charset.forName(c));
     public static seps: string[] = [",", ";", "\t", "|"];
+    // The words for true and false that GuessFormat knows:
+    public static booleanSets: (readonly [string, string])[] = [["t", "f"], ["true", "false"], ["y", "n"], ["yes", "no"]];
+    // Values for a blank in a number column:
+    public static blanks: string[] = ["", "NA", "N/A", "-", "?"];
     // Only EUR has reliable one-to-one connection with currency symbol:
     public static currencies: Unit[] = [
         DummyManager.make().getUnitManager().loadUse("EUR"),
@@ -59,8 +63,10 @@ export class GenFormat extends Generator<GuessFormat.FinalTextFormat>
                     return new NumericColumnType(curr, sourceOfRandomness.nextInt(0, 6), displayPrefix, displaySuffix);
                 })();
             const date = new CleanDateColumnType(DateTimeInfo.DateTimeType.YEARMONTHDAY, true, sourceOfRandomness.choose(dateFormats), LocalDate.FROM);
-            let type: ColumnType = sourceOfRandomness.choose<ColumnType>([blank, text, numeric, date]);
-                //TODO tag?, boolean
+            const bool = new BoolColumnType(...sourceOfRandomness.choose(GenFormat.booleanSets));
+            const numericOrBlank = new OrBlankColumnType(numeric, sourceOfRandomness.choose(GenFormat.blanks));
+            // (GuessFormat doesn't guess tagged types, other than these, so there are none)
+            let type: ColumnType = sourceOfRandomness.choose<ColumnType>([blank, text, numeric, date, bool, numericOrBlank]);
             // Don't end with blank:
             if (i === columnCount - 1 && (type instanceof BlankColumnType || columns.every(c => GenFormat.canBeBlank(c))))
                 type = new TextColumnType();
@@ -71,9 +77,11 @@ export class GenFormat extends Generator<GuessFormat.FinalTextFormat>
             columns.push(new ColumnInfo(type, new ColumnId(title)));
         }
         // Don't pick a charset which can't represent the currency signs:
-        const possibleCharsets = GenFormat.CHARSETS.filter(charset => columns.every(ci => ci.type instanceof NumericColumnType ?
-            canEncode(charset, ci.type.unit.getDisplayPrefix()) : true)
-        );
+        const possibleCharsets = GenFormat.CHARSETS.filter(charset => columns.every(ci =>
+        {
+            const type = ci.type instanceof OrBlankColumnType ? ci.type.getInner() : ci.type;
+            return type instanceof NumericColumnType ? canEncode(charset, type.unit.getDisplayPrefix()) : true;
+        }));
 
         // Quote text entries, with either quote character or none.  The quote is only found by guessing if
         // there is a text column to show it:

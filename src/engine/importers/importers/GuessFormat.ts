@@ -641,38 +641,16 @@ export class GuessFormat
 
 
 
-                        let first: number;
-                        // Not an else; if we just picked commonPrefix, we should find it here:
-                        if (commonPrefix !== null && val.startsWith(commonPrefix))
-                        {
-                            // Take off prefix and continue as is:
-                            val = javaTrim(val.substring(commonPrefix.length));
-                        }
-                        else if (commonPrefix !== null && !isDigit(first = val.codePointAt(0)!) && first !== 0x2B /* '+' */ && first !== 0x2D /* '-' */)
-                        {
-                            // We thought we had a prefix, but we haven't found it here, so give up:
-                            commonPrefix = null;
-                            allNumeric = false;
-                            allNumericOrBlank = false;
-                            //break;
-                        }
+                        // PORT-NOTE: bug fix.  Java gave up on the column being a number (even one with
+                        // blanks) at a value without the currency symbol which wasn't a number, so a column
+                        // such as "€1", "N/A" (or "5%", "N/A") was guessed to be text.  Such a value is
+                        // now left to be tried as the blank, below, like any other value which isn't a number.
 
+                        // Take off prefix and suffix and continue:
+                        if (commonPrefix !== null && val.startsWith(commonPrefix))
+                            val = javaTrim(val.substring(commonPrefix.length));
                         if (commonSuffix !== null && val.endsWith(commonSuffix))
-                        {
-                            // Take off suffix and continue:
                             val = val.substring(0, val.length - commonSuffix.length);
-                        }
-                        // PORT-NOTE: bug fix.  Java tested Character.isDigit(val.length() - 1), which
-                        // treats the length as a code point (so was false unless the length was 49 to
-                        // 58, or the like), not whether the last character is a digit; so a column such
-                        // as "5%", "7" was not guessed to be a number.
-                        else if (commonSuffix !== null && !(val.length > 0 && isDigit(codePoints(val).at(-1)!)))
-                        {
-                            // We thought we had a prefix, but we haven't found it here, so give up:
-                            commonSuffix = null;
-                            allNumeric = false;
-                            allNumericOrBlank = false;
-                        }
 
                         try
                         {
@@ -703,7 +681,6 @@ export class GuessFormat
                             {
                                 allNumericOrBlank = false;
                             }
-                            commonPrefix = null;
                         }
                         // Minimum length for date or time is 5 by my count
                         if (val.length < 5)

@@ -236,6 +236,32 @@ describe("Importing other files", () =>
         expect(tableValues(a, newTables(a)[0]!)).toEqual([["\"Leeds\"", "800"], ["\"York\"", "200"]]);
     });
 
+    test("Excel with several sheets: a choice of which (not the hidden or empty ones), each with its own area", async () =>
+    {
+        const a = await start();
+        const XLSX = await import("xlsx");
+        const book = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["City", "Pop"], ["Leeds", 800], ["York", 200]]), "Cities");
+        XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([]), "Empty");
+        XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["Secret"], [1]]), "Hidden");
+        // (The same number of columns as the first, so only the sheet changing gives a new area)
+        XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["River", "Miles"], ["Aire", 71], ["Ouse", 52], ["Ure", 74]]), "Rivers");
+        book.Workbook = { Sheets: [{}, {}, { Hidden: 1 }, {}] };
+        const bytes = XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+        await importFile(a, "places.xlsx", bytes);
+        await vi.waitUntil(() => cells(".import-dest-grid").length === 2, { timeout: 5000 });
+        expect(texts(".import-choice-label")).toEqual(["Sheet"]);
+        expect(texts(".import-choice-combo")).toEqual(["Cities"]);
+        const sheet = page.getByRole("combobox", { name: "Sheet" });
+        await selectGivenComboBoxItem(sheet, "Rivers");
+        await vi.waitUntil(() => cells(".import-dest-grid").length === 3, { timeout: 5000 });
+        expect(description()).toBe("Rows ↕ 2-4 of 4.  Columns ↔ 1-2 of 2.");
+        expect(texts(".import-dest-grid .import-column-name")).toEqual(["River", "Miles"]);
+        await ok();
+        await vi.waitUntil(() => newTables(a).length === 1, { timeout: 5000 });
+        expect(tableValues(a, newTables(a)[0]!)).toEqual([["\"Aire\"", "71"], ["\"Ouse\"", "52"], ["\"Ure\"", "74"]]);
+    });
+
     test("R, with several tables: they're picked (all at first; OK needs one), then imported side by side", async () =>
     {
         const a = await start();

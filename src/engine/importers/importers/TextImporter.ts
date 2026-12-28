@@ -15,6 +15,7 @@ import { ColumnId } from "../../identifiers/id/ColumnId.js";
 import { Charset } from "../../java/JavaCharset.js";
 import { IOException } from "../../java/JavaExceptions.js";
 import type { JavaFile } from "../../java/JavaFile.js";
+import { javaTrim } from "../../java/JavaString.js";
 import { DataType } from "../../types/data/datatype/DataType.js";
 import { DataTypeUtility } from "../../types/data/datatype/DataTypeUtility.js";
 import { NumberInfo } from "../../types/data/datatype/NumberInfo.js";
@@ -192,7 +193,8 @@ export class TextImporter implements Importer
                     {
                         return TextFileColumn.taggedColumn(rs, reader, format.initialTextFormat.separator, format.initialTextFormat.quote, columnInfo.title, columnIndexInSrc, totalColumns, DataTypeUtility.getTaggedTypeName(numberOrBlank), [Either.right<Unit, DataType>(numberType)], DataTypeUtility.getTagTypes(numberOrBlank), str =>
                         {
-                            if (str === orBlankColumnType.getBlankString())
+                            // (Trimmed, as guessing and the other importers do; Java compared it as it was)
+                            if (javaTrim(str) === orBlankColumnType.getBlankString())
                             {
                                 return Either.right<string, TaggedValue>(new TaggedValue(0, null, typeManager.getMaybeType()));
                             }

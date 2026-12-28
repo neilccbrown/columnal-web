@@ -17,6 +17,7 @@ import { BackwardsColumnRef } from "./backwards/BackwardsColumnRef.js";
 import { BackwardsFixType } from "./backwards/BackwardsFixType.js";
 import { BackwardsFromText } from "./backwards/BackwardsFromText.js";
 import { BackwardsFunction } from "./backwards/BackwardsFunction.js";
+import { BackwardsHigherOrder } from "./backwards/BackwardsHigherOrder.js";
 import { BackwardsLiteral } from "./backwards/BackwardsLiteral.js";
 import { BackwardsMatch } from "./backwards/BackwardsMatch.js";
 import { BackwardsNumbers } from "./backwards/BackwardsNumbers.js";
@@ -52,6 +53,7 @@ export class GenExpressionValueBackwards extends GenExpressionValueBase implemen
             new BackwardsBooleans(this.r, this),
             new BackwardsFixType(this.r, this),
             new BackwardsFunction(this.r, this),
+            new BackwardsHigherOrder(this.r, this),
             new BackwardsFromText(this.r, this),
             new BackwardsLiteral(this.r, this),
             new BackwardsMatch(this.r, this),

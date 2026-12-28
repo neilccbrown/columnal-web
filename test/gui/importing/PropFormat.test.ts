@@ -111,6 +111,10 @@ async function testGuessFormatHTML(formatAndData: GenFormattedData.FormatAndData
     await vi.waitUntil(() => cells(".import-dest-grid").length > 0, { timeout: 20_000 });
     await userEvent.click(document.querySelector(".import-choice .check-box")!);
     await settled();
+    // The area guessed can leave out the first rows of random data, so set it, as for a text file.  (The
+    // names are from the header row, which isn't among the rows, so none are trimmed from the top.)
+    const trim = formatAndData.format.trimChoice;
+    await setTrim(new GuessFormat.TrimChoice(0, 0, trim.trimFromLeft, trim.trimFromRight));
     await ok();
     await checkDataValues(a, formatAndData);
 }

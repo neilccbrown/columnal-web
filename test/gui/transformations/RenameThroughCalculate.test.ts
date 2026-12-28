@@ -8,6 +8,7 @@ import { Aggregate } from "../../../src/engine/transformations/transformations/A
 import { Calculate } from "../../../src/engine/transformations/transformations/Calculate.js";
 import { Sort } from "../../../src/engine/transformations/transformations/Sort.js";
 import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
+import { settled } from "../base/settled.js";
 import { engineHost, type RenderedApp } from "../fixtures/app.js";
 import { at, closeStarted, start, table, tableId } from "./fixtures.js";
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
@@ -91,4 +92,25 @@ test("renaming a column which no later table uses replaces it", async () =>
     const a = await startChain();
     expect(await a.mainWindow()!.engine.client.request("setCalculateColumn", "C2", "E", "Sum", "column\\\\A", "UNNEEDED")).toBeNull();
     await vi.waitUntil(() => engineHost(a).tableManager.getSingleTableOrNull(tableId("C2")) !== null && columns(a, "C2").join() === "A,B,D,Sum", { timeout: 5000 });
+});
+
+test("renaming a data table's column keeps it hidden where it was, but not another table's column of that name", async () =>
+{
+    const a = await startChain();
+    const client = a.mainWindow()!.engine.client;
+    // (G calculates its own column A, which isn't the one renamed)
+    const mgr = engineHost(a).tableManager;
+    mgr.record(new Aggregate(mgr, at("G", 20, 1), tableId("T"), [new Pair(new ColumnId("A"), TFunctionUtil.parseExpression("@call function\\\\number\\sum(column\\\\A)", mgr.getTypeManager(), FunctionList.getFunctionLookup(mgr.getUnitManager())))], [new ColumnId("B")]));
+    const info = (id: string) => a.mainWindow()!.grid()!.displays().find(d => d.info.id === id)!.info;
+    await vi.waitUntil(() => a.mainWindow()!.grid()!.displays().some(d => d.info.id === "G"), { timeout: 5000 });
+    await client.request("setDisplay", "G", "CUSTOM", ["A"]);
+    await client.request("setDisplay", "T", "CUSTOM", ["A"]);
+    await client.request("setDisplay", "C", "CUSTOM", ["A"]);
+    expect(await client.request("editColumn", "T", info("T").version, "A", { columnName: "Z", type: "Number", defaultValue: "0" })).toBeNull();
+    await vi.waitUntil(() => columns(a, "C").join() === "B,D,Z", { timeout: 5000 });
+    await vi.waitUntil(() => info("T").hiddenColumns.join() === "Z" && info("C").hiddenColumns.join() === "Z", { timeout: 5000 });
+    expect(columns(a, "G")).toEqual(["A", "B"]);
+    expect(info("G").hiddenColumns).toEqual(["A"]);
+    // (The change saved before the app is closed)
+    await settled();
 });

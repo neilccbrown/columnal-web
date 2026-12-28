@@ -911,18 +911,44 @@ export class EngineHost implements EngineApi
     // Renames a column in the table where it starts and all after it, or returns why it can't
     private renameColumnFrom(origin: Table, from: ColumnId, to: ColumnId): string | null
     {
-        // Custom displays' hidden columns, which are by name:
-        const hidden = [...this.displays].map(([table, display]) => [table.getId(), display] as const);
+        const updateHidden = this.hiddenColumnUpdater(from, to);
         const refused = renameColumnAtOrigin(this.tableManager, origin, from, to);
-        if (refused !== null)
-            return refused;
-        for (const [tableId, display] of hidden)
+        if (refused === null)
+            updateHidden();
+        return refused;
+    }
+
+    // Custom displays' hidden columns are by name, so a renamed column must be renamed in them too.  Call
+    // before the rename, then call what it returns after it.  Only tables which had the old name and now
+    // have the new one are changed, as another table may have its own column of the old name.
+    // PORT-NOTE: bug fix.  Java left the old name, so the column was shown again.
+    private hiddenColumnUpdater(from: ColumnId, to: ColumnId): () => void
+    {
+        const has = (tableId: TableId, column: ColumnId): boolean =>
         {
             const table = this.tableManager.getSingleTableOrNull(tableId);
-            if (table !== null && display.getSecond().some(c => c.equals(from)))
-                this.setDisplay(tableId.getRaw(), Table.Display[display.getFirst()] as TableDisplayMode, display.getSecond().map(c => c.equals(from) ? to.getRaw() : c.getRaw()));
-        }
-        return null;
+            try
+            {
+                return table !== null && table.getData().getColumnIds().some(c => c.equals(column));
+            }
+            catch (e)
+            {
+                if (!(e instanceof UserException || e instanceof InternalException))
+                    throw e;
+                return false;
+            }
+        };
+        const affected = [...this.displays]
+            .filter(([table, display]) => display.getSecond().some(c => c.equals(from)) && has(table.getId(), from))
+            .map(([table, display]) => [table.getId(), display] as const);
+        return () =>
+        {
+            for (const [tableId, display] of affected)
+            {
+                if (has(tableId, to) && !has(tableId, from))
+                    this.setDisplay(tableId.getRaw(), Table.Display[display.getFirst()] as TableDisplayMode, display.getSecond().map(c => c.equals(from) ? to.getRaw() : c.getRaw()));
+            }
+        };
     }
 
     // Java: TableDisplay.addColumnBefore_Calc and TransformationEdits.editColumn_Calc
@@ -1313,10 +1339,12 @@ export class EngineHost implements EngineApi
                 makeReplacement = () => new ImmediateDataSource(this.tableManager, data.getDetailsForCopy(data.getId()), newRecordSet);
             }
             const renames = new TableAndColumnRenames([[data.getId(), new Pair<TableId | null, Iterable<readonly [ColumnId, ColumnId]>>(data.getId(), [[columnId, columnDetails.columnId]])]]);
+            const updateHidden = columnId.equals(columnDetails.columnId) ? null : this.hiddenColumnUpdater(columnId, columnDetails.columnId);
             if (makeReplacement === null)
                 this.tableManager.editData(data.getId(), null, renames);
             else
                 this.tableManager.editData(data.getId(), makeReplacement, renames);
+            updateHidden?.();
             return null;
         }
         catch (e)

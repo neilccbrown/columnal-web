@@ -10,8 +10,7 @@ import { Utility } from "../../../utility/utility/Utility.js";
 import { BracketedStatus } from "./BracketedStatus.js";
 import type { ErrorAndTypeRecorder } from "./ErrorAndTypeRecorder.js";
 import type { EvaluateState } from "./EvaluateState.js";
-import { type Expression, NonOperatorExpression } from "./Expressions.js";
-import { InvalidIdentExpression } from "./InvalidIdentExpression.js";
+import { type Expression, InvalidIdentExpression, NonOperatorExpression } from "./Expressions.js";
 import type { TypeState } from "./TypeState.js";
 import type { ExpressionVisitor } from "./visitor/ExpressionVisitor.js";
 

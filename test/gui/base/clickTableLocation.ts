@@ -59,7 +59,18 @@ export async function waitForItemInBounds(query: string | readonly Element[], vi
 export async function clickOnItemInBounds(query: string | readonly Element[], virtualGrid: VirtualGrid, bounds: RectangleBounds, button: "left" | "right" = "left"): Promise<HTMLElement>
 {
     const { element, point } = withItemInBounds(query, virtualGrid, bounds);
-    await clickAt(element, point, button);
+    // An empty cell's "New…" button is clicked as itself, which waits until nothing is over it: a cell at
+    // the edge of the view can be under the grid's scrollbar, which macOS's WebKit shows over the content
+    // for a moment after a scroll, and a click at the point would go to that
+    const newButton = [...document.querySelectorAll<HTMLElement>(".create-table-grid-button")].find(b =>
+    {
+        const r = b.getBoundingClientRect();
+        return r.left <= point.x && point.x <= r.right && r.top <= point.y && point.y <= r.bottom;
+    });
+    if (newButton !== undefined)
+        await userEvent.click(newButton, { button });
+    else
+        await clickAt(element, point, button);
     return element;
 }
 

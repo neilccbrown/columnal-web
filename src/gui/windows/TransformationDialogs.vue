@@ -254,7 +254,24 @@ function calculateColumnChosen(column: string, expression: string): void
 {
     const target = calculateColumnFor.value;
     if (target !== null)
-        void engine.client.request("setCalculateColumn", target.table, target.column, column, expression, target.rename).then(alertIfAny).catch(ignoreClosed);
+        void setCalculateColumn(target, column, expression).catch(ignoreClosed);
+}
+
+async function setCalculateColumn(target: NonNullable<typeof calculateColumnFor.value>, column: string, expression: string): Promise<void>
+{
+    // Only renaming a column which is passed on renames it where it starts, if the user agrees:
+    const old = target.column;
+    const rename = old === null ? null : await engine.client.request("checkColumnRename", target.table, old, column, expression);
+    if (old === null || rename === null)
+        alertIfAny(await engine.client.request("setCalculateColumn", target.table, old, column, expression, target.rename));
+    else if ("refused" in rename)
+        showAlert({ title: "Error", message: rename.refused });
+    else
+        showAlert({
+            title: "Rename column",
+            message: "This will rename column " + old + " back in table " + rename.table + " and all further uses.  Continue?",
+            onYes: () => void engine.client.request("renameColumnThrough", target.table, old, column).then(alertIfAny).catch(ignoreClosed),
+        });
 }
 
 // Java: the expression editor's fix, Calculate.makeEditor's moveExpressionToNewCalculation

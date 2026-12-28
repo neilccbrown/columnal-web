@@ -112,8 +112,13 @@ export class BackwardsMatch extends BackwardsProvider
 
             public text(): ExpressionMaker[]
             {
-                // TODO include text replace
-                return [];
+                // Replacing the whole of a text variable's value with the target:
+                const textVar = outer.findVarOfType(t => t.equals(DataType.TEXT));
+                if (textVar === null || textVar.value === "")
+                    return [];
+                const name = textVar.name;
+                return [() => new CallExpression(FunctionList.getFunctionLookup(parent.getTypeManager().getUnitManager()), "replace",
+                    IdentExpression.load(name), parent.make(DataType.TEXT, targetValue, 1), IdentExpression.load(name))];
             }
 
             public date(_dateTimeInfo: DateTimeInfo): ExpressionMaker[]

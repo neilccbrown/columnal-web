@@ -1,0 +1,55 @@
+// Renaming, from a Calculate, a column which it passes on (not possible in Java).
+import { afterEach, expect, test, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { FunctionList } from "../../../src/engine/functions/transformations/function/FunctionList.js";
+import { ColumnId } from "../../../src/engine/identifiers/id/ColumnId.js";
+import { HashMap } from "../../../src/engine/java/HashMap.js";
+import { Calculate } from "../../../src/engine/transformations/transformations/Calculate.js";
+import { Sort } from "../../../src/engine/transformations/transformations/Sort.js";
+import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
+import { engineHost, type RenderedApp } from "../fixtures/app.js";
+import { at, closeStarted, start, table, tableId } from "./fixtures.js";
+import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
+
+afterEach(closeStarted);
+
+const columns = (a: RenderedApp, id: string): string[] => table(a, id).getData().getColumns().map(c => c.getName().getRaw()).sort();
+
+// T (data: A, B) <- S (sort by A) <- C (D = A * 2) <- C2 (E = A + D)
+function startChain(): Promise<RenderedApp>
+{
+    return start(mgr =>
+    {
+        const parse = (src: string) => TFunctionUtil.parseExpression(src, mgr.getTypeManager(), FunctionList.getFunctionLookup(mgr.getUnitManager()));
+        mgr.record(new Sort(mgr, at("S", 8, 1), tableId("T"), [new Pair(new ColumnId("A"), Sort.Direction.ASCENDING)]));
+        mgr.record(new Calculate(mgr, at("C", 8, 5), tableId("S"), new HashMap([[new ColumnId("D"), parse("column\\\\A * 2")]])));
+        mgr.record(new Calculate(mgr, at("C2", 8, 10), tableId("C"), new HashMap([[new ColumnId("E"), parse("column\\\\A + column\\\\D")]])));
+    });
+}
+
+test("renaming a passed-on column renames it where it starts, and in all after it", async () =>
+{
+    const a = await startChain();
+    const client = a.mainWindow()!.engine.client;
+    expect(await client.request("checkColumnRename", "C", "A", "Z", "@entire")).toBeNull();
+    const header = await vi.waitUntil(() => [...document.querySelectorAll<HTMLElement>('[data-table="C"] .column-name')].find(e => e.textContent.trim() === "A"));
+    await userEvent.click(header);
+    const name = await vi.waitUntil(() => document.querySelector<HTMLInputElement>(".column-name-text-field"), { timeout: 5000 });
+    await userEvent.fill(name, "Z");
+    await userEvent.click(document.querySelector(".ok-button")!);
+    await vi.waitUntil(() => document.querySelector(".alert-message")?.textContent.includes("rename column A back in table T and all further uses"), { timeout: 5000 });
+    await userEvent.click([...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Yes")!);
+    await vi.waitUntil(() => engineHost(a).tableManager.getSingleTableOrNull(tableId("C2")) !== null && columns(a, "T").join() === "B,Z", { timeout: 5000 });
+    await vi.waitUntil(() => columns(a, "C2").join() === "B,D,E,Z", { timeout: 5000 });
+    expect(columns(a, "S")).toEqual(["B", "Z"]);
+    expect(columns(a, "C")).toEqual(["B", "D", "Z"]);
+    expect(table(a, "C2").getData().getColumn(new ColumnId("E")).getType().getCollapsed(0)).toBeDefined();
+});
+
+test("a name already used further on is refused, and nothing changes", async () =>
+{
+    const a = await startChain();
+    const alert = await a.mainWindow()!.engine.client.request("renameColumnThrough", "C", "A", "E");
+    expect(alert?.message).toBe("Table C2 already has a column named E.");
+    expect(columns(a, "T")).toEqual(["A", "B"]);
+});

@@ -49,6 +49,7 @@ import { ErrorHandler } from "../../engine/utility/log/ErrorHandler.js";
 import { IdentifierUtility } from "../../engine/utility/utility/IdentifierUtility.js";
 import { Utility } from "../../engine/utility/utility/Utility.js";
 import { TableHat } from "../../gui-logic/app/gui/table/app/TableHat.js";
+import { columnOrigin, renameColumnAtOrigin } from "./columnRename.js";
 import { ENGINE_METHODS, type CellContent, type ColumnLookupInfo, type CheckResultInfo, type CheckTypeName, type ColumnRecipe, type RenameOnEditKind, type SortDirectionName, type TransformationDetails, type TransformationKind, type TypeTransformInfo, type EditResult, type PasteCellsResult, type EngineAlert, type EngineApi, type EngineError, type EngineEvent, type ExplanationInfo, type ExplanationTarget, type ExporterInfo, type ImportChoiceChange, type ImporterInfo, type ImportPreview, type ImportTrim, type FromEngine, type LoadResult, type NewColumnDetails, type TableDisplayMode, type TableInfo, type TaskInfo, type ToEngine, type TypeInfo } from "./protocol.js";
 import { columnLookupInfo } from "./columnLookupInfo.js";
 import { typeTransforms } from "./typeTransforms.js";
@@ -828,6 +829,63 @@ export class EngineHost implements EngineApi
                 throw e;
         }
         return { expression: expression === null ? null : saveExpression(expression) };
+    }
+
+    // Whether these changes to a Calculate's column only rename a column which it passes on; if so, the
+    // table where it starts, or why it can't be renamed
+    public checkColumnRename(id: string, column: string, newColumn: string, expression: string): { readonly table: string } | { readonly refused: string } | null
+    {
+        const calc = this.tables.get(id)?.table;
+        const columnId = new ColumnId(column);
+        if (!(calc instanceof Calculate) || newColumn === column || calc.getCalculatedColumns().has(columnId))
+            return null;
+        try
+        {
+            if (saveExpression(this.loadExpression(expression)) !== saveExpression(IdentExpression.column(columnId)))
+                return null;
+        }
+        catch (e)
+        {
+            if (e instanceof UserException || e instanceof InternalException)
+                return null;
+            throw e;
+        }
+        const found = columnOrigin(this.tableManager, calc, columnId);
+        return "origin" in found ? { table: found.origin.getId().getRaw() }
+            : { refused: "This column comes from table " + found.blockedBy.getId().getRaw() + ", which it can't be renamed through." };
+    }
+
+    // Renames a column which a Calculate passes on, where it starts
+    public renameColumnThrough(id: string, column: string, newColumn: string): EngineAlert | null
+    {
+        const calc = this.tables.get(id)?.table;
+        if (!(calc instanceof Calculate))
+            return null;
+        const from = new ColumnId(column);
+        const to = new ColumnId(newColumn);
+        try
+        {
+            const found = columnOrigin(this.tableManager, calc, from);
+            if (!("origin" in found))
+                return null;
+            // Custom displays' hidden columns, which are by name:
+            const hidden = [...this.displays].map(([table, display]) => [table.getId(), display] as const);
+            const refused = renameColumnAtOrigin(this.tableManager, found.origin, from, to);
+            if (refused !== null)
+                return { title: "Error", message: refused };
+            for (const [tableId, display] of hidden)
+            {
+                const table = this.tableManager.getSingleTableOrNull(tableId);
+                if (table !== null && display.getSecond().some(c => c.equals(from)))
+                    this.setDisplay(tableId.getRaw(), Table.Display[display.getFirst()] as TableDisplayMode, display.getSecond().map(c => c.equals(from) ? newColumn : c.getRaw()));
+            }
+            this.modified();
+            return null;
+        }
+        catch (e)
+        {
+            return alertFor("error.saving.column", e);
+        }
     }
 
     // Java: TableDisplay.addColumnBefore_Calc and TransformationEdits.editColumn_Calc

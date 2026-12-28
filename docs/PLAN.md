@@ -2129,7 +2129,11 @@ User-facing features and behaviour:
   Not done: make the comma-stripping in `NumericColumnStorage.addRead` a parameter (nothing needs it now).
 - Concatenate: done (2026-12-27): the marker column is "Source", or "Source 2", "Source 3" and so on if a source
   has a column of that name (owner's choice). Test `testConcatSourceNameTaken`; the GUI test generator uses the marker again.
-- Calculate: allow renames backwards through dependencies (`Calculate.ts:241`).
+- Calculate: renaming a column it passes on is done (2026-12-28, the owner's choice; a TODO in Java): changing only
+  the name in the column's dialog asks "This will rename column X back in table T and all further uses", then renames
+  it where it starts (a data table, or an earlier Calculate's or Aggregate's column). It is refused, changing
+  nothing, if it comes from a Join, Concatenate or other such table, if the new name is taken, if a later table runs
+  R, or if a later table would stop working (`gui/engine/columnRename.ts`, `RenameThroughCalculate.test.ts`).
 - Expression editor: done (2026-12-27): a pattern (`_`, `±`) in `<>` says "Patterns not allowed in <>" with a fix
   to `not(... =~ ...)`, and a `;` operand that isn't text has a fix wrapping it in `to text` (the TODO said
   `to.string`; `to text` is the function; strings in `web_en.properties`, tests in `ExpressionQuickFixAdded`). A
@@ -2291,11 +2295,13 @@ Test-generator improvements (started 2026-12-23; done so far: `PropRunTransforma
   runs at 22f1a46, 1 in 12 at eca291c, 4 in 12 after the grid column-width commits), and the failing cases
   took `VirtualGrid._test_keyboardMoveTo` (the path that bypasses the keys), which presses right until the
   column reaches the target, and skips the target table. Not yet found why.
+- Text expressions (2026-12-28): the value generators also call `replace`, `replace many`, `left`, `right`, `middle`,
+  `trim`, `split text` and the two joins (`BackwardsText.ts`), and match bodies use `replace` (`BackwardsMatch.ts`).
 - Expressions, done: `GenExpressionValueForwards.ts:132` (RaiseExpression is generated again, for a number
   without a unit, to a power of 1 to 3). Not done, each an open-ended "generate more kinds" with no spec in
   the code (ask the owner which kinds matter before starting): `GenExpressionValueForwards.ts:633` (match
   expressions valid for all types); `GenValueBaseE.ts:18`, `:23` (more varied unit expressions);
-  `BackwardsFunction.ts:152` (more functions); `BackwardsMatch.ts:115`, `:121` (text replace, date
+  `BackwardsFunction.ts:152` (more functions); `BackwardsMatch.ts` (date
   manipulation); `BackwardsNumbers.ts:86` (division by zero: needs a decision on what the expected error is);
   `GenNonsenseExpression.ts:181`; `TFunctionUtil.ts:149` (more higher-order types).
 - Formats, done: `GenFormat.ts:78` (text is quoted with `"` or `'`, or not at all, and separators are kept in

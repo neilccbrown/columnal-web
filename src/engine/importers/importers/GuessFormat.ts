@@ -56,6 +56,31 @@ class RowInfo
     public readonly originalContentAndStyle: Pair<string, string>[] = [];
 }
 
+// Whether a column's numbers have a comma as their decimal point.  This is only so if every value fits
+// that way of writing them (apart from one other text without digits, which may mean blank), and some
+// value can't be read with the comma between thousands: "1,234" alone stays one thousand and more.
+function usesDecimalComma(values: readonly string[]): boolean
+{
+    let evidence = false;
+    const others = new Set<string>();
+    for (const value of values)
+    {
+        // Without currency symbols and per cent signs:
+        const number = javaTrim(value.replace(/^[\p{Sc}\s]+|[\p{Sc}%\s]+$/gu, ""));
+        if (value === "")
+            continue;
+        else if (!NumericColumnType.isDecimalCommaNumber(number))
+        {
+            if (/[0-9]/.test(value))
+                return false;
+            others.add(value);
+        }
+        else if (/,([0-9]{1,2}|[0-9]{4,})$/.test(number) || /\..*,|\..*\./.test(number))
+            evidence = true;
+    }
+    return evidence && others.size <= 1;
+}
+
 /**
  * Created by neil on 20/10/2016.
  */
@@ -298,7 +323,8 @@ export class GuessFormat
 
     private static calculateAlphabet(s: string): Set<AlphabetItem>
     {
-        // Replace numbers with zero:
+        // Replace numbers with zero (first those with dots between the thousands):
+        s = s.replace(/(?<![0-9.,])[+-]?[0-9]{1,3}(\.[0-9]{3})+(,[0-9]+)?(?![0-9.,])/gu, "0");
         s = s.replace(/[+-]?[0-9]+(,[0-9]+)*(\.[0-9]+)?(e[+-]?[0-9]+)?/gu, "0");
         switch (s.toLowerCase())
         {
@@ -561,6 +587,7 @@ export class GuessFormat
             let commonPrefix: string | null = null;
             let commonSuffix: string | null = null;
             const decimalPlaces: number[] = [];
+            const decimalComma = usesDecimalComma(initialVals.map(row => columnIndex < row.length ? javaTrim(row[columnIndex]!) : ""));
             for (let rowIndex = 0; rowIndex < initialVals.length; rowIndex++)
             {
                 const row = initialVals[rowIndex]!;
@@ -649,8 +676,12 @@ export class GuessFormat
 
                         try
                         {
-                            // TODO: support . as thousands separator and comma as decimal point
-                            parseBigDecimal(javaReplace(val, ",", ""), false);
+                            // PORT-NOTE: the decimal comma was a TODO in Java
+                            if (decimalComma && NumericColumnType.isDecimalCommaNumber(javaTrim(val)))
+                                val = javaReplace(javaReplace(javaTrim(val), ".", ""), ",", ".");
+                            else
+                                val = javaReplace(val, ",", "");
+                            parseBigDecimal(val, false);
                             const dot = val.indexOf(".");
                             if (dot === -1)
                                 decimalPlaces.push(0);
@@ -728,11 +759,11 @@ export class GuessFormat
             }
             else if (allNumeric)
             {
-                columnTypes.push(new NumericColumnType(mgr.guessUnit(commonPrefix), minDP, commonPrefix, commonSuffix));
+                columnTypes.push(new NumericColumnType(mgr.guessUnit(commonPrefix), minDP, commonPrefix, commonSuffix, decimalComma));
             }
             else if (allNumericOrBlank && anyNumeric && numericBlank !== null)
             {
-                columnTypes.push(new OrBlankColumnType(new NumericColumnType(mgr.guessUnit(commonPrefix), minDP, commonPrefix, commonSuffix), numericBlank));
+                columnTypes.push(new OrBlankColumnType(new NumericColumnType(mgr.guessUnit(commonPrefix), minDP, commonPrefix, commonSuffix, decimalComma), numericBlank));
             }
             else
                 columnTypes.push(new TextColumnType());

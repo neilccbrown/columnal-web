@@ -13,9 +13,8 @@ import { RectangularTableCellSelection } from "../../gui-logic/stf/gui/grid/Rect
 import { EntireTableSelection } from "../../gui-logic/table-gui/gui/table/EntireTableSelection.js";
 import { type EngineClient, ignoreClosed } from "../engine/EngineClient.js";
 import type { CellContent, ColumnRecipe, EngineAlert, TableDisplayMode, TableInfo } from "../engine/protocol.js";
-import { readClipboardText, writeClipboardLater } from "../clipboard.js";
+import { readClipboard, writeClipboardLater } from "../clipboard.js";
 import { TranslationUtility } from "../../engine/utility/utility/TranslationUtility.js";
-import { Log } from "../../engine/utility/log/Log.js";
 import { showAlert } from "../alerts.js";
 import type { CellDisplay } from "./cellDisplay.js";
 import { VersionCounter } from "../store/EngineStore.js";
@@ -59,6 +58,7 @@ export class GridTableDisplay extends GridArea implements EntireTableSelection.S
         doCopy: (topLeftIncl, bottomRightIncl) => this.doCopy(new RectangleBounds(topLeftIncl, bottomRightIncl)),
         doDelete: (topLeftIncl, bottomRightIncl) => this.deleteCells(new RectangleBounds(topLeftIncl, bottomRightIncl)),
         gotoRow: (_parent, column) => this.gotoRow(null, column),
+        doPaste: (topLeftIncl, bottomRightIncl) => void this.paste(new RectangleBounds(topLeftIncl, bottomRightIncl)).catch(ignoreClosed),
     };
 
     public constructor(info: TableInfo, client: EngineClient, actions: TableActions | null = null)
@@ -377,29 +377,41 @@ export class GridTableDisplay extends GridArea implements EntireTableSelection.S
         this.deleteCells(bounds);
     }
 
-    /** The menu's Paste: the clipboard's text stored in the cell (if it has any, and the cell can be edited). */
+    /** The menu's Paste: as pasting with the cell selected. */
     public async pasteIntoCell(row: number, column: number): Promise<void>
     {
-        const version = this.info.version;
-        let text: string;
-        try
-        {
-            text = await readClipboardText();
-        }
-        catch (e)
-        {
-            Log.log("Pasting from the clipboard", e);
+        await this.paste(this.cellBounds(row, column));
+    }
+
+    // Pastes the clipboard over the data cells from the bounds' top left (a single value filling them),
+    // asking first if rows must be added.  (Java's was a TODO)
+    private async paste(bounds: RectangleBounds): Promise<void>
+    {
+        const pos = this.getPosition();
+        const column = bounds.topLeftIncl.columnIndex - pos.columnIndex;
+        const row = bounds.topLeftIncl.rowIndex - pos.rowIndex - GridTableDisplay.HEADER_ROWS;
+        const columnCount = bounds.bottomRightIncl.columnIndex - bounds.topLeftIncl.columnIndex + 1;
+        const rowCount = bounds.bottomRightIncl.rowIndex - bounds.topLeftIncl.rowIndex + 1;
+        const info = this.info;
+        const clip = await readClipboard();
+        if ((clip.records === null && (clip.text ?? "") === "") || info.version !== this.info.version)
             return;
-        }
-        if (text === "" || version !== this.info.version)
-            return;
-        // (As editing it: RecogniserDocument's checkEditable)
-        if (!await this.canEdit(row, column))
+        const send = async (addRows: boolean): Promise<void> =>
         {
-            showAlert({ title: "Error", message: "Cannot edit value on a row with an error in the identifier column." });
-            return;
-        }
-        this.edit(version, row, column, text);
+            const result = await this.client.request("pasteCells", info.id, info.version, column, row, columnCount, rowCount, clip.records, clip.text, addRows);
+            if (result.kind === "needsRows")
+            {
+                const left = result.droppedColumns === 0 ? "" : " (The last " + result.droppedColumns + " of the pasted columns don't fit, and will be left out.)";
+                showAlert({
+                    title: "Paste",
+                    message: "The pasted values need " + result.rows + (result.rows === 1 ? " more row" : " more rows") + ". Add " + (result.rows === 1 ? "it" : "them") + "?" + left,
+                    onYes: () => void send(true).catch(ignoreClosed),
+                });
+            }
+            else if (result.alert !== null)
+                showAlert(result.alert);
+        };
+        await send(false);
     }
 
     private cellBounds(row: number, column: number): RectangleBounds

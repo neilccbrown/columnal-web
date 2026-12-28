@@ -43,6 +43,7 @@ class BoundsGridArea extends GridArea
             getBottomRightIncl: () => this.getBottomRightIncl(),
             doCopy: () => {},
             doDelete: () => {},
+            doPaste: () => {},
             gotoRow: () => {},
         });
     }

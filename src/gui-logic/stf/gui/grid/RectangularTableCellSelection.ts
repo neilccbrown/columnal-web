@@ -45,8 +45,7 @@ export class RectangularTableCellSelection implements CellSelection
 
     public doPaste(): void
     {
-        // TODO paste data over the current cells, offering to extend
-        // the table if needed.
+        this.tableSelectionLimits.doPaste(this.calcTopLeftIncl(), this.calcBottomRightIncl());
     }
 
     public doDelete(): void
@@ -173,6 +172,9 @@ export namespace RectangularTableCellSelection
         doCopy(topLeftIncl: CellPosition, bottomRightIncl: CellPosition): void;
 
         doDelete(topLeftIncl: CellPosition, bottomRightIncl: CellPosition): void;
+
+        // Port-only (a TODO in Java): paste from the clipboard over the cells
+        doPaste(topLeftIncl: CellPosition, bottomRightIncl: CellPosition): void;
 
         // Java: gotoRow(Window parent, column); the parent is the GUI's
         gotoRow(parent: unknown, column: AbsColIndex): void;

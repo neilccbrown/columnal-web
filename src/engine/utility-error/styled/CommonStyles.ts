@@ -34,9 +34,10 @@ class Monospace extends BasicStyle<Monospace>
         super(Monospace);
     }
 
-    public override applyTo(_target: StyleTarget): void
+    public override applyTo(target: StyleTarget): void
     {
-        // TODO
+        // PORT-NOTE: Java left this as a TODO
+        target.inlineStyles.set("font-family", "monospace");
     }
 }
 

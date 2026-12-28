@@ -2089,8 +2089,10 @@ the paste, the Excel and number-parsing items (they change what is accepted), an
 Java ignores (some may be ignored because the behaviour is wrong, not just unfinished).
 
 User-facing features and behaviour:
-- Pasting into selected cells does nothing (Java's was a TODO too): `RectangularTableCellSelection.ts:48`,
-  `docs/gui-spec/grid.md:104`.
+- Pasting into selected cells: done (2026-12-28, the owner's choice; a TODO in Java): Ctrl/Cmd+V and a cell's Paste
+  put Columnal's content, or tab-separated text, over the cells from the selection's top left (one value fills the
+  selection), asking before adding rows; columns past the table's right edge are left out, with a message. Data tables
+  only (`EngineHost.pasteCells`, tests in `tables/BugFixes.test.ts`). Not done: pasting over a whole selected table.
 - Excel import: done (2026-12-27): a file that can't be read is reported ("Error importing Excel" and the reason,
   as other importers' errors are), with no import dialog (`ExcelImporter.ts`, test in `Importers.test.ts`).
   Not done: offer the sheet list as an import choice (`:89`), a new feature.
@@ -2116,10 +2118,15 @@ User-facing features and behaviour:
 - Saving comments: fixed (2026-12-27), a Java bug: the last comment ran into the `DISPLAY` section
   (`@END XY COMMENTDISPLAY`), so no project with a comment could be reopened. `Table.FullSaver` writes the new line,
   and loading repairs files already saved so.
+- String literals in explanations and messages are in a monospace font (2026-12-28; a TODO in Java).
 - Custom column display: fixed (2026-12-28), a Java bug (`Table.savePosition`'s "TODO output the list"): the hidden
   columns weren't saved, so all showed again on reopening. Test `SaveHiddenColumns.test.ts`.
-- Number parsing: make the comma-stripping a parameter (`NumericColumnStorage.ts:61`); support `.` as the
-  thousands separator and `,` as the decimal point (`GuessFormat.ts:652`).
+- Number parsing: done (2026-12-28, the owner's choice): a column imported from text, HTML or Excel which is written
+  with decimal commas ("1.234,56") is read so, only if every value fits (but for one text without digits, which may
+  mean blank) and some value can't be read with the comma between thousands, so "1,234" alone is still a thousand
+  and more (`GuessFormat.usesDecimalComma`, `DecimalComma.test.ts`). Also fixed (Java bug): a number-or-blank column
+  from a text file didn't have currency symbols and the like removed. Typed and pasted values are read as before.
+  Not done: make the comma-stripping in `NumericColumnStorage.addRead` a parameter (nothing needs it now).
 - Concatenate: done (2026-12-27): the marker column is "Source", or "Source 2", "Source 3" and so on if a source
   has a column of that name (owner's choice). Test `testConcatSourceNameTaken`; the GUI test generator uses the marker again.
 - Calculate: allow renames backwards through dependencies (`Calculate.ts:241`).

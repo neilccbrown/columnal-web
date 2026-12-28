@@ -198,7 +198,9 @@ export class TextImporter implements Importer
                             }
                             else
                             {
-                                const n = Utility.parseNumberOpt(str);
+                                // PORT-NOTE: bug fix.  Java parsed the text as it was, unlike in a column
+                                // without blanks, so one with a currency symbol (say) became invalid
+                                const n = Utility.parseNumberOpt(numericColumnType.removePrefixAndSuffix(str));
                                 return n !== null ? Either.right<string, TaggedValue>(new TaggedValue(1, n, typeManager.getMaybeType())) : Either.left<string, TaggedValue>(str);
                             }
                         });

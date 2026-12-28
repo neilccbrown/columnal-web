@@ -27,9 +27,13 @@ export class NumericColumnType extends ColumnType
     private readonly commonPrefix: string | null;
     private readonly commonSuffix: string | null;
 
-    public constructor(unit: Unit, minDP: number, commonPrefix: string | null, commonSuffix: string | null)
+    // Port-only: whether the text has a comma as its decimal point, and dots between the thousands
+    private readonly decimalComma: boolean;
+
+    public constructor(unit: Unit, minDP: number, commonPrefix: string | null, commonSuffix: string | null, decimalComma: boolean = false)
     {
         super();
+        this.decimalComma = decimalComma;
         this.unit = unit;
         this.displayInfo = new NumberDisplayInfo(minDP, 10, NumberDisplayInfo.Padding.ZERO);
         this.commonPrefix = commonPrefix;
@@ -52,8 +56,16 @@ export class NumericColumnType extends ColumnType
         else if (val.endsWith(this.unit.getDisplaySuffix()))
             val = removeEnd(val, this.unit.getDisplaySuffix());
 
-        val = javaReplace(javaTrim(val), ",", "");
-        return val;
+        val = javaTrim(val);
+        if (this.decimalComma && NumericColumnType.isDecimalCommaNumber(val))
+            return javaReplace(javaReplace(val, ".", ""), ",", ".");
+        return javaReplace(val, ",", "");
+    }
+
+    /** A number written with a decimal comma, and perhaps dots between the thousands, as "1.234,5". */
+    public static isDecimalCommaNumber(val: string): boolean
+    {
+        return /^[+-]?([0-9]+|[0-9]{1,3}(\.[0-9]{3})+)(,[0-9]+)?$/.test(val);
     }
 
     public override equals(o: unknown): boolean
@@ -66,6 +78,7 @@ export class NumericColumnType extends ColumnType
         if (!this.displayInfo.equals(that.displayInfo)) return false;
         if (this.commonPrefix !== that.commonPrefix) return false;
         if (this.commonSuffix !== that.commonSuffix) return false;
+        if (this.decimalComma !== that.decimalComma) return false;
         return this.unit.equals(that.unit);
     }
 
@@ -87,6 +100,7 @@ export class NumericColumnType extends ColumnType
             ", displayInfo=" + this.displayInfo.toString() +
             ", commonPrefix='" + String(this.commonPrefix) + "'" +
             ", commonSuffix='" + String(this.commonSuffix) + "'" +
+            (this.decimalComma ? ", decimalComma" : "") +
             "}";
     }
 }

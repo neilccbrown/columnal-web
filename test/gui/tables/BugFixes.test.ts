@@ -9,6 +9,7 @@ import { HashMap } from "../../../src/engine/java/HashMap.js";
 import { Calculate } from "../../../src/engine/transformations/transformations/Calculate.js";
 import { DataTypeUtility } from "../../../src/engine/types/data/datatype/DataTypeUtility.js";
 import { GridTableDisplay } from "../../../src/gui/grid/GridTableDisplay.js";
+import { isMac } from "../../../src/gui/shortcuts.js";
 import { TFunctionUtil } from "../../engine/tests-functions/fixtures/functions/TFunctionUtil.js";
 import { copyToClipboard, setClipboardText } from "../base/clipboard.js";
 import { keyboardMoveTo } from "../base/scrollTo.js";
@@ -41,6 +42,57 @@ test("a cell's menu's Copy copies it, Cut copies it then clears it, and Paste st
     await vi.waitUntil(() => value(a, "T", 1, "A") === "7", { timeout: 5000 });
     await settled();
     expect(cell("T", 1, 0)?.textContent.trim()).toBe("7");
+});
+
+// Ctrl/Cmd+V over selected cells (a TODO in Java)
+test("pasting over cells: a block, adding rows if agreed to, and one value filling a selection", async () =>
+{
+    const a = await start();
+    const select = async (row: number, column: number): Promise<void> =>
+    {
+        const display = a.mainWindow()!.grid()!.displays().find(d => d.info.id === "T")!;
+        await keyboardMoveTo(a.mainWindow()!.grid()!.grid, display.getPosition().offsetByRowCols(GridTableDisplay.HEADER_ROWS + row, column));
+    };
+    const paste = (): Promise<void> => userEvent.keyboard(isMac() ? "{Meta>}v{/Meta}" : "{Control>}v{/Control}");
+    const column = (name: string): string => Array.from({ length: table(a, "T").getData().getLength() }, (_, i) => value(a, "T", i, name)).join();
+    const alertMessage = (): Promise<string> => vi.waitUntil(() => document.querySelector(".alert-message")?.textContent, { timeout: 5000 });
+
+    // A block of two rows from the second row needs another row; declined, nothing changes:
+    await setClipboardText("5\tfive\tspare\n6\tsix\tspare\n");
+    await select(1, 0);
+    await paste();
+    expect(await alertMessage()).toContain("need 1 more row. Add it? (The last 1 of the pasted columns");
+    await userEvent.click([...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Cancel")!);
+    await settled();
+    expect(column("A")).toBe("2,1");
+
+    await select(1, 0);
+    await paste();
+    await alertMessage();
+    await userEvent.click([...document.querySelectorAll("button")].find(b => b.textContent.trim() === "Yes")!);
+    await vi.waitUntil(() => column("A") === "2,5,6", { timeout: 5000 });
+    expect(column("B")).toBe("\"x\",\"five\",\"six\"");
+    // (The left-out column is then reported)
+    expect(await alertMessage()).toContain("left out");
+    await userEvent.click([...document.querySelectorAll("button")].find(b => b.textContent.trim() === "OK")!);
+    await vi.waitUntil(() => cell("T", 2, 1)?.textContent.trim() === "\"six\"", { timeout: 5000 });
+
+    // One value fills the selected cells:
+    await settled();
+    await setClipboardText("9");
+    await select(0, 0);
+    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    await paste();
+    await vi.waitUntil(() => column("A") === "9,9,6", { timeout: 5000 });
+});
+
+// Cells copied in the app keep their values, such as text with a tab in it
+test("pasting cells copied from another table", async () =>
+{
+    const a = await start();
+    await copyToClipboard(() => cellMenuItem(a, "U", 0, 1, "id-copy"));
+    await cellMenuItem(a, "T", 1, 1, "id-paste");
+    await vi.waitUntil(() => value(a, "T", 1, "B") === "\"x\"", { timeout: 5000 });
 });
 
 // MainWindow's explanation (Java: View.removeExplanationDisplayFor, called only by CheckDisplay)

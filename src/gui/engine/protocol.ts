@@ -232,6 +232,10 @@ export interface TypeTransformInfo
 export type RenameOnEditKind = "UNNEEDED" | "IF_OLD_AUTO" | "TO_SUGGESTED";
 
 /** Which of a table's columns are shown (Java: Table.Display). */
+export type PasteCellsResult =
+    { readonly kind: "needsRows", readonly rows: number, readonly droppedColumns: number }
+    | { readonly kind: "done", readonly alert: EngineAlert | null };
+
 export type TableDisplayMode = "COLLAPSED" | "ALL" | "ALTERED" | "CUSTOM";
 
 /**
@@ -604,6 +608,13 @@ export interface EngineApi
      */
     rows(id: string, version: number, firstRow: number, lastRowExcl: number): Promise<readonly (readonly CellContent[])[] | null>;
     /**
+     * Pastes the clipboard's content (Columnal's format, else text with a line per row and tabs between
+     * columns) over a data table's cells, from the given shown column and row.  A single value fills the
+     * selection, which is columnCount by rowCount.  If more rows are needed, nothing is done unless
+     * addRows is true, and the number needed is the answer.  (Not in Java, where it was a TODO.)
+     */
+    pasteCells(id: string, version: number, column: number, row: number, columnCount: number, rowCount: number, records: string | null, text: string | null, addRows: boolean): PasteCellsResult;
+    /**
      * The clipboard content for the cells of columns firstColumn to lastColumnIncl, and rows firstRow to
      * lastRowIncl, or all the rows for null (Java: TableDisplay.doCopy): a map from MIME type to text.
      * Null if the table has been replaced, or there is nothing to copy.
@@ -642,7 +653,7 @@ export interface EngineApi
 
 export type EngineMethod = keyof EngineApi;
 // (The engine only answers these, whatever a message names)
-export const ENGINE_METHODS: ReadonlySet<string> = new Set<EngineMethod>(["load", "save", "typeInfo", "setTypeInfo", "addComment", "setCommentContent", "setCommentBottomRight", "removeComment", "createDataTable", "pasteTable", "importers", "importFile", "importChoice", "importSource", "importDest", "importClose", "htmlTablePicked", "rTablesPicked", "importerPicked", "addColumn", "appendRows", "insertRows", "deleteRows", "renameTable", "deleteTable", "deleteColumn", "columnDetails", "columnLookup", "createTransformation", "transformationDetails", "setSort", "setJoin", "setConcatenate", "setR", "toggleConcatenateMarker", "setHiddenColumns", "setFilterExpression", "fixExpression", "reevaluate", "setCheck", "createCheck", "setSource", "calculateColumn", "setCalculateColumn", "moveCalculateColumn", "setAggregateColumn", "setAggregateSplitBy", "typeTransforms", "createTypeTransform", "createManualEditFromPrompt", "setManualEditIdentifier", "setManualEditEntries", "explanation", "editColumn", "setDisplay", "recipe", "copyAllValues", "exporters", "exportTable", "length", "rows", "copy", "setPosition", "canEdit", "edit", "deleteCells", "tasks", "idle"]);
+export const ENGINE_METHODS: ReadonlySet<string> = new Set<EngineMethod>(["load", "save", "typeInfo", "setTypeInfo", "addComment", "setCommentContent", "setCommentBottomRight", "removeComment", "createDataTable", "pasteTable", "importers", "importFile", "importChoice", "importSource", "importDest", "importClose", "htmlTablePicked", "rTablesPicked", "importerPicked", "addColumn", "appendRows", "insertRows", "deleteRows", "renameTable", "deleteTable", "deleteColumn", "columnDetails", "columnLookup", "createTransformation", "transformationDetails", "setSort", "setJoin", "setConcatenate", "setR", "toggleConcatenateMarker", "setHiddenColumns", "setFilterExpression", "fixExpression", "reevaluate", "setCheck", "createCheck", "setSource", "calculateColumn", "setCalculateColumn", "moveCalculateColumn", "setAggregateColumn", "setAggregateSplitBy", "typeTransforms", "createTypeTransform", "createManualEditFromPrompt", "setManualEditIdentifier", "setManualEditEntries", "explanation", "editColumn", "setDisplay", "recipe", "copyAllValues", "exporters", "exportTable", "length", "rows", "copy", "pasteCells", "setPosition", "canEdit", "edit", "deleteCells", "tasks", "idle"]);
 
 export type EngineEvent =
     // The list of tables changed, or a table in it was replaced:

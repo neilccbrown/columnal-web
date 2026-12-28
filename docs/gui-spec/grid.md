@@ -101,7 +101,9 @@ Web: `src/gui/grid/` (`EngineGrid.vue`, `TableGrid.vue`, `GridTable.vue`, `GridT
   them). Java's code measures the dot's width in the fraction's style, but its tests (which passed)
   need the dot's own width, so that is measured.
 - Copying writes text, and Columnal's format as a "web application/records" custom format where the
-  browser supports it. Pasting into selected cells does nothing (Java's was a TODO); pasting text into a
-  cell being edited works.
+  browser supports it. Pasting into selected cells of a data table (a TODO in Java) puts the clipboard's
+  cells (Columnal's format, or text with a line per row and tabs between columns) from the selection's top
+  left, one value filling the selection, and asks before adding rows. Pasting text into a cell being
+  edited works as usual.
 - The table name's editing, the table's "hat", the table, column and row label menus, "Goto row", hover
   text and the "New…" button on empty cells are in `tables.md`.

@@ -49,7 +49,7 @@ import { ErrorHandler } from "../../engine/utility/log/ErrorHandler.js";
 import { IdentifierUtility } from "../../engine/utility/utility/IdentifierUtility.js";
 import { Utility } from "../../engine/utility/utility/Utility.js";
 import { TableHat } from "../../gui-logic/app/gui/table/app/TableHat.js";
-import { ENGINE_METHODS, type CellContent, type ColumnLookupInfo, type CheckResultInfo, type CheckTypeName, type ColumnRecipe, type RenameOnEditKind, type SortDirectionName, type TransformationDetails, type TransformationKind, type TypeTransformInfo, type EditResult, type EngineAlert, type EngineApi, type EngineError, type EngineEvent, type ExplanationInfo, type ExplanationTarget, type ExporterInfo, type ImportChoiceChange, type ImporterInfo, type ImportPreview, type ImportTrim, type FromEngine, type LoadResult, type NewColumnDetails, type TableDisplayMode, type TableInfo, type TaskInfo, type ToEngine, type TypeInfo } from "./protocol.js";
+import { ENGINE_METHODS, type CellContent, type ColumnLookupInfo, type CheckResultInfo, type CheckTypeName, type ColumnRecipe, type RenameOnEditKind, type SortDirectionName, type TransformationDetails, type TransformationKind, type TypeTransformInfo, type EditResult, type PasteCellsResult, type EngineAlert, type EngineApi, type EngineError, type EngineEvent, type ExplanationInfo, type ExplanationTarget, type ExporterInfo, type ImportChoiceChange, type ImporterInfo, type ImportPreview, type ImportTrim, type FromEngine, type LoadResult, type NewColumnDetails, type TableDisplayMode, type TableInfo, type TaskInfo, type ToEngine, type TypeInfo } from "./protocol.js";
 import { columnLookupInfo } from "./columnLookupInfo.js";
 import { typeTransforms } from "./typeTransforms.js";
 import { webrUrl } from "./webrDir.js";
@@ -98,6 +98,23 @@ interface RowsRequest
     readonly firstRow: number;
     readonly lastRowExcl: number;
     readonly resolve: (cells: readonly (readonly CellContent[])[] | null) => void;
+}
+
+// A value on the clipboard: text, or Columnal's value with its type
+type PastedValue = string | { readonly type: DataType, readonly value: Either<string, Value> };
+
+// The value to store in the column: as it is if it is of the column's type, else read from its text
+function pastedValue(column: Column, item: PastedValue): Either<string, Value>
+{
+    let text: string;
+    if (typeof item === "string")
+        text = item;
+    else if (item.type.equals(column.getType().getType()) || item.value.either(_ => true, _ => false))
+        return item.value;
+    else
+        text = item.value.either(invalid => invalid, value => DataTypeUtility.valueToString(value));
+    const recognised = TableDisplayUtility.recogniser(column.getType().getType(), true).recogniser.process(ParseProgress.fromStart(text), false).flatMap(s => s.requireEnd());
+    return recognised.either<Either<string, Value>>(() => Either.left(text), success => Either.right(success.value));
 }
 
 export class EngineHost implements EngineApi
@@ -1326,6 +1343,70 @@ export class EngineHost implements EngineApi
                 content => resolve(Object.fromEntries(content)),
                 copied => { if (!copied) resolve(null); });
         });
+    }
+
+    public pasteCells(id: string, version: number, column: number, row: number, columnCount: number, rowCount: number, records: string | null, text: string | null, addRows: boolean): PasteCellsResult
+    {
+        const done = (message: string | null): PasteCellsResult => ({ kind: "done", alert: message === null ? null : { title: "Error", message } });
+        const table = this.current(id, version);
+        if (table === null)
+            return done("The table changed while pasting, so nothing was pasted.");
+        if (!(table instanceof ImmediateDataSource))
+            return done("Values can only be pasted into a data table.");
+
+        // The values, by row then column; each is either Columnal's (with its type) or text:
+        const loaded = ClipboardUtils.loadValuesFromClipboard(this.tableManager.getTypeManager(), records);
+        let pasted: PastedValue[][];
+        if (loaded !== null)
+            pasted = Array.from({ length: Math.max(0, ...loaded.map(c => c.dataValues.length)) }, (_, r) => loaded.map(c => ({ type: c.dataType, value: c.dataValues[r]! })));
+        else
+        {
+            const lines = (text ?? "").split(/\r\n|\r|\n/);
+            if (lines[lines.length - 1] === "")
+                lines.pop();
+            pasted = lines.map(l => l.split("\t"));
+        }
+        const width = Math.max(0, ...pasted.map(r => r.length));
+        if (width === 0)
+            return done(null);
+        const single = pasted.length === 1 && width === 1;
+        const height = single ? rowCount : pasted.length;
+        const shown = this.shownColumns(table);
+        const columns = shown.slice(column, column + (single ? columnCount : width));
+        const length = table.getData().getLength();
+        const extraRows = Math.max(0, row + height - length);
+        if (extraRows > 0 && !addRows)
+            return { kind: "needsRows", rows: extraRows, droppedColumns: width - Math.min(width, columns.length) };
+
+        let alert: EngineAlert | null = null;
+        if (extraRows > 0)
+            alert = this.appendRows(id, version, extraRows);
+        const rowsNow = table.getData().getLength();
+        let readOnly = false;
+        for (let r = 0; r < height && row + r < rowsNow && alert === null; r++)
+        {
+            columns.forEach((c, i) =>
+            {
+                const item = single ? pasted[0]![0]! : pasted[r]![i];
+                if (item === undefined)
+                    return;
+                if (!this.canEdit(id, version, column + i, row + r))
+                {
+                    readOnly = true;
+                    return;
+                }
+                alert ??= this.store(() => c.getType().setCollapsed(row + r, pastedValue(c, item)));
+            });
+        }
+        this.modified();
+        this.resized(table);
+        alert ??= this.reRun(table);
+        if (alert !== null)
+            return { kind: "done", alert };
+        if (readOnly)
+            return done("Some cells can't be edited, so they were left as they were.");
+        const dropped = width - Math.min(width, columns.length);
+        return done(dropped === 0 ? null : "The table has no columns for the last " + dropped + " of the pasted columns, so they were left out.");
     }
 
     public setPosition(id: string, column: number, row: number): void

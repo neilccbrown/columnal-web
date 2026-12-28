@@ -49,7 +49,7 @@ import { ErrorHandler } from "../../engine/utility/log/ErrorHandler.js";
 import { IdentifierUtility } from "../../engine/utility/utility/IdentifierUtility.js";
 import { Utility } from "../../engine/utility/utility/Utility.js";
 import { TableHat } from "../../gui-logic/app/gui/table/app/TableHat.js";
-import { columnOrigin, renameColumnAtOrigin } from "./columnRename.js";
+import { columnOrigin, isUsed, renameColumnAtOrigin } from "./columnRename.js";
 import { ENGINE_METHODS, type CellContent, type ColumnLookupInfo, type CheckResultInfo, type CheckTypeName, type ColumnRecipe, type RenameOnEditKind, type SortDirectionName, type TransformationDetails, type TransformationKind, type TypeTransformInfo, type EditResult, type PasteCellsResult, type EngineAlert, type EngineApi, type EngineError, type EngineEvent, type ExplanationInfo, type ExplanationTarget, type ExporterInfo, type ImportChoiceChange, type ImporterInfo, type ImportPreview, type ImportTrim, type FromEngine, type LoadResult, type NewColumnDetails, type TableDisplayMode, type TableInfo, type TaskInfo, type ToEngine, type TypeInfo } from "./protocol.js";
 import { columnLookupInfo } from "./columnLookupInfo.js";
 import { typeTransforms } from "./typeTransforms.js";
@@ -868,17 +868,9 @@ export class EngineHost implements EngineApi
             const found = columnOrigin(this.tableManager, calc, from);
             if (!("origin" in found))
                 return null;
-            // Custom displays' hidden columns, which are by name:
-            const hidden = [...this.displays].map(([table, display]) => [table.getId(), display] as const);
-            const refused = renameColumnAtOrigin(this.tableManager, found.origin, from, to);
+            const refused = this.renameColumnFrom(found.origin, from, to);
             if (refused !== null)
-                return { title: "Error", message: refused };
-            for (const [tableId, display] of hidden)
-            {
-                const table = this.tableManager.getSingleTableOrNull(tableId);
-                if (table !== null && display.getSecond().some(c => c.equals(from)))
-                    this.setDisplay(tableId.getRaw(), Table.Display[display.getFirst()] as TableDisplayMode, display.getSecond().map(c => c.equals(from) ? newColumn : c.getRaw()));
-            }
+                return { title: "Error", message: refused + "  Nothing was renamed." };
             this.modified();
             return null;
         }
@@ -886,6 +878,23 @@ export class EngineHost implements EngineApi
         {
             return alertFor("error.saving.column", e);
         }
+    }
+
+    // Renames a column in the table where it starts and all after it, or returns why it can't
+    private renameColumnFrom(origin: Table, from: ColumnId, to: ColumnId): string | null
+    {
+        // Custom displays' hidden columns, which are by name:
+        const hidden = [...this.displays].map(([table, display]) => [table.getId(), display] as const);
+        const refused = renameColumnAtOrigin(this.tableManager, origin, from, to);
+        if (refused !== null)
+            return refused;
+        for (const [tableId, display] of hidden)
+        {
+            const table = this.tableManager.getSingleTableOrNull(tableId);
+            if (table !== null && display.getSecond().some(c => c.equals(from)))
+                this.setDisplay(tableId.getRaw(), Table.Display[display.getFirst()] as TableDisplayMode, display.getSecond().map(c => c.equals(from) ? to.getRaw() : c.getRaw()));
+        }
+        return null;
     }
 
     // Java: TableDisplay.addColumnBefore_Calc and TransformationEdits.editColumn_Calc
@@ -897,11 +906,28 @@ export class EngineHost implements EngineApi
         try
         {
             const mgr = this.tableManager;
-            const newCols = Utility.appendToMap(calc.getCalculatedColumns(), new ColumnId(newColumn), this.loadExpression(expression), oldColumn === null ? null : new ColumnId(oldColumn));
+            const loaded = this.loadExpression(expression);
+            // PORT-NOTE: bug fix.  Java left later tables using the old name of a renamed column.  They
+            // are renamed first (unless this column was replacing one of the source's, which stays)
+            let current: Calculate = calc;
+            let replaced = oldColumn === null ? null : new ColumnId(oldColumn);
+            let refused: string | null = null;
+            if (replaced !== null && oldColumn !== newColumn && isUsed(mgr, calc)
+                && mgr.getSingleTableOrNull(calc.getSrcTableId())?.getData().getColumnOrNull(replaced) == null)
+            {
+                refused = this.renameColumnFrom(calc, replaced, new ColumnId(newColumn));
+                const renamed = this.tables.get(id)?.table;
+                if (refused === null && renamed instanceof Calculate)
+                {
+                    current = renamed;
+                    replaced = new ColumnId(newColumn);
+                }
+            }
+            const newCols = Utility.appendToMap(current.getCalculatedColumns(), new ColumnId(newColumn), loaded, replaced);
             const toCalculate = new HashMap<ColumnId, Expression>();
             newCols.forEach((v, k) => toCalculate.set(k, v));
-            mgr.edit(calc, newId => new Calculate(mgr, calc.getDetailsForCopy(newId), calc.getSrcTableId(), toCalculate), renameOnEdit(rename, Calculate.suggestedName(toCalculate)));
-            return null;
+            mgr.edit(current, newId => new Calculate(mgr, current.getDetailsForCopy(newId), current.getSrcTableId(), toCalculate), renameOnEdit(rename, Calculate.suggestedName(toCalculate)));
+            return refused === null ? null : { title: "Rename column", message: "Later tables weren't changed to use the new name.  " + refused };
         }
         catch (e)
         {

@@ -50,6 +50,24 @@ test("a name already used further on is refused, and nothing changes", async () 
 {
     const a = await startChain();
     const alert = await a.mainWindow()!.engine.client.request("renameColumnThrough", "C", "A", "E");
-    expect(alert?.message).toBe("Table C2 already has a column named E.");
+    expect(alert?.message).toBe("Table C2 already has a column named E.  Nothing was renamed.");
     expect(columns(a, "T")).toEqual(["A", "B"]);
+});
+
+test("renaming a Calculate's own column renames it in later tables", async () =>
+{
+    const a = await startChain();
+    const client = a.mainWindow()!.engine.client;
+    expect(await client.request("setCalculateColumn", "C", "D", "Twice", "column\\\\A * 2", "UNNEEDED")).toBeNull();
+    await vi.waitUntil(() => engineHost(a).tableManager.getSingleTableOrNull(tableId("C2")) !== null && columns(a, "C2").join() === "A,B,E,Twice", { timeout: 5000 });
+    expect(columns(a, "C")).toEqual(["A", "B", "Twice"]);
+    expect(table(a, "C2").getData().getColumn(new ColumnId("E")).getType().getCollapsed(0)).toBeDefined();
+});
+
+test("if later tables can't use the new name, the column is still renamed, with a warning", async () =>
+{
+    const a = await startChain();
+    const alert = await a.mainWindow()!.engine.client.request("setCalculateColumn", "C", "D", "E", "column\\\\A * 2", "UNNEEDED");
+    expect(alert?.message).toBe("Later tables weren't changed to use the new name.  Table C2 already has a column named E.");
+    await vi.waitUntil(() => columns(a, "C").join() === "A,B,E", { timeout: 5000 });
 });

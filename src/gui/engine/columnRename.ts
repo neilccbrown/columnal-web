@@ -97,6 +97,12 @@ function health(tables: readonly Table[]): ({ readonly columns: number, readonly
     });
 }
 
+/** Whether any table uses this one. */
+export function isUsed(manager: TableManager, table: Table): boolean
+{
+    return withDependents(manager, table.getId()).length > 1;
+}
+
 /**
  * Renames the column where it starts.  Returns why not, if it can't be done, in which case nothing is
  * changed.
@@ -130,5 +136,5 @@ export function renameColumnAtOrigin(manager: TableManager, origin: Table, from:
     if (broken === -1)
         return null;
     rename(to, from);
-    return "Table " + ids[broken]!.getRaw() + " would stop working, so nothing was renamed.";
+    return "Table " + ids[broken]!.getRaw() + " would stop working.";
 }

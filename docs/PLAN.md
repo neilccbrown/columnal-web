@@ -2134,6 +2134,8 @@ User-facing features and behaviour:
   it where it starts (a data table, or an earlier Calculate's or Aggregate's column). It is refused, changing
   nothing, if it comes from a Join, Concatenate or other such table, if the new name is taken, if a later table runs
   R, or if a later table would stop working (`gui/engine/columnRename.ts`, `RenameThroughCalculate.test.ts`).
+  Renaming a Calculate's own column now renames it in later tables too (2026-12-28; Java didn't). Where that can't
+  be done, the column is still renamed, with a warning. Not done for an Aggregate's own columns.
 - Expression editor: done (2026-12-27): a pattern (`_`, `±`) in `<>` says "Patterns not allowed in <>" with a fix
   to `not(... =~ ...)`, and a `;` operand that isn't text has a fix wrapping it in `to text` (the TODO said
   `to.string`; `to text` is the function; strings in `web_en.properties`, tests in `ExpressionQuickFixAdded`). A

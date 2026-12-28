@@ -5,7 +5,9 @@
 // grew past 5 GB, and on CI's macOS machines the page crashed (or slowed until tests timed out).  A run per
 // file starts each with a new browser, for about 3 s more a file.  The files are this shard's share of
 // test/gui's (vitest.browser.config.ts's include), in path order, every nth from the shard's index.
-import { spawnSync } from "node:child_process";
+// A file which the browser failed to load (CI's WebKit: "Importing a module script failed", so none of its
+// tests ran) is run once more; a file with a failing test is not.
+import { spawn } from "node:child_process";
 import { globSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,21 +48,48 @@ for (const f of all)
 const files = all.filter((_f, i) => i % shard.count === shard.index - 1);
 
 const vitest = join(root, "node_modules", "vitest", "vitest.mjs");
+// Runs Vitest on the file, passing its output on as it comes, and saying whether the file failed to load
+function run(file)
+{
+    const env = process.stdout.isTTY || process.env.CI ? { ...process.env, FORCE_COLOR: "1" } : process.env;
+    const child = spawn(process.execPath, [vitest, "run", "--config", "vitest.browser.config.ts", `--browser.name=${browser}`, ...passOn, file], { cwd: root, env, stdio: ["inherit", "pipe", "pipe"] });
+    let output = "";
+    for (const [from, to] of [[child.stdout, process.stdout], [child.stderr, process.stderr]])
+    {
+        from.setEncoding("utf8");
+        from.on("data", text =>
+        {
+            output += text;
+            to.write(text);
+        });
+    }
+    return new Promise(resolve => child.on("close", (status, signal) =>
+        resolve({ status, signal, notLoaded: status !== 0 && output.includes("Failed to import test file") && output.includes("Importing a module script failed") })));
+}
+
 const results = [];
 const started = Date.now();
 for (const [i, file] of files.entries())
 {
     console.log(`\n[${i + 1}/${files.length}] ${file} (${browser})`);
     const t = Date.now();
-    const result = spawnSync(process.execPath, [vitest, "run", "--config", "vitest.browser.config.ts", `--browser.name=${browser}`, ...passOn, file], { cwd: root, stdio: "inherit" });
+    let result = await run(file);
+    const retried = result.notLoaded;
+    if (retried)
+    {
+        console.log(`\n${file} failed to load: running it once more`);
+        result = await run(file);
+    }
     // (Interrupted: stop)
     if (result.signal !== null)
         process.exit(1);
-    results.push({ file, ok: result.status === 0, seconds: Math.round((Date.now() - t) / 1000) });
+    results.push({ file, retried, ok: result.status === 0, seconds: Math.round((Date.now() - t) / 1000) });
 }
 
 const failed = results.filter(r => !r.ok);
 console.log(`\n${files.length} files in ${browser}, shard ${shard.index}/${shard.count}, one browser each: ${files.length - failed.length} passed, ${failed.length} failed, in ${Math.round((Date.now() - started) / 60000)} min`);
+for (const r of results.filter(r => r.retried))
+    console.log(`  failed to load at first: ${r.file}`);
 for (const r of failed)
     console.log(`  failed: ${r.file} (${r.seconds} s)`);
 process.exit(failed.length === 0 ? 0 : 1);

@@ -2,7 +2,8 @@
 import type { ColumnId } from "../../identifiers/id/ColumnId.js";
 import type { Decimal } from "../../java/JavaBigDecimal.js";
 import type { TemporalAccessor } from "../../java/time/TemporalAccessor.js";
-import { DataType, ValueClass, type DataTypeVisitor, type DataTypeVisitorEx } from "../../types/data/datatype/DataType.js";
+import { DataType, ValueClass, type DataTypeVisitor, type DataTypeVisitorEx, type TagType } from "../../types/data/datatype/DataType.js";
+import { DataTypeUtility } from "../../types/data/datatype/DataTypeUtility.js";
 import type { DataTypeValue } from "../../types/data/datatype/DataTypeValue.js";
 import { DateTimeInfo } from "../../types/data/datatype/DateTimeInfo.js";
 import type { NumberInfo } from "../../types/data/datatype/NumberInfo.js";
@@ -10,13 +11,14 @@ import type { Either } from "../../utility-adt/utility/adt/Either.js";
 import { InternalException } from "../../utility-error/error/InternalException.js";
 import { UserException } from "../../utility-error/error/UserException.js";
 import type { SimulationFunction } from "../../utility-functional/utility/function/simulation/SimulationFunction.js";
-import type { TaggedValue } from "../../utility/utility/TaggedValue.js";
+import { TaggedValue } from "../../utility/utility/TaggedValue.js";
 import { javaClassName, Utility, type ListEx, type Record } from "../../utility/utility/Utility.js";
 import type { Value } from "../../utility/utility/Value.js";
 import { ArrayColumnStorage } from "./ArrayColumnStorage.js";
 import { BooleanColumnStorage } from "./BooleanColumnStorage.js";
 import { CachedCalculatedColumn } from "./CachedCalculatedColumn.js";
 import type { Column } from "./Column.js";
+import type { PlainDataLine, PlainTag } from "./PlainDataLine.js";
 import { ColumnMaker } from "./ColumnMaker.js";
 import type { ColumnStorage } from "./ColumnStorage.js";
 import type { EditableColumn } from "./EditableColumn.js";
@@ -35,7 +37,37 @@ import { TaggedColumnStorage } from "./TaggedColumnStorage.js";
 import { TemporalColumnStorage } from "./TemporalColumnStorage.js";
 
 export class ColumnUtility
-{
+{    // (Not in Java) Reads a tagged value from a plain line (see PlainDataLine)
+    private static plainTagged(tags: readonly TagType<DataType>[]): (line: PlainDataLine) => TaggedValue | null
+    {
+        const plainTags: readonly PlainTag[] = tags.map(tag =>
+        {
+            const inner = tag.getInner();
+            return { name: tag.getName(), inner: inner === null ? null : ColumnUtility.plainReader(inner) };
+        });
+        return line =>
+        {
+            const read = line.tagged(plainTags);
+            return read === null ? null : new TaggedValue(read.index, read.inner as Value | null, DataTypeUtility.fromTags(tags));
+        };
+    }
+
+    // How to read a value of the type from a plain line; for other types, gives null (so ANTLR reads)
+    private static plainReader(type: DataType): (line: PlainDataLine) => Value | null
+    {
+        const none = (): null => null;
+        return type.apply<(line: PlainDataLine) => Value | null>({
+            number: () => line => line.number(),
+            text: () => line => line.string(),
+            date: dateTimeInfo => dateTimeInfo.getType() === DateTimeInfo.DateTimeType.DATETIMEZONED ? none : line => line.temporal(dateTimeInfo),
+            bool: () => line => line.bool(),
+            tagged: (_typeName, _typeVars, tags) => ColumnUtility.plainTagged(tags),
+            record: () => none,
+            array: () => none,
+        });
+    }
+
+
     public static makeCalculatedColumn(dataType: DataType, rs: RecordSet, name: ColumnId, getItem: (index: number) => Value, addManualEdit: (original: DataTypeValue) => DataTypeValue): Column
     {
         const castTo = <T extends Value>(cls: ValueClass<T>, value: Value): T =>
@@ -189,7 +221,7 @@ export class ColumnUtility
 
             tagged: (typeName, typeVars, tags) =>
             {
-                return new ColumnMaker<MemoryTaggedColumn, TaggedValue>(defaultValue, ValueClass.TAGGED, (rs, defaultValue) => new MemoryTaggedColumn(rs, columnId, typeName, typeVars, tags, [], defaultValue), (c, t) => c.add(t), p => DataType.loadTaggedValue(tags, p), p => DataType.loadTaggedValue(tags, p)) as unknown as ColumnMaker<EditableColumn, Value>;
+                return new ColumnMaker<MemoryTaggedColumn, TaggedValue>(defaultValue, ValueClass.TAGGED, (rs, defaultValue) => new MemoryTaggedColumn(rs, columnId, typeName, typeVars, tags, [], defaultValue), (c, t) => c.add(t), p => DataType.loadTaggedValue(tags, p), p => DataType.loadTaggedValue(tags, p), ColumnUtility.plainTagged(tags)) as unknown as ColumnMaker<EditableColumn, Value>;
             },
 
             record: (fields) =>

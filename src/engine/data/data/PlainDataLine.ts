@@ -6,9 +6,18 @@ import { DataTypeUtility } from "../../types/data/datatype/DataTypeUtility.js";
 import { DateTimeInfo } from "../../types/data/datatype/DateTimeInfo.js";
 import { Utility } from "../../utility/utility/Utility.js";
 
+/** A tag, for PlainDataLine.tagged: its name, and for one with an inner value, how to read that. */
+export interface PlainTag
+{
+    readonly name: string;
+    // Null if no inner value; a reader giving null if it can't read the inner type
+    readonly inner: ((line: PlainDataLine) => unknown) | null;
+}
+
 /**
  * A data line (as Utility.getDetailLines gives it: trimmed, then a newline) read without ANTLR, for the
- * plain values of the commonest columns: numbers, text, booleans, and dates and times without a zone.
+ * plain values of the commonest columns: numbers, text, booleans, dates and times without a zone, and
+ * tagged values (such as Optional's) of those.
  * Each read gives the value that DataParser2's rule (DataType.loadNumber, loadString, loadBool,
  * DateTimeInfo.parse) gives for the same text, or null where the text is anything else: an @INVALID
  * item, any form the reads here do not take, or any character they do not expect.  The caller then
@@ -55,15 +64,53 @@ export class PlainDataLine
         return this.pos === this.line.length - 1 && this.line.charCodeAt(this.pos) === 0x0a;
     }
 
-    // An item ends at white space, a comma or the newline: any other character might join it into
-    // another token, so the line is left to ANTLR
+    // An item ends at white space, a comma, a closing bracket (of a tagged value) or the newline: any other
+    // character might join it into another token, so the line is left to ANTLR
     private itemEnded(): boolean
     {
         const c = this.line.charCodeAt(this.pos);
-        if (c !== 0x20 && c !== 0x09 && c !== 0x2c && c !== 0x0a)
+        if (c !== 0x20 && c !== 0x09 && c !== 0x2c && c !== 0x29 /* ) */ && c !== 0x0a)
             return false;
         this.skipSpaces();
         return true;
+    }
+
+    /**
+     * As the tag rule, with the name unquoted, then for a tag with an inner value the value in round
+     * brackets.  Gives the tag's index and inner value.
+     */
+    public tagged(tags: readonly PlainTag[]): { readonly index: number, readonly inner: unknown } | null
+    {
+        // The longest tag name which is here:
+        let index = -1;
+        for (let i = 0; i < tags.length; i++)
+        {
+            const name = tags[i]!.name;
+            if (this.line.startsWith(name, this.pos) && (index === -1 || name.length > tags[index]!.name.length))
+                index = i;
+        }
+        if (index === -1)
+            return null;
+        const tag = tags[index]!;
+        // (The lexer reads these as TRUE and FALSE, not as a tag's name)
+        if (tag.name === "true" || tag.name === "false")
+            return null;
+        this.pos += tag.name.length;
+        // The name must end here.  (A space and more letters would be part of the name, but then what is
+        // expected next, a bracket, comma or newline, is not found.)
+        const next = this.line.charCodeAt(this.pos);
+        if (next !== 0x28 /* ( */ && !this.itemEnded())
+            return null;
+        if (tag.inner === null)
+            return { index, inner: null };
+        if (!this.isAt(0x28))
+            return null;
+        this.skipSpaces();
+        const inner = tag.inner(this);
+        if (inner === null || !this.isAt(0x29 /* ) */))
+            return null;
+        this.skipSpaces();
+        return { index, inner };
     }
 
     // A run of ASCII digits, read whole; false if none

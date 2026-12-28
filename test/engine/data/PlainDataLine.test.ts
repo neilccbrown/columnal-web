@@ -3,12 +3,19 @@
 // the edges of what each reading accepts.
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
+import { ColumnUtility } from "../../../src/engine/data/data/ColumnUtility.js";
+import { ColumnId } from "../../../src/engine/identifiers/id/ColumnId.js";
+import { NumberInfo } from "../../../src/engine/types/data/datatype/NumberInfo.js";
+import { TypeManager } from "../../../src/engine/types/data/datatype/TypeManager.js";
+import { UnitManager } from "../../../src/engine/types/data/unit/UnitManager.js";
+import { TaggedValue } from "../../../src/engine/utility/utility/TaggedValue.js";
+import type { Unit } from "../../../src/engine/types/data/unit/Unit.js";
 import { PlainDataLine } from "../../../src/engine/data/data/PlainDataLine.js";
 import { javaTrim } from "../../../src/engine/java/JavaString.js";
 import type { DataParser2 } from "../../../src/engine/parsers/generated/DataParser2.js";
 import { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
 import { DateTimeInfo } from "../../../src/engine/types/data/datatype/DateTimeInfo.js";
-import type { Either } from "../../../src/engine/utility-adt/utility/adt/Either.js";
+import { Either } from "../../../src/engine/utility-adt/utility/adt/Either.js";
 import { UserException } from "../../../src/engine/utility-error/error/UserException.js";
 import { Utility } from "../../../src/engine/utility/utility/Utility.js";
 import type { Value } from "../../../src/engine/utility/utility/Value.js";
@@ -26,6 +33,18 @@ const temporal = (type: DateTimeInfo.DateTimeType, fragments: readonly string[])
     return { antlr: p => info.parse(p), plain: line => line.temporal(info), fragments };
 };
 
+// Optional (Optional (Number)), and a type with a text, a spaced name, and names which start others
+const num = DataType.number(NumberInfo.DEFAULT);
+const manager = new TypeManager(new UnitManager());
+const optional = (inner: DataType): DataType => manager.getMaybeType().instantiate([Either.right<Unit, DataType>(inner)], manager);
+const tagged = (type: DataType, fragments: readonly string[]): Kind =>
+{
+    // The reader which loading uses, for a column of the type:
+    const maker = ColumnUtility.makeImmediateColumn(type, new ColumnId("C"), new TaggedValue(0, null, manager.getMaybeType()));
+    return { antlr: p => DataType.loadSingleItem(type, p, false), plain: line => maker.readPlain(line), fragments };
+};
+const OPTIONAL_FRAGMENTS = ["None", "Is (5)", "Is(5)", "Is ( -1.5 ) ", "Is (Is (3))", "Is (None)", "Nonesuch", "None x", "Is 5", "Is (5", "Is ()", "Is (5))", "Is (true)", "IsNone", "Is\t(\t2\t)", '"None"', "Is (@INVALID \"x\")", "none"];
+
 const KINDS: readonly Kind[] = [
     { antlr: p => DataType.loadNumber(p), plain: line => line.number(), fragments: ["0", "12", "-12.345", "+5", "-0", "1.", "1.5.3", "-", ".5", "1e5", "007", "12abc", "１２", "- 5", "99999999999999999999", "1.0", "1.50", "+-1"] },
     { antlr: p => DataType.loadString(p), plain: line => line.string(), fragments: ['"abc"', '"a^qb"', '"a^xb"', '"^"', '""', '"a\tb"', '"unterminated', '"é"', "abc", '"a" x', '"a""b"', '"^n^r^t^a^c"'] },
@@ -34,6 +53,9 @@ const KINDS: readonly Kind[] = [
     temporal(DateTimeInfo.DateTimeType.YEARMONTH, ["1990-01", "1990-1", "1990-13", "1990-01-01", "2000-12"]),
     temporal(DateTimeInfo.DateTimeType.TIMEOFDAY, ["10:00:00", "10:00:00.5", "10:00:00.", "25:00:00", "1:2:3", "10:00", "23:59:59.999999999"]),
     temporal(DateTimeInfo.DateTimeType.DATETIME, ["1990-01-01 10:00:00", "1990-01-0110:00:00", "1990-01-01\t10:00:00.123", "1990-01-01  10:00:00", "1990-01-01", "1990-01-01 10:00:00Z"]),
+    tagged(optional(num), OPTIONAL_FRAGMENTS),
+    tagged(optional(optional(num)), OPTIONAL_FRAGMENTS),
+    tagged(optional(DataType.TEXT), ['Is ("a, b)")', 'Is("")', "Is (abc)", "None"]),
 ];
 const NOISE = ["", " ", "\t", '@INVALID "x"', ",", "x", "(", "^", " "];
 const SEPARATORS = [" , ", ",", " ,", ", ", "\t,\t", " ", ",,", ""];
@@ -129,6 +151,13 @@ describe("PlainDataLine", () =>
         const kinds = [KINDS[0]!, KINDS[1]!, KINDS[0]!, KINDS[3]!, KINDS[2]!];
         expect(expectSame(kinds, '0 , "G1" , -1.5 , 1990-01-01 , true\n')).toBe(true);
         expect(expectSame([KINDS[4]!, KINDS[5]!, KINDS[6]!], "2000-12,10:00:00.5\t,  1990-01-01 10:00:00\n")).toBe(true);
+    });
+
+    test("reads tagged values", () =>
+    {
+        const kinds = KINDS.slice(-3);
+        expect(expectSame(kinds, 'Is (5) , Is (Is (3)),None\n')).toBe(true);
+        expect(expectSame(kinds, 'None , Is ( None ) , Is ("a, b)")\n')).toBe(true);
     });
 
     test("gives ANTLR's values wherever it reads a line", () =>

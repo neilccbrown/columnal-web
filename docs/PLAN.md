@@ -2412,5 +2412,8 @@ Decided:
   is a PWA that works offline, R included; the book and tutorials are ported.
 
 Open:
-- Whether to optimise the engine's file loading (3–5× slower than Java's). In the worker it no longer freezes
-  the page, but nothing shows until the whole file is loaded.
+- File loading (measured 2026-12-28, 200,000 rows): 3.0 s for plain columns (Java 2.1 s warm, 2.8 s cold). One
+  Optional column made it 12 s (Java 3.5 to 5.5 s), as every line then went to ANTLR; tagged values are now
+  read by `PlainDataLine` too (3.6 s). Still left to ANTLR: lines of tables with record, list or zoned
+  date-time columns. Of the 3 s, about half is the outer parse of the file (ANTLR, a line at a time). Nothing
+  shows until the whole file is loaded.

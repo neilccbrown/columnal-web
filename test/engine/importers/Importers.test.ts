@@ -19,6 +19,7 @@ import { GuessFormat } from "../../../src/engine/importers/importers/GuessFormat
 import type { ExpressionIdentifier } from "../../../src/engine/anns/Annotations.js";
 import { JavaFile } from "../../../src/engine/java/JavaFile.js";
 import { Platform } from "../../../src/engine/java/Platform.js";
+import { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
 import { DataTypeUtility } from "../../../src/engine/types/data/datatype/DataTypeUtility.js";
 import { Pair } from "../../../src/engine/utility-adt/utility/adt/Pair.js";
 import { UserException } from "../../../src/engine/utility-error/error/UserException.js";
@@ -73,7 +74,12 @@ describe("ClipboardUtils", () =>
             assertEquals(columns.length, loaded.length);
             const plainRows: string[] = [];
             for (let row = 0; row < length; row++)
-                plainRows.push(columns.map(c => DataTypeUtility.valueToString(c.getSecond().getCollapsed(row))).join(", "));
+                // PORT-NOTE: a Text column's values are copied without quotes or escapes (Java: with them)
+                plainRows.push(columns.map(c =>
+                {
+                    const value = c.getSecond().getCollapsed(row);
+                    return c.getSecond().getType().equals(DataType.TEXT) ? value as string : DataTypeUtility.valueToString(value);
+                }).join(", "));
             assertEquals(plainRows.join("\n"), content.get(ClipboardUtils.PLAIN_TEXT));
             for (let c = 0; c < columns.length; c++)
             {

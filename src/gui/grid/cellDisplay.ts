@@ -48,6 +48,41 @@ function recognisedSpans(text: string, errorPosition: number | null): CellDispla
     ];
 }
 
+/**
+ * The parts of a Text column's cell: line breaks show as ↵, and empty text, and spaces at the start or
+ * end, have classes which mark them faintly (cells.css).  An invalid one has its error marked.
+ * PORT-NOTE: Java showed text in quotes, with escapes, which made these plain.
+ */
+export function textSpans(text: string, errorPosition: number | null = null): CellDisplay["spans"]
+{
+    if (text === "")
+        return [{ classes: ["stf-text-empty"], text: "" }];
+    const leading = /^ */.exec(text)![0].length;
+    let trailingStart = text.length;
+    while (trailingStart > leading && text[trailingStart - 1] === " ")
+        trailingStart--;
+    const spans: { classes: string[], text: string }[] = [];
+    for (const part of text.matchAll(/\r\n|[\s\S]/gu))
+    {
+        const start = part.index, end = start + part[0].length;
+        const classes: string[] = [];
+        const lineBreak = /^[\r\n]/.test(part[0]);
+        if (lineBreak)
+            classes.push("stf-text-newline");
+        else if (part[0] === " " && (start < leading || start >= trailingStart))
+            classes.push("stf-text-space");
+        if (errorPosition !== null && errorPosition >= start && errorPosition < end)
+            classes.push("input-error");
+        const shown = lineBreak ? "↵" : part[0];
+        const last = spans[spans.length - 1];
+        if (last !== undefined && last.classes.join(" ") === classes.join(" "))
+            last.text += shown;
+        else
+            spans.push({ classes, text: shown });
+    }
+    return spans;
+}
+
 /** A cell as NumberColumnFormatter sees it (Java: a DocumentTextField). */
 class FormatterCell implements NumberColumnFormatter.Cell
 {
@@ -96,6 +131,11 @@ export function columnDisplays(contents: readonly (CellContent | null)[], editab
                 return null;
             if (content.kind === "error")
                 return fromSpans(new ReadOnlyDocument(content.text, true).getStyledSpans(false), true, false);
+            if (content.plain === true)
+            {
+                const position = content.kind === "invalid" && editable ? content.errorPosition : null;
+                return { spans: textSpans(content.text, position), hasError: position !== null, alignRight: false, mapCaretPos: identity };
+            }
             if (!editable)
                 return fromSpans(new ReadOnlyDocument(content.text).getStyledSpans(false), false, false);
             const errorPosition = content.kind === "invalid" ? content.errorPosition : null;

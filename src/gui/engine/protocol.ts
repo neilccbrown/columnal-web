@@ -289,11 +289,12 @@ export interface ExporterInfo
  * A cell's content (Java: what EditorKitCache's ValueLoader gets): the value as text (Java:
  * DataTypeUtility.valueToString); or the text of an invalid value (one that was typed and stored as
  * text), with where its recogniser finds the error; or, when the value can't be worked out, the error
- * ("ERR: ...").
+ * ("ERR: ...").  plain: the column's type is Text, so text is the value itself, without quotes or
+ * escapes.
  */
 export type CellContent =
-    | { readonly kind: "value", readonly text: string }
-    | { readonly kind: "invalid", readonly text: string, readonly errorPosition: number | null }
+    | { readonly kind: "value", readonly text: string, readonly plain?: true }
+    | { readonly kind: "invalid", readonly text: string, readonly errorPosition: number | null, readonly plain?: true }
     | { readonly kind: "error", readonly text: string };
 
 /** An error to show the user in an alert (Java: FXUtility.showError: the title, and the message). */

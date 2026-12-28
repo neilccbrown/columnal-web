@@ -5,7 +5,8 @@
 // the browser's), with Java's keys on top: Left and Right move the caret one character and collapse
 // the selection there (with Shift, extend it), Home and End go to the ends, a double click selects
 // everything, Escape and Ctrl/Cmd+Z undo back to the text at focus (Document.getUndo), and Escape,
-// Enter and Tab end the edit (Document.defocus).  The field takes all keys (Java consumed them all).
+// Enter and Tab end the edit (Document.defocus), except that with lineBreaks, Shift+Enter and Alt+Enter
+// type a line break.  The field takes all keys (Java consumed them all).
 // Expanded (Java: setExpanded, while a grid cell is edited), the text wraps and scrolls vertically;
 // otherwise it is one line, scrolled sideways to keep the caret in view.
 //
@@ -18,8 +19,11 @@ import { isMac } from "../shortcuts.js";
 const props = withDefaults(defineProps<{
     document: Document,
     expanded?: boolean,
+    // PORT-NOTE: for a Text cell, whose line breaks can't be typed as escapes (^n), as Java's could
+    lineBreaks?: boolean,
 }>(), {
     expanded: false,
+    lineBreaks: false,
 });
 const emit = defineEmits<{
     // The field lost the focus, after telling the document:
@@ -186,6 +190,12 @@ function onKeyDown(e: KeyboardEvent): void
             defocus = "ESCAPE";
             break;
         case "Enter":
+            if (props.lineBreaks && (e.shiftKey || e.altKey) && props.document.isEditable())
+            {
+                replace(Math.min(caret, anchor), Math.max(caret, anchor), "\n");
+                scrollToCaret();
+                break;
+            }
             defocus = "ENTER";
             break;
         case "Tab":

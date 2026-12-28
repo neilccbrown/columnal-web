@@ -14,3 +14,17 @@
 .stf-number-dot-invisible {
     visibility: hidden;
 }
+
+/* The faint marks in Text cells (cellDisplay.ts's textSpans); generated content, so that the cell's text
+   is only the value's */
+.stf-text-empty::before {
+    content: "∅";
+    color: rgb(0 0 0 / 0.3);
+}
+.stf-text-space {
+    background: rgb(0 0 0 / 0.1);
+    box-shadow: inset 0 -2px rgb(0 0 0 / 0.25);
+}
+.stf-text-newline {
+    color: rgb(0 0 0 / 0.4);
+}

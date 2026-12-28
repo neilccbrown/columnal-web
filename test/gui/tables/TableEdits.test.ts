@@ -765,6 +765,10 @@ test("testChangeColumnType", async () =>
         // The text typed into the cell is read again as the new type when the type is changed, including in
         // the forms which only the cell's editor takes (a time with PM, a time zone's name without the offset).
         const swappedCellAfterChange: Either<string, Value> = Either.right(swappedValue);
+        // (Every value is valid as Text, as it is)
+        const toText = swappedType.getDataType().equals(DataType.TEXT);
+        if (toText)
+            expectedAfterChange = (changeBoolean ? booleans.map(String) : numbers.map(String)).map(s => Either.right<string, Value>(s));
         expectedAfterChange[swappedValueIndex] = swappedCellAfterChange;
         TBasicUtil.assertValueListEitherEqual("After first type change", expectedAfterChange, TBasicUtil.getAllCollapsedData(findOriginal().getData().getColumn(changedColumnId).getType(), originalRows));
 
@@ -777,7 +781,11 @@ test("testChangeColumnType", async () =>
         // Now check the values:
         const expectedAtEnd: Either<string, Value>[] = changeBoolean ? booleans.map(b => Either.right<string, Value>(DataTypeUtility.value(b))) : numbers.map(n => Either.right<string, Value>(DataTypeUtility.value(new Decimal(n))));
         // (The cell's text is read again, as the original type this time)
-        expectedAtEnd[swappedValueIndex] = swappedCellAfterChange.isRight() ?
+        // PORT-NOTE: a Text cell's text has no quotes (Java: it did), so may now be read as the value
+        const originalType = changeBoolean ? DataType.BOOLEAN : DataType.NUMBER;
+        const swappedText = toText ? (swappedValue as string).trim() : "";
+        expectedAtEnd[swappedValueIndex] = toText ? originalType.loadSingleItem(swappedText).either(_ => Either.left<string, Value>(swappedText), v => Either.right<string, Value>(v)) :
+            swappedCellAfterChange.isRight() ?
             (sameTypeAfterSwap ? Either.right(swappedValue) : Either.left(DataTypeUtility.valueToString(swappedValue))) :
             (changeBoolean ? DataType.BOOLEAN : DataType.NUMBER).loadSingleItem(swappedCellAfterChange.getLeft("").trim());
         await vi.waitUntil(() => findOriginal().getData().getColumn(changedColumnId).getType().getType().equals(changeBoolean ? DataType.BOOLEAN : DataType.NUMBER), { timeout: 10000 });

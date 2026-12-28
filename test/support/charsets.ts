@@ -1,16 +1,37 @@
-// Encoding text as Java does, for tests that write files in a charset (the engine only decodes).
-import iconv from "iconv-lite";
+// Encoding text as Java does, for tests that write files in a charset (the engine only decodes).  Without
+// Node's libraries, as the browser tests use it too.
 import type { Charset } from "../../src/engine/java/JavaCharset.js";
 
 /**
  * Java's String.getBytes(charset) (as FileUtils.writeStringToFile uses): UTF-16 is big-endian
- * with a byte order mark.  Characters the charset can't encode become "?".
+ * with a byte order mark.  Characters the charset can't encode become "?".  Only for the charsets the
+ * tests use.
  */
 export function javaEncode(s: string, charset: Charset): Uint8Array
 {
-    if (charset.name() === "UTF-16")
-        return iconv.encode(s, "utf16-be", { addBOM: true });
-    return iconv.encode(s, charset.name());
+    switch (charset.name())
+    {
+        case "UTF-8":
+            return new TextEncoder().encode(s);
+        case "UTF-16":
+        {
+            const bytes = new Uint8Array(2 + 2 * s.length);
+            const view = new DataView(bytes.buffer);
+            view.setUint16(0, 0xFEFF);
+            for (let i = 0; i < s.length; i++)
+                view.setUint16(2 + 2 * i, s.charCodeAt(i));
+            return bytes;
+        }
+        case "ISO-8859-1":
+        case "US-ASCII":
+        {
+            const max = charset.name() === "US-ASCII" ? 0x7F : 0xFF;
+            // (By code point, so a surrogate pair is one "?")
+            return Uint8Array.from(Array.from(s, c => c.codePointAt(0)! <= max ? c.codePointAt(0)! : 0x3F));
+        }
+        default:
+            throw new Error("javaEncode: no encoder for " + charset.name());
+    }
 }
 
 /**

@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { CellPosition } from "../../../src/engine/data/data/CellPosition.js";
 import { TypeExpression } from "../../../src/engine/expressions/transformations/expression/type/TypeExpressions.js";
+import { Decimal } from "../../../src/engine/java/JavaBigDecimal.js";
 import { IdentifierUtility } from "../../../src/engine/utility/utility/IdentifierUtility.js";
 import { JavaRandom } from "../../../src/engine/java/JavaRandom.js";
 import { DataType } from "../../../src/engine/types/data/datatype/DataType.js";
@@ -219,8 +220,51 @@ test("testUndoAddRow", async () =>
     await vi.waitUntil(() => count(".cell.table-data-cell") === 0);
 });
 
-// Java: @Ignore // TODO re-enable
-test.skip("propUndoAddAndEditData", () => {});
+// Java: @Ignore // TODO re-enable.  A table with a number column (the second, added to makeNewDataEntryTable's
+// Text one), to which rows are added and whose numbers are edited, with undos at random.
+test("propUndoAddAndEditData", () => checkProperty([new GenRandom()], async (r: JavaRandom) =>
+{
+    const a = app = await start();
+    const makeNumber = (): Value => DataTypeUtility.value(new Decimal(r.nextInt(2000) - 1000).div(r.nextBoolean() ? 1 : 8));
+    const def = makeNumber();
+    await addNewTableWithColumn(a, DataType.NUMBER, def);
+    const numbers = (): string[] =>
+    {
+        const data = tableManager(a).getAllTables()[0]!.getData();
+        return Array.from({ length: data.getLength() }, (_, i) => DataTypeUtility.valueToString(data.getColumns()[1]!.getType().getCollapsed(i)));
+    };
+    const history: string[][] = [[]];
+    for (let i = 0; i < 10; i++)
+    {
+        let latest = [...history.at(-1)!];
+        const choice = r.nextInt(10);
+        if (choice <= 2 || latest.length === 0)
+        {
+            latest.push(DataTypeUtility.valueToString(def));
+            await addNewRow(a);
+        }
+        else if (choice <= 5 && history.length > 1)
+        {
+            // Popped twice, as the state is pushed again below:
+            history.pop();
+            latest = history.pop()!;
+            await undo(a);
+        }
+        else
+        {
+            const row = r.nextInt(latest.length);
+            let value: Value;
+            do
+                value = makeNumber();
+            while (DataTypeUtility.valueToString(value) === latest[row]);
+            latest[row] = DataTypeUtility.valueToString(value);
+            await enterValue(a, NEW_TABLE_POS.offsetByRowCols(3 + row, 1), Either.right(value), DataType.NUMBER, r);
+        }
+        history.push(latest);
+        expect(tableManager(a).getAllTables().length).toBe(1);
+        await vi.waitUntil(() => numbers().join() === latest.join(), { timeout: 5000 }).catch(() => expect(numbers(), "Step " + i + ", choice " + choice).toEqual(latest));
+    }
+}, { trials: 3 }), 600_000);
 
 test("propAddColumnToEntryTable", () => checkProperty([new GenDataTypeMaker(undefined, true)], async (dataTypeMaker: GenDataTypeMaker.DataTypeMaker) =>
 {

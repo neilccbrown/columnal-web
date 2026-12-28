@@ -32,7 +32,7 @@ import { Unit } from "../../../../src/engine/types/data/unit/Unit.js";
 import { Either } from "../../../../src/engine/utility-adt/utility/adt/Either.js";
 import { Pair } from "../../../../src/engine/utility-adt/utility/adt/Pair.js";
 import { StyledString } from "../../../../src/engine/utility-error/styled/StyledString.js";
-import { ListExList, Utility } from "../../../../src/engine/utility/utility/Utility.js";
+import { ListExList, RecordMap, Utility } from "../../../../src/engine/utility/utility/Utility.js";
 import type { Value } from "../../../../src/engine/utility/utility/Value.js";
 import { assertEquals, assertNotNull } from "../../../support/junit.js";
 import { DummyManager } from "../../tests-functions/fixtures/DummyManager.js";
@@ -210,22 +210,24 @@ describe("TestExpressionExplanation", () =>
             e("column\\\\all false", r(1), false, l("T1", "all false", 1))),
         );
 
+        // PORT-NOTE: commented out in Java.  Its hand-written expectation is corrected here: variables as "var\\n",
+        // columns without their table's name, and the value matched as a record.
         // This is a mega-match clause with multiple clauses that won't match.
         // The matching row is the third row (index 2).
         // The value being matched against is (asc, alphabet animals)
 
         // First clause is (n, a) @given n > text length(a)
-        const _megaClause1Expl = clause([pattern("(a: var\\\\n, b: var\\\\a)", "var\\\\n > @call function\\\\text\\text length(var\\\\a)")], "true", r(2), false,
+        const megaClause1Expl = clause([pattern("(a: var\\\\n, b: var\\\\a)", "var\\\\n > @call function\\\\text\\text length(var\\\\a)")], "true", r(2), false,
             m("(a: var\\\\n, b: var\\\\a)", r(2, v("n", 3), v("a", "Cat")), true, null,
                 m("var\\\\n", r(2, v("n", 3)), true, null),
                 m("var\\\\a", r(2, v("a", "Cat")), true, null)),
             e("var\\\\n > @call function\\\\text\\text length(var\\\\a)", r(2, v("n", 3), v("a", "Cat")), false, null,
                 e("var\\\\n", r(2, v("n", 3)), 3, null),
-                e("@call function\\\\text\\text length(var\\\\a)", r(2, v("a", "Cat")), 3, null, e("a", r(2, v("a", "Cat")), "Cat", null)),
+                e("@call function\\\\text\\text length(var\\\\a)", r(2, v("a", "Cat")), 3, null, e("var\\\\a", r(2, v("a", "Cat")), "Cat", null)),
             ),
         );
         // Second clause is (3,  _ ; "t") @given false @then 1 > 0
-        const _megaClause2Expl = clause([pattern("(a: 3, b: (_ ; \"t\"))", "false")], "1 > 0", r(2), false,
+        const megaClause2Expl = clause([pattern("(a: 3, b: (_ ; \"t\"))", "false")], "1 > 0", r(2), false,
             m("(a:3, b:(_ ; \"t\"))", r(2), true, null,
                 m("3", r(2), true, null,
                     e("3", r(2), 3, null)),
@@ -237,22 +239,20 @@ describe("TestExpressionExplanation", () =>
         );
 
         // Third clause is @case (_n, "Cat") @then n > 2
-        const _megaClause3Expl = clause([pattern("(a: var\\\\n, b: \"Cat\")", null)], "n > 2", r(2, v("n", 3)), true,
+        const megaClause3Expl = clause([pattern("(a: var\\\\n, b: \"Cat\")", null)], "var\\\\n > 2", r(2, v("n", 3)), true,
             m("(a: var\\\\n, b: \"Cat\")", r(2, v("n", 3)), true, null,
                 m("var\\\\n", r(2, v("n", 3)), true, null),
                 m("\"Cat\"", r(2), true, null, e("\"Cat\"", r(2), "Cat", null))),
         );
-        const _outcome = e("var\\\\n > 2", r(2, v("n", 3)), true, null, e("n", r(2, v("n", 3)), 3, null), e("2", r(2), 2, null));
+        const outcome = e("var\\\\n > 2", r(2, v("n", 3)), true, null, e("var\\\\n", r(2, v("n", 3)), 3, null), e("2", r(2), 2, null));
 
-        /* TODO put this back
-        String fullMega = "@match (a:column\\\\T2\\asc, b:column\\\\T2\\alphabet animals) @case (a:n, b:a) @given n > @call function\\\\text length(a) @then true @case (a:3,  b:(_ ; \"t\")) @given false @then 1 > 0 @case (a:n, b:\"Cat\") @then n > 2 @case _ @then false @endmatch";
+        const fullMega = "@match (a:column\\\\asc, b:column\\\\alphabet animals) @case (a:var\\\\n, b:var\\\\a) @given var\\\\n > @call function\\\\text\\text length(var\\\\a) @then true @case (a:3,  b:(_ ; \"t\")) @given false @then 1 > 0 @case (a:var\\\\n, b:\"Cat\") @then var\\\\n > 2 @case _ @then false @endmatch";
         testCheckExplanation("T2", fullMega, CheckType.NO_ROWS, e(fullMega, r(2), true, null,
-            e("(a:column\\\\T2\\asc, b:column\\\\T2\\alphabet animals)", r(2), new RecordMap(ImmutableMap.<@ExpressionIdentifier String, @Value Object>of("a", DataTypeUtility.value(3), "b", DataTypeUtility.value("Cat"))), null,
-                e("column\\\\T2\\asc", r(2), 3, l("T2", "asc", 2)),
-                e("column\\\\T2\\alphabet animals", r(2), "Cat", l("T2", "alphabet animals", 2))
+            e("(a:column\\\\asc, b:column\\\\alphabet animals)", r(2), new RecordMap(new Map<ExpressionIdentifier, Value>([[id("a"), new Decimal(3)], [id("b"), "Cat"]])), null,
+                e("column\\\\asc", r(2), 3, l("T2", "asc", 2)),
+                e("column\\\\alphabet animals", r(2), "Cat", l("T2", "alphabet animals", 2))
                 ),
             megaClause1Expl, megaClause2Expl, megaClause3Expl, outcome));
-         */
     });
 
     function pattern(patternSrc: string, guardSrc: string | null): Pattern

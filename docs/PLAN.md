@@ -2224,9 +2224,10 @@ Tests that Java ignores, or that were never written:
   - `testPosIncomplete6` expects the display `@then (1 + 2` for an unclosed bracket and the editor's display text is
     `@then ((1 + 2)` (its typed content is right); `testUnclosedInternal3b` (a stray `]`) shows the typed
     text without spaces. Java ignored both with no reason; not changed.
-- Still stubs: `PropFormat` (the non-GUI halves are in `PropFormatNoGUI.test.ts`, so the GUI halves of
-  `testGuessFormatGUI` and the rest remain), `BlankMainWindow.test.ts:221` (`propUndoAddAndEditData`) and
-  `PropExpressionEditor.test.ts` (`testEntry`).
+- The last stubs are written (2026-12-28): `PropFormat.test.ts` (import dialog; `test/support/charsets.ts` no
+  longer uses Node libraries, so the browser can), `propUndoAddAndEditData` and `PropExpressionEditor`
+  `testEntry` (which takes "var\row" as "row": the editor writes a variable's namespace). `testEntry` timed out
+  once in 12 runs in WebKit, not reproduced.
 - The four `TableEdits.test.ts` stubs, `@Ignore`d in Java ("TODO restore"), are written (2026-12-27; each passes
   repeatedly in Chromium, and the file in Chromium, Firefox and WebKit). Where the port's behaviour differs
   from what Java's test expected, the test checks what the port does, and these are for the owner:
@@ -2253,11 +2254,9 @@ Tests that Java ignores, or that were never written:
     fails (e.g. an area that started left of another ends at column 45 against 6), so the grid does not
     keep areas in their original horizontal order. Either that is not meant to hold (then the check stays
     off) or the grid should do it: for the owner.
-  - `TestExpressionExplanation.test.ts:247` (the "mega" match, commented out in Java): restored with
-    `RecordMap` for the record value, it fails on the explanation tree. The expectation was hand-written
-    and may never have matched; not yet worked out whether it or the engine is wrong.
-- Never written: `TextImporter.ts:121` (test code to operate the GUI). (`TestRExecution.test.ts:178`, `:190`
-  are done, see below.)
+  - `TestExpressionExplanation`'s "mega" match (commented out in Java): restored (2026-12-28). The engine was
+    right; the hand-written expectation was not (variables without "var\", columns with their table's name).
+- Never written: `TextImporter`'s GUI test code is done (`PropFormat.test.ts`); `TestRExecution` too, see below.
 
 Test-generator improvements (started 2026-12-23; done so far: `PropRunTransformation.test.ts:54`, a
 `testSortMultiple` test, and `TestRExecution.test.ts:178`, `:190`, the values of the AOV results; `GenDataAndTransforms.ts` now generates Joins and Concatenates, see below):

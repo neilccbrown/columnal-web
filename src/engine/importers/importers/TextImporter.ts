@@ -120,7 +120,6 @@ export class TextImporter implements Importer
     {
         return new Promise<RecordSet>(resolve =>
         {
-            // TODO need some test code to operate the GUI
             TextImporter.importTextFile(dialogs, mgr, textFile, CellPosition.ORIGIN, data =>
             {
                 try

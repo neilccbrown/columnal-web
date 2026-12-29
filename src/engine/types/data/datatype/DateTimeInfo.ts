@@ -26,7 +26,7 @@ import {
     ZoneOffset,
     type DateTimeFormatter,
     type TemporalAccessor,
-} from "../../../java/time/JavaTime.js";
+    parseWhole, } from "../../../java/time/JavaTime.js";
 import type { TemporalAccessor as TemporalValue } from "../../../java/time/TemporalAccessor.js";
 import { DataType } from "./DataType.js";
 import { DataTypeUtility } from "./DataTypeUtility.js";
@@ -301,7 +301,7 @@ export class DateTimeInfo
         const formatter = this.getStrictFormatter();
         try
         {
-            return this.fromParsed(formatter.parse(javaTrim(text)));
+            return this.fromParsed(parseWhole(formatter, javaTrim(text)));
         }
         catch (e)
         {

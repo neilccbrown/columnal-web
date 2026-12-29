@@ -1,6 +1,6 @@
 // Port of xyz.columnal.data.columntype.CleanDateColumnType (data module).
 // Import it through ColumnTypes.ts (see ColumnType.ts).
-import { ChronoField, LocalDate, type DateTimeFormatter, type TemporalQuery } from "../../../java/time/JavaTime.js";
+import { ChronoField, LocalDate, type DateTimeFormatter, type TemporalQuery, parseWhole } from "../../../java/time/JavaTime.js";
 import type { TemporalAccessor } from "../../../java/time/TemporalAccessor.js";
 import { javaStringHashCode } from "../../../java/JavaObject.js";
 import { javaTrim } from "../../../java/JavaString.js";
@@ -75,7 +75,7 @@ export class CleanDateColumnType extends ColumnType
         s = javaTrim(s);
         try
         {
-            return Either.right(this.getDateTimeInfo().fromParsed(this.getDateTimeFormatter().parse(this.preprocessDate ? Utility.preprocessDate(s) : s, this.query) as TemporalAccessor));
+            return Either.right(this.getDateTimeInfo().fromParsed(parseWhole(this.getDateTimeFormatter(), this.preprocessDate ? Utility.preprocessDate(s) : s, this.query) as TemporalAccessor));
         }
         catch (e)
         {

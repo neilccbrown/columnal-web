@@ -17,6 +17,7 @@ import { TypeExp } from "../engine/types/typeExp/TypeExps.js";
 import { InternalException } from "../engine/utility-error/error/InternalException.js";
 import { UserException } from "../engine/utility-error/error/UserException.js";
 import { ExpressionLexer } from "../gui-logic/lex-editor/gui/lexeditor/ExpressionLexer.js";
+import { TypeLexer } from "../gui-logic/lex-editor/gui/lexeditor/TypeLexer.js";
 import type { EngineClient } from "../gui/engine/EngineClient.js";
 import type { CheckTypeName } from "../gui/engine/protocol.js";
 import { AggregateLookupCopy, CheckLookupCopy, ColumnLookupCopy } from "../gui/project/columnLookupCopy.js";
@@ -74,6 +75,20 @@ async function environment(client: EngineClient, context: ExpressionContext): Pr
                 },
             };
     }
+}
+
+/**
+ * Turns a type as typed into the type editor (e.g. Optional(Number)) into the type, and the form the
+ * engine takes (as saved in a file).  Throws a ToolError if it isn't a type.
+ */
+export function compileType(typeManager: TypeManager, typed: string): { readonly type: DataType, readonly saved: string }
+{
+    const result = new TypeLexer(typeManager, true, false).process(typed, null, { insert: () => {} });
+    const errors = result.errors.map(e => e.error.toPlain()).filter(e => e !== "");
+    const type = errors.length > 0 ? null : result.result.toDataType(typeManager);
+    if (type === null)
+        throw new ToolError(`"${typed}" is not a type${errors.length > 0 ? ": " + [...new Set(errors)].join("; ") : ""}`);
+    return { type, saved: result.result.save(Expression.SaveDestination.TO_FILE, TableAndColumnRenames.EMPTY) };
 }
 
 /**

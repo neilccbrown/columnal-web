@@ -5,11 +5,17 @@
 //
 // Not offered: R transformations (running AI-written code needs the user's approval, which nothing
 // here can ask for), manual edits, and importing files.
+import { DataTypeUtility } from "../engine/types/data/datatype/DataTypeUtility.js";
+import type { TypeManager } from "../engine/types/data/datatype/TypeManager.js";
+import { InternalException } from "../engine/utility-error/error/InternalException.js";
+import { UserException } from "../engine/utility-error/error/UserException.js";
 import { FunctionList } from "../engine/functions/transformations/function/FunctionList.js";
 import type { EngineClient } from "../gui/engine/EngineClient.js";
-import type { CellContent, EngineAlert, TableInfo, TransformationDetails, TransformationKind } from "../gui/engine/protocol.js";
-import { copyTypeManager } from "../gui/project/typeCopy.js";
-import { compileExpression, typedExpression, type ExpressionContext } from "./expressions.js";
+import type { CellContent, EngineAlert, NewColumnDetails, TableInfo, TransformationDetails, TransformationKind } from "../gui/engine/protocol.js";
+import { copyTypeManager, typeInfoOf } from "../gui/project/typeCopy.js";
+import { declareType, declareUnit, type NewTag, type NewUnit } from "./declarations.js";
+import { compileExpression, compileType, typedExpression, type ExpressionContext } from "./expressions.js";
+import { HELP_TOPICS, helpText } from "./help.js";
 import { object, validate, type ObjectSchema, type Schema } from "./schema.js";
 import { ToolError } from "./ToolError.js";
 
@@ -47,6 +53,23 @@ const NEW_COLUMNS: Schema = list(object({ name: text("The column's name"), expre
 
 type NamedExpression = { readonly name: string, readonly expression: string };
 
+// A new column's details for the engine, from its type as typed
+function newColumn(typeManager: TypeManager, name: string, typed: string): NewColumnDetails
+{
+    const { type, saved } = compileType(typeManager, typed);
+    try
+    {
+        // (The default is what rows hold until they are filled in)
+        return { columnName: name, type: saved, defaultValue: DataTypeUtility.valueToString(DataTypeUtility.makeDefaultValue(type)) };
+    }
+    catch (e)
+    {
+        if (!(e instanceof UserException || e instanceof InternalException))
+            throw e;
+        throw new ToolError(`A column can't have the type "${typed}": ${e.message}`);
+    }
+}
+
 // The engine requests of one tool call
 class Session
 {
@@ -79,6 +102,14 @@ class Session
     {
         if (alert !== null && "message" in alert)
             throw new ToolError(`${alert.title}: ${alert.message}`);
+    }
+
+    // Changes a copy of the declared types and units, then gives them to the engine
+    public async declare(change: (typeManager: TypeManager) => void): Promise<void>
+    {
+        const typeManager = await copyTypeManager(this.client);
+        change(typeManager);
+        this.checkAlert(await this.client.request("setTypeInfo", typeInfoOf(typeManager)));
     }
 
     // Somewhere to the right of everything, for tables which the engine doesn't place
@@ -270,18 +301,66 @@ const TOOLS: readonly Tool[] = [
         },
     },
     {
+        name: "get_help",
+        description: "Explains part of Columnal's types and expression language, with examples. The types topic also lists the project's declared types and units.",
+        inputSchema: object({ topic: { type: "string", enum: Object.keys(HELP_TOPICS) } }),
+        mutates: false,
+        async run(session, input)
+        {
+            const topic = input["topic"] as keyof typeof HELP_TOPICS;
+            const help = helpText(HELP_TOPICS[topic]);
+            if (topic !== "types")
+                return help;
+            const declared = await session.client.request("typeInfo");
+            return `${help}\n\nDeclared types:\n${declared.types || "(none)\n"}\nDeclared units:\n${declared.units || "(none)"}`;
+        },
+    },
+    {
+        name: "add_type",
+        description: "Declares a new tagged type: a value of it is one of its tags, which may each hold a value. For columns with a fixed set of choices, or values of differing kinds.",
+        inputSchema: object({
+            name: text("The type's name"),
+            typeVariables: list({ type: "string" }, "For a generic type only: names standing for types in the tags' types, e.g. t"),
+            tags: list(object({ name: text("The tag's name"), type: text("The type of the value the tag holds; leave out for none") }, ["type"]), "At least one"),
+        }, ["typeVariables"]),
+        mutates: true,
+        async run(session, input)
+        {
+            const name = input["name"] as string;
+            await session.declare(typeManager => declareType(typeManager, name, input["typeVariables"] as readonly string[] | undefined ?? [], input["tags"] as readonly NewTag[]));
+            return { declared: name };
+        },
+    },
+    {
+        name: "add_unit",
+        description: "Declares a new unit for numbers: a new base unit (e.g. apple), one defined from others (e.g. fortnight: scale 14 of day), or an alias. Many common units are built in already.",
+        inputSchema: object({
+            name: text("The unit's name, as written in {}"),
+            description: text("What it is, e.g. \"Fortnights\""),
+            aliasFor: text("The existing unit this is another name for"),
+            of: text("For a unit defined from others, the unit (e.g. m, or m/s)"),
+            scale: text("How many of \"of\" one of it is, e.g. 14 or 1/12; 1 if left out"),
+        }, ["description", "aliasFor", "of", "scale"]),
+        mutates: true,
+        async run(session, input)
+        {
+            await session.declare(typeManager => declareUnit(typeManager, input as unknown as NewUnit));
+            return { declared: input["name"] };
+        },
+    },
+    {
         name: "create_data_table",
         description: "Makes a new data table holding the given values. For data the user gives you, not for results which a transformation can compute.",
         inputSchema: object({
             name: text("The table's name"),
-            columns: list(object({ name: text("The column's name"), type: { type: "string", enum: ["Number", "Text", "Boolean"] } }), "At least one"),
-            rows: list(list({ type: "string" }, "A row's values, in the columns' order. Text goes as it is, without quotes"), "The rows"),
+            columns: list(object({ name: text("The column's name"), type: text("As in Columnal, e.g. Number, Number{m}, Text, Boolean, Date, Optional(Date), [Text] or a declared type's name; see get_help's types topic") }), "At least one"),
+            rows: list(list({ type: "string" }, "A row's values, in the columns' order, as Columnal shows them, e.g. 2020-01-31, Is(3) or None. A Text column's text goes as it is, without quotes"), "The rows"),
         }),
         mutates: true,
         async run(session, input)
         {
             const name = input["name"] as string;
-            const columns = input["columns"] as readonly { readonly name: string, readonly type: "Number" | "Text" | "Boolean" }[];
+            const columns = input["columns"] as readonly { readonly name: string, readonly type: string }[];
             const rows = input["rows"] as readonly (readonly string[])[];
             const first = columns[0];
             if (first === undefined)
@@ -292,15 +371,16 @@ const TOOLS: readonly Tool[] = [
                 throw new ToolError("Two columns have the same name");
             if ((await session.tables()).some(t => t.id === name))
                 throw new ToolError(`There is already a table "${name}"`);
-            const details = (c: typeof first) => ({ columnName: c.name, type: c.type, defaultValue: c.type === "Number" ? "0" : c.type === "Boolean" ? "false" : "" });
+            const typeManager = await copyTypeManager(session.client);
+            const details = columns.map(c => newColumn(typeManager, c.name, c.type));
             const at = await session.freeColumn();
-            const id = await session.creating(async () => session.checkAlert(await session.client.request("createDataTable", name, details(first), at, 0)));
+            const id = await session.creating(async () => session.checkAlert(await session.client.request("createDataTable", name, details[0]!, at, 0)));
             try
             {
-                for (const c of columns.slice(1))
+                for (const column of details.slice(1))
                 {
                     const info = await session.table(id);
-                    session.checkAlert(await session.client.request("addColumn", id, info.version, null, details(c)));
+                    session.checkAlert(await session.client.request("addColumn", id, info.version, null, column));
                 }
                 if (rows.length > 0)
                 {

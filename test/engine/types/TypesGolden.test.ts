@@ -289,7 +289,10 @@ describe("Types module against the JVM", () =>
                 b.dataValue(dt, v);
                 return DataTypeUtility.valueToString(v) + " ; " + DataTypeUtility.valueToString(v, dt, false, null) + " ; " + b.toString() + " ; " + DataTypeUtility._test_valueToString(v);
             }));
-        }));
+        }),
+        // PORT-NOTE: bug fix.  Java took a day beyond the end of the month as the month's last day;
+        // it is now rejected.
+        (expected, actual) => actual === "L:2023-02-30" ? actual : expected);
     });
 
     test("flexible date parsing", () =>

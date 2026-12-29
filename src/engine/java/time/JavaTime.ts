@@ -360,23 +360,54 @@ export function javaMessage(e: Error): string
     return message;
 }
 
+interface ParsedFields
+{
+    fieldValues: { get(f: ChronoField): number | undefined };
+}
+
+// PORT-NOTE: bug fix.  Java's formatters (in their default, smart, resolving) take a day beyond the
+// end of the month, such as 30 February, as the month's last day, so Columnal silently changed such
+// dates.  They are rejected instead, by the parsing functions below, which the app's parsing uses.
+function rejectImpossibleDate(parsed: ParsedFields, text: string): void
+{
+    const day = parsed.fieldValues.get(ChronoField.DAY_OF_MONTH);
+    const month = parsed.fieldValues.get(ChronoField.MONTH_OF_YEAR);
+    const year = parsed.fieldValues.get(ChronoField.YEAR) ?? parsed.fieldValues.get(ChronoField.YEAR_OF_ERA);
+    // (Other invalid values are left to resolving, which rejects them)
+    if (day === undefined || month === undefined || year === undefined || month < 1 || month > 12 || day > 31)
+        return;
+    if (day > YearMonth.of(year, month).lengthOfMonth())
+        throw new DateTimeParseException("Text '" + text + "' could not be parsed: Invalid date '" + Month.of(month).name() + " " + String(day) + "'", text, 0);
+}
+
+/** Like formatter.parse(text, query), but rejecting days which the month doesn't have. */
+export function parseWhole(formatter: DateTimeFormatter, text: string, query?: TemporalQuery<unknown>): TemporalAccessor
+{
+    const result = (query === undefined ? formatter.parse(text) : formatter.parse(text, query)) as TemporalAccessor;
+    rejectImpossibleDate(formatter.parseUnresolved(text, new ParsePosition(0)) as unknown as ParsedFields, text);
+    return result;
+}
+
 interface InternalFormatter
 {
-    _parseToBuilder(text: string, position: ParsePosition | null): { resolve(style: unknown, fields: unknown): TemporalAccessor };
+    _parseToBuilder(text: string, position: ParsePosition | null): ParsedFields & { resolve(style: unknown, fields: unknown): TemporalAccessor };
     _resolverStyle: unknown;
     _resolverFields: unknown;
 }
 
 /**
  * Java's DateTimeFormatter.parse(CharSequence, ParsePosition): parses from the position (not
- * necessarily to the end), updating it, and resolves the result.
+ * necessarily to the end), updating it, and resolves the result.  Unlike Java's, it rejects days
+ * which the month doesn't have.
  */
 export function parseFromPosition(formatter: DateTimeFormatter, text: string, position: ParsePosition): TemporalAccessor
 {
     const f = formatter as unknown as InternalFormatter;
     try
     {
-        return f._parseToBuilder(text, position).resolve(f._resolverStyle, f._resolverFields);
+        const builder = f._parseToBuilder(text, position);
+        rejectImpossibleDate(builder, text);
+        return builder.resolve(f._resolverStyle, f._resolverFields);
     }
     catch (ex)
     {

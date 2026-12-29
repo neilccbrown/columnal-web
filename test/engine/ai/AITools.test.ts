@@ -70,6 +70,84 @@ describe("AI tools", () =>
         expect(await tableNames()).toEqual([]);
     });
 
+    test("Makes a data table of any type", async () =>
+    {
+        await client.request("setTypeInfo", { units: "", types: "@TYPE Colour @tagged (Red|Other(Text))\n" });
+        const columns = [
+            ["Length", "Number{m}", "5"], ["Born", "Date", "2001-03-14"], ["Month", "DateYM", "2020-01"], ["At", "Time", "14:30:00"],
+            ["When", "DateTime", "2020-01-31 14:30:00"], ["Age", "Optional(Number)", "Is(30)"], ["Nick", "Optional(Text)", "Is(\"Al\")"],
+            ["Gone", "Optional(Date)", "None"], ["List", "[Optional(Number)]", "[Is(1), None]"], ["Point", "(x: Number, y: Text)", "(x: 1, y: \"a\")"],
+            ["Colour", "Colour", "Other(\"mauve\")"], ["Name", "Text", "Is(3)"],
+        ] as const;
+        const made = await ok<{ columns: { name: string, type: string }[] }>("create_data_table", {
+            name: "All", columns: columns.map(([name, type]) => ({ name, type })), rows: [columns.map(c => c[2])],
+        });
+        // (Tagged types are shown with their tags, e.g. Optional(Number) <None | Is:Number>)
+        expect(made.columns.map(c => c.type.replace(/ <[^>]*>/g, ""))).toEqual(columns.map(c => c[1]));
+        expect(await values("All")).toEqual([columns.map(c => c[2])]);
+        // And it loads again:
+        await client.request("load", await client.request("save", []));
+        expect(await values("All")).toEqual([columns.map(c => c[2])]);
+        expect(await ok<string>("get_help", { topic: "types" })).toContain("@TYPE Colour");
+    });
+
+    test("Rejects unknown types and values of the wrong type, leaving no table", async () =>
+    {
+        for (const type of ["Nope", "Number{zog}", "Optional", "Optional(", ""])
+            expect(await error("create_data_table", { name: "T", columns: [{ name: "N", type }], rows: [] })).toContain("not a type");
+        for (const [type, value] of [["Optional(Number)", "3"], ["Date", "2020-13-01"], ["[Number]", "[a]"]])
+            expect(await error("create_data_table", { name: "T", columns: [{ name: "N", type }], rows: [[value]] })).toContain("not a valid");
+        expect(await tableNames()).toEqual([]);
+    });
+
+    test("Declares types, and uses them", async () =>
+    {
+        await ok("add_type", { name: "Colour", tags: [{ name: "Red" }, { name: "Other", type: "Text" }] });
+        await ok("create_data_table", { name: "Paint", columns: [{ name: "C", type: "Colour" }], rows: [["Red"], ["Other(\"mauve\")"]] });
+        // A second type, which uses the first, leaves the table as it was:
+        await ok("add_type", { name: "Pair", typeVariables: ["t"], tags: [{ name: "Pair", type: "(a: t, c: Colour)" }] });
+        await ok("add_calculate", { source: "Paint", name: "Named", columns: [{ name: "N", expression: "@match C @case Colour\\Red @then \"red\" @case Other(x) @then x @endmatch" }] });
+        expect((await ok("read_rows", { table: "Named" })).rows.map(r => r[1])).toEqual(["red", "mauve"]);
+        await client.request("load", await client.request("save", []));
+        expect(await values("Paint")).toEqual([["Red"], ["Other(\"mauve\")"]]);
+        expect(await ok<string>("get_help", { topic: "types" })).toContain("@TYPE Pair");
+    });
+
+    test("Declares units, and uses them", async () =>
+    {
+        await ok("add_unit", { name: "apple", description: "Apples" });
+        await ok("add_unit", { name: "crate", of: "apple", scale: "40" });
+        await ok("add_unit", { name: "apples", aliasFor: "apple" });
+        await ok("create_data_table", { name: "Stock", columns: [{ name: "N", type: "Number{crate}" }], rows: [["2"]] });
+        await ok("add_calculate", { source: "Stock", name: "Loose", columns: [{ name: "A", expression: "convert unit(unit{apples}, N)" }] });
+        expect((await ok("read_rows", { table: "Loose" })).rows[0]).toContain("80");
+        await client.request("load", await client.request("save", []));
+        expect(await values("Stock")).toEqual([["2"]]);
+    });
+
+    test("Rejects bad declarations, declaring nothing", async () =>
+    {
+        await ok("add_type", { name: "Colour", tags: [{ name: "Red" }] });
+        await ok("add_unit", { name: "apple" });
+        const before = await client.request("typeInfo");
+        for (const [name, tags] of [["Colour", [{ name: "A" }]], ["Number", [{ name: "A" }]], ["Optional", [{ name: "A" }]], ["T", []],
+            ["T", [{ name: "A" }, { name: "A" }]], ["T", [{ name: "1" }]], ["T", [{ name: "A", type: "Nope" }]], ["T", [{ name: "A", type: "[" }]], ["1", [{ name: "A" }]]])
+            await error("add_type", { name, tags });
+        for (const unit of [{ name: "apple" }, { name: "m" }, { name: "1" }, { name: "x", aliasFor: "nope" }, { name: "x", of: "nope" },
+            { name: "x", scale: "2" }, { name: "x", of: "m", scale: "two" }, { name: "x", aliasFor: "m", of: "m" }])
+            await error("add_unit", unit);
+        expect(await client.request("typeInfo")).toEqual(before);
+    });
+
+    test("Rejects days which the month doesn't have", async () =>
+    {
+        for (const [type, value] of [["Date", "2020-02-30"], ["Date", "2021-02-29"], ["Date", "31/04/2020"], ["Date", "31/02/2020"], ["Date", "Feb 30 2020"], ["DateTime", "2020-02-30 10:15:00"], ["DateTimeZoned", "2020-02-30 10:15:00 UTC"]])
+            expect(await error("create_data_table", { name: "T", columns: [{ name: "D", type }], rows: [[value]] })).toContain("not a valid");
+        await ok("create_data_table", { name: "T", columns: [{ name: "D", type: "Date" }], rows: [["2020-02-29"]] });
+        expect(await error("add_filter", { source: "T", expression: "D = date{2021-02-29}" })).toContain("expression");
+        expect(await error("add_calculate", { source: "T", columns: [{ name: "E", expression: "date{Apr 31 2020}" }] })).toContain("expression");
+    });
+
     test("Adds each kind of transformation", async () =>
     {
         await makeSales();

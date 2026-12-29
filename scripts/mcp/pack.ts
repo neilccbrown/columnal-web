@@ -18,6 +18,7 @@ mkdirSync(bundle + "/server", { recursive: true });
 mkdirSync(bundle + "/licences");
 copyFileSync(path("../../dist-mcp/columnal-mcp.mjs"), bundle + "/server/columnal-mcp.mjs");
 copyFileSync(path("../../public/icons/icon-512.png"), bundle + "/icon.png");
+copyFileSync(path("../../LICENSE.txt"), bundle + "/licences/LICENSE.txt");
 // (The licences of the fonts built into the server's view)
 for (const file of readdirSync(path("../../resources/gui/fonts")).filter(f => f.startsWith("OFL-Noto")))
     copyFileSync(path("../../resources/gui/fonts/" + file), `${bundle}/licences/${file}`);
@@ -26,7 +27,7 @@ for (const file of readdirSync(path("../../resources/gui/fonts")).filter(f => f.
 async function tools(): Promise<{ name: string, description: string }[]>
 {
     const client = new Client({ name: "pack", version });
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [bundle + "/server/columnal-mcp.mjs"] }));
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [bundle + "/server/columnal-mcp.mjs", "--no-update-check"] }));
     const listed = (await client.listTools()).tools;
     await client.close();
     return listed
@@ -55,6 +56,7 @@ const manifest = {
             env: {
                 COLUMNAL_SHARE_DATA: "${user_config.share_data}",
                 COLUMNAL_OVERWRITE: "${user_config.overwrite}",
+                COLUMNAL_CHECK_UPDATES: "${user_config.check_updates}",
             },
         },
     },
@@ -70,6 +72,12 @@ const manifest = {
             title: "Save over the file opened",
             description: "If off, changes are saved to a copy, <name>-ai.clmnl.",
             default: false,
+        },
+        check_updates: {
+            type: "boolean",
+            title: "Say when there is a newer version",
+            description: "Asks web.columnal.xyz, at most once a day, which version of this extension is the latest.  Nothing about you or your projects is sent.",
+            default: true,
         },
     },
     tools: await tools(),

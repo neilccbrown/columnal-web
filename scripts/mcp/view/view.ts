@@ -6,6 +6,7 @@
 // way, and each transformation's description is its hat.
 // The layout follows GridTable.vue and TableHatView.vue.
 import { App } from "@modelcontextprotocol/ext-apps";
+import { version as appVersion } from "../../../package.json";
 import "../../../src/gui/styles/tokens.css";
 import "../../../src/gui/styles/cells.css";
 import { textSpans } from "../../../src/gui/grid/textSpans.js";
@@ -22,6 +23,7 @@ interface State
     readonly version: string;
     readonly file?: string;
     readonly tables?: readonly ViewTable[];
+    readonly update?: { readonly version: string, readonly download: string };
 }
 
 interface Rows
@@ -32,7 +34,7 @@ interface Rows
 const POLL_MS = 1500;
 const PAGE = 100;
 
-const app = new App({ name: "columnal-project", version: "0.1.0" }, { availableDisplayModes: ["inline", "fullscreen", "pip"] });
+const app = new App({ name: "columnal-project", version: appVersion }, { availableDisplayModes: ["inline", "fullscreen", "pip"] });
 // Which project to show, from show_project's result, and the version of it shown
 let source: { readonly path: string, readonly savePath: string } | null = null;
 let version = "";
@@ -327,6 +329,17 @@ function pager(table: ViewTable, shown: number): HTMLElement
     return pager;
 }
 
+// A newer extension has been released
+function showUpdate(update: NonNullable<State["update"]>): void
+{
+    const notice = byId("update");
+    const [text, url] = notice.querySelectorAll("span");
+    text!.textContent = `A newer Columnal extension (${update.version}) is available.`;
+    url!.textContent = update.download;
+    notice.querySelector("button")!.onclick = () => void app.openLink({ url: update.download }).catch(e => console.warn("Could not open the link", e));
+    notice.hidden = false;
+}
+
 // Has the server open the project in the web app; the status says what happened, with the file's path
 // in case it needs opening by hand
 async function openInApp(): Promise<void>
@@ -355,6 +368,8 @@ async function refresh(): Promise<void>
         version = "";
         return;
     }
+    if (state.update !== undefined)
+        showUpdate(state.update);
     if (state.tables === undefined)
         return;
     version = state.version;

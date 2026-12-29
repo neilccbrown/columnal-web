@@ -1,6 +1,6 @@
 // The MCP server (scripts/mcp/), with an MCP client connected to it in this process.
 import { randomBytes } from "node:crypto";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -184,6 +184,27 @@ describe("MCP server", () =>
         expect((await call("open_in_app", { ...source })).structured).toMatchObject({ file: path, opened: false });
         // (Random text doesn't compress, so is too big for a link)
         expect(appLink("http://app.test/", "big", randomBytes(3_000_000).toString("base64"))).toBeNull();
+    });
+
+    test("Passes on news of a newer extension, to the AI and the view", async () =>
+    {
+        const update = { version: "9.0.0", download: "https://example.test/columnal.mcpb" };
+        const { call } = await connect({}, true, { update: async () => update });
+        expect((await call("open_project", { path: example() })).text).toContain("9.0.0");
+        const source = await shown(call);
+        const state = (await call("view_state", { ...source, since: "" })).structured!;
+        expect(state["update"]).toEqual(update);
+        expect((await call("view_state", { ...source, since: state["version"] })).structured).toEqual({ version: state["version"], update });
+    });
+
+    test("Says when a file needs a newer extension", async () =>
+    {
+        const path = join(dir, "new.clmnl");
+        writeFileSync(path, readFileSync(EXAMPLE, "utf8").replace(/^VERSION \d+$/m, "VERSION 99"));
+        const { call } = await connect();
+        const reply = await call("open_project", { path });
+        expect(reply.isError).toBe(true);
+        expect(reply.text).toContain("Install a newer extension");
     });
 
     test("Refuses the view's requests to an app without views", async () =>

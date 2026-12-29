@@ -15,7 +15,23 @@ npm run mcp:pack         # makes dist-mcp/columnal.mcpb
 Double-click `columnal.mcpb` (or drag it onto Claude Desktop) and choose Install.  Claude Desktop
 runs it with its own copy of Node, so nothing else is needed.  Its settings are whether Claude may
 read table values, and whether to save over the file opened.  To update, pack it again and install
-over the old one.  If you set the server up by hand before (below), remove that, or Claude will have
+over the old one.
+
+Released versions are on [GitHub](https://github.com/neilccbrown/columnal-web/releases): download
+`columnal.mcpb` from the latest one.
+
+### Releasing a new version
+
+The version is the one in `package.json`.  Raise it (`npm version patch --no-git-tag-version`) and
+push to `main`: once all of CI passes, it releases the extension as `extension-v<version>`, then
+publishes the site, whose `extension.json` says it is the latest.  Without a new version, nothing is
+released, and nobody is told to update.
+
+An installed extension asks the site for that file, at most once a day, and says if there is a newer
+version, in its view and to the AI.  Its setting (or `--no-update-check`) turns this off.  Nothing is
+sent but the request.
+
+If you set the server up by hand before (below), remove that, or Claude will have
 two copies of each tool.
 
 ### Other AI apps, or by hand

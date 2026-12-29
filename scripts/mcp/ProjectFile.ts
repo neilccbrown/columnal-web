@@ -4,11 +4,13 @@ import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "n
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { Transformation } from "../../src/engine/data/data/Transformation.js";
+import { OverallVersion } from "../../src/engine/parsers/grammar/Versions.js";
 import { AITools, type ToolResult } from "../../src/ai/tools.js";
 import { GridWithColumnWidths } from "../../src/gui-logic/stf/gui/grid/GridWithColumnWidths.js";
 import { EngineClient } from "../../src/gui/engine/EngineClient.js";
 import type { TableInfo } from "../../src/gui/engine/protocol.js";
 import { InPageTransport } from "../../src/gui/engine/transports.js";
+import { RELEASES_URL } from "./updates.js";
 
 export interface ProjectOptions
 {
@@ -64,6 +66,16 @@ export interface ViewTable extends TableInfo
     readonly rowCount: number | null;
     readonly sources: readonly string[];
     readonly columnWidths: readonly number[];
+}
+
+// A file saved by a newer Columnal can't be read: says so, with what to do
+function checkFormat(content: string): void
+{
+    const lines = content.split(/\r?\n/).map(l => l.trim()).filter(l => l !== "");
+    const format = lines[0] === "COLUMNAL" ? /^VERSION (\d+)$/.exec(lines[1] ?? "")?.[1] : undefined;
+    const known = OverallVersion.asNumber(OverallVersion.latest());
+    if (format !== undefined && Number(format) > known)
+        throw new ProjectError(`This project was saved by a newer Columnal (file format ${format}; this extension reads up to ${known}). Install a newer extension from ${RELEASES_URL}`);
 }
 
 /** An error to tell the AI about. */
@@ -128,8 +140,10 @@ export class ProjectFile
             const file = fullPath(path);
             if (!existsSync(file))
                 throw new ProjectError("There is no file " + file);
+            const content = readFileSync(file, "utf8");
+            checkFormat(content);
             const engine = this.start(this.options.allowData);
-            const loaded = await engine.client.request("load", readFileSync(file, "utf8"));
+            const loaded = await engine.client.request("load", content);
             await engine.client.request("idle");
             // (Saving over a file which didn't all load would lose the rest)
             const overwrite = this.options.overwrite && loaded.errors.length === 0;
@@ -242,8 +256,10 @@ export class ProjectFile
         if (this.viewed?.version !== version)
         {
             // (Its rows go to the user, not to the AI, so data is allowed)
+            const content = readFileSync(file, "utf8");
+            checkFormat(content);
             const engine = this.start(true);
-            const loaded = await engine.client.request("load", readFileSync(file, "utf8"));
+            const loaded = await engine.client.request("load", content);
             await engine.client.request("idle");
             this.viewed?.client.close();
             this.viewed = { version, client: engine.client, sources: engine.sources, widths: new Map(loaded.columnWidths) };

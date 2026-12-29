@@ -3,10 +3,12 @@
 import { fromJsonSchema, McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import { basename } from "node:path";
 import { getUiCapability, registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
+import { version } from "../../package.json";
 import { INSTRUCTIONS } from "../../src/ai/instructions.js";
 import { object, type ObjectSchema } from "../../src/ai/schema.js";
 import { AITools } from "../../src/ai/tools.js";
 import { appLink, DEFAULT_APP_URL, openFile, openLink } from "./openInApp.js";
+import type { UpdateCheck } from "./updates.js";
 import { ProjectError, type ProjectFile, type ViewSource } from "./ProjectFile.js";
 
 export const VIEW_URI = "ui://columnal/project.html";
@@ -52,17 +54,27 @@ export interface AppOptions
     readonly url?: string;
     // Opens a file in the user's browser (tests give their own)
     readonly open?: (file: string) => Promise<void>;
+    // Whether there is a newer extension; not asked if not given
+    readonly update?: UpdateCheck;
 }
 
 export function createServer(project: ProjectFile, viewHtml: string, app: AppOptions = {}): McpServer
 {
-    const server = new McpServer({ name: "columnal", version: "0.1.0" }, { instructions: SERVER_INSTRUCTIONS });
+    const server = new McpServer({ name: "columnal", version }, { instructions: SERVER_INSTRUCTIONS });
+
+    // What opening a project says, with a word about any newer version
+    const opened = async (value: object): Promise<CallToolResult> =>
+    {
+        const update = await app.update?.();
+        return reply(update === undefined || update === null ? value
+            : { ...value, update: `A newer Columnal extension (${update.version}) is available. Tell the user, who can download it from ${update.download}` });
+    };
 
     const path = object({ path: { type: "string", description: "The .clmnl file's full path" } });
     server.registerTool("open_project", { description: "Opens a Columnal project file, closing any other.", inputSchema: schema(path) },
-        input => answer(async () => reply(await project.load(input["path"] as string))));
+        input => answer(async () => opened(await project.load(input["path"] as string))));
     server.registerTool("new_project", { description: "Creates a new, empty Columnal project file.", inputSchema: schema(path) },
-        input => answer(async () => reply(await project.create(input["path"] as string))));
+        input => answer(async () => opened(await project.create(input["path"] as string))));
 
     // (Only the definitions are taken from this: the project has its own for each file)
     for (const tool of new AITools(null!, { allowData: false }).definitions)
@@ -101,7 +113,8 @@ export function createServer(project: ProjectFile, viewHtml: string, app: AppOpt
         input => forView(async () =>
         {
             const args = input as unknown as ViewSource & { readonly since: string };
-            const state = await project.viewState(args, args.since);
+            const update = await app.update?.() ?? null;
+            const state = { ...await project.viewState(args, args.since), ...(update === null ? {} : { update }) };
             return reply(state, state);
         }));
     registerAppTool(server, "view_rows", { description: "For the project view", inputSchema: schema(object({ ...source, table: { type: "string" }, firstRow: { type: "integer", minimum: 0 } })), _meta: hidden },

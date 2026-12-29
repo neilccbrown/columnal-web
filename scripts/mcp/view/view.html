@@ -13,6 +13,9 @@
     button { font: inherit; color: inherit; cursor: pointer; }
     header { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 32px; padding: 0 8px; font-size: 14px; border-bottom: 1px solid var(--table-header-border); }
     #status { flex: 1; min-width: 0; overflow: auto; white-space: nowrap; text-align: right; color: var(--text-color-faint); user-select: all; }
+    #update { margin: 0; padding: 4px 8px; font-size: 13px; background: var(--recipe-background); color: var(--recipe-text); }
+    #update button { background: white; border: 1px solid var(--control-border); border-radius: 3px; padding: 0 8px; }
+    #update .url { user-select: all; overflow-wrap: anywhere; }
     header button { background: var(--control-background-dark); border: 1px solid var(--control-border); border-radius: 3px; padding: 0 8px; }
     .layout { display: flex; height: 440px; }
     /* (The graph beside the names: its rows are as far apart as view.ts's PITCH) */
@@ -55,11 +58,12 @@
     .pager { display: flex; gap: 10px; align-items: center; margin: 0; padding: 4px 12px; font-size: 13px; background: var(--status-bar-background); border-top: 1px solid var(--status-bar-border); }
     .message { margin: 12px; }
     .message.problem { color: var(--error-text); }
-    @media (display-mode: fullscreen) { .layout { height: calc(100vh - 34px); } }
+    @media (display-mode: fullscreen) { body { display: flex; flex-direction: column; height: 100vh; } .layout { flex: 1; height: auto; min-height: 0; } }
 </style>
 </head>
 <body>
 <header><strong id="file"></strong><span id="status" role="status"></span><button id="open" hidden>Open in Columnal</button><button id="fullscreen" hidden>Full screen</button></header>
+<p id="update" hidden><span></span> <button>Download</button> <span class="url"></span></p>
 <div class="layout">
     <nav id="tables" aria-label="Tables"></nav>
     <main id="table"><p class="message">Loading…</p></main>

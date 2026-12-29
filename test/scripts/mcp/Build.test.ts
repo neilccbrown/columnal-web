@@ -26,7 +26,7 @@ describe("The built MCP server", () =>
         const file = join(dir, "sun.clmnl");
         copyFileSync(join(root, "resources/examples/sunspots.clmnl"), file);
         const client = new Client({ name: "test", version: "1" });
-        await client.connect(new StdioClientTransport({ command: process.execPath, args: [built, "--no-data", file] }));
+        await client.connect(new StdioClientTransport({ command: process.execPath, args: [built, "--no-data", "--no-update-check", file] }));
         try
         {
             const listed = await client.callTool({ name: "list_tables", arguments: {} });

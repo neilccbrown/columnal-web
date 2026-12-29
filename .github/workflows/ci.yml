@@ -110,9 +110,53 @@ jobs:
         env:
           OFFLINE_BROWSERS: ${{ matrix.browser }}
 
+  # The Claude Desktop extension (docs/AI.md), to download from the run's page
+  extension:
+    needs: [check, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run mcp:pack
+      # (As it is, not zipped again, so that what downloads can be double-clicked)
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist-mcp/columnal.mcpb
+          archive: false
+          if-no-files-found: error
+
+  # Releases the extension, when package.json has a version not yet released, once everything has
+  # passed (and before the site says it is the latest)
+  release:
+    needs: [check, test, gui, offline, extension]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: columnal.mcpb
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if gh release view "extension-v$version" > /dev/null 2>&1; then
+            echo "Version $version is already released"
+          else
+            gh release create "extension-v$version" columnal.mcpb --target "$GITHUB_SHA" \
+              --title "Claude Desktop extension $version" \
+              --notes "Download columnal.mcpb, then double-click it to install it in Claude Desktop.  See docs/AI.md."
+          fi
+
   # Publishes the site to GitHub Pages (https://web.columnal.xyz/), once everything else has passed
   deploy:
-    needs: [check, test, gui, offline]
+    needs: [check, test, gui, offline, release]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

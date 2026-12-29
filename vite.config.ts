@@ -24,6 +24,23 @@ function licences(): Plugin
     };
 }
 
+// The package's version, which is also the MCP server's extension's:
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+
+// Tells the extension which version of it is the latest (scripts/mcp/updates.ts); CI releases that one
+// before publishing the site:
+function extensionVersion(): Plugin
+{
+    return {
+        name: "columnal-extension-version",
+        apply: "build",
+        generateBundle()
+        {
+            this.emitFile({ type: "asset", fileName: "extension.json", source: JSON.stringify({ version }) + "\n" });
+        },
+    };
+}
+
 // Installable, and working offline once loaded (Phase 13 step 7): the web app manifest, and the service
 // worker (src/sw/sw.ts), which caches the app's files (but webR's, which it caches once R is used), and
 // is registered by the app (src/gui/offline.ts), which asks before moving to a new version:
@@ -56,9 +73,9 @@ const pwa = VitePWA({
 });
 
 export default defineConfig({
-    plugins: [vue(), licences(), webrFiles(), book(), pwa],
+    plugins: [vue(), licences(), extensionVersion(), webrFiles(), book(), pwa],
     // The version, for the About dialog:
-    define: { __COLUMNAL_VERSION__: JSON.stringify((JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version) },
+    define: { __COLUMNAL_VERSION__: JSON.stringify(version) },
     resolve: {
         alias: {
             "@resources": fileURLToPath(new URL("./resources", import.meta.url)),

@@ -290,6 +290,11 @@ export class IdentExpression extends NonOperatorExpression
         return taggedType.getSecond()[t.tagIndex]!;
     }
 
+    public override comparesWholeValueWhenMatched(): boolean
+    {
+        return this.resolution === null || !this.resolution.isDeclarationInMatch();
+    }
+
     public override matchAsPattern(value: Value, state: EvaluateState): Expression.ValueResult
     {
         if (this.resolution === null)

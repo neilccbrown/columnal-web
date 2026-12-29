@@ -149,7 +149,7 @@ export abstract class TypeExp implements StyledShowable
     // This is like a function: type -> Type type, except that the parameter is not a value of that type, it's the type itself.
     public static typeExpToTypeGADT(src: ExpressionBase | null, exp: TypeExp): TypeExp
     {
-        return new TypeCons(src, TypeExp.CONS_TYPE, [Either.right<UnitExp, TypeExp>(exp)], new Set());
+        return new TypeCons(src, TypeExp.CONS_TYPE, [Either.right<UnitExp, TypeExp>(exp)], new Set(["Equatable"]));
     }
 
     // This is like a function: unit -> Unit unit, except that the parameter is not a value of that unit, it's the unit itself.
@@ -192,10 +192,10 @@ export abstract class TypeExp implements StyledShowable
     }
 
     /**
-     * Is this TypeExp equal to, or does it contain, the given MutVar?
-     * Used to check for cycles.
+     * Is this TypeExp equal to, or does it contain, the given MutVar or record?
+     * Used to check for cycles.  Looks through variables which already point to something.
      */
-    public abstract containsMutVar(mutVar: MutVar): boolean;
+    public abstract contains(target: TypeExp): boolean;
 
     protected typeMismatch(other: TypeExp): Either<TypeExp.TypeError, TypeExp>
     {

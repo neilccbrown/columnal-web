@@ -68,7 +68,7 @@ export class EqualExpression extends NaryOpShortCircuitExpression
         {
             let invalid = false;
             const expression = this.expressions[i]!;
-            const checked = expression.check(dataLookup, typeState, (this._lastIsPattern && i === this.expressions.length - 1) ? Expression.ExpressionKind.PATTERN : Expression.ExpressionKind.EXPRESSION, Expression.LocationInfo.UNIT_CONSTRAINED, onError);
+            const checked = expression.checkPatternItem(dataLookup, typeState, (this._lastIsPattern && i === this.expressions.length - 1) ? Expression.ExpressionKind.PATTERN : Expression.ExpressionKind.EXPRESSION, Expression.LocationInfo.UNIT_CONSTRAINED, onError);
             expressionTypes.push(checked === null ? null : checked.typeExp);
             if (checked === null)
             {
@@ -76,7 +76,9 @@ export class EqualExpression extends NaryOpShortCircuitExpression
             }
             else
             {
-                checked.requireEquatable();
+                // Against a pattern, only the parts which the pattern compares need to be Equatable:
+                if (!this._lastIsPattern && !checked.requireEquatable(expression, onError))
+                    invalid = true;
                 if (!invalid && onError.recordError(this, TypeExp.unifyTypes(type, checked.typeExp)) === null)
                 {
                     invalid = true;

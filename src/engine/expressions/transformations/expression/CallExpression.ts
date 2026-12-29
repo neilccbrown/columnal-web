@@ -96,7 +96,7 @@ export class CallExpression extends Expression
             // ClassCastException if it was not one (an invalid call target, already recorded as an
             // error above).  Such a target is not a constructor, so its arguments are expressions.
             const argKind = this.function instanceof IdentExpression && this.function.getResolvedConstructor() !== null ? kind : Expression.ExpressionKind.EXPRESSION;
-            const checkedExp = argument.check(dataLookup, state, argKind, Expression.LocationInfo.UNIT_DEFAULT, onError);
+            const checkedExp = argument.checkPatternItem(dataLookup, state, argKind, Expression.LocationInfo.UNIT_DEFAULT, onError);
             if (checkedExp === null)
                 return null;
             state = checkedExp.typeState;
@@ -297,6 +297,11 @@ export class CallExpression extends Expression
                 throw new EvaluationException(e, this, Explanation.ExecutionType.VALUE, state, []);
             }
         }
+    }
+
+    public override comparesWholeValueWhenMatched(): boolean
+    {
+        return !(this.function instanceof IdentExpression) || this.function.getResolvedConstructor() === null;
     }
 
     public override matchAsPattern(value: Value, state: EvaluateState): Expression.ValueResult

@@ -46,7 +46,7 @@ export class ArrayExpression extends Expression
         const typeArray: TypeExp[] = new Array<TypeExp>(this.items.length);
         for (let i = 0; i < typeArray.length; i++)
         {
-            const c = this.items[i]!.check(dataLookup, state, kind, Expression.LocationInfo.UNIT_DEFAULT, onError);
+            const c = this.items[i]!.checkPatternItem(dataLookup, state, kind, Expression.LocationInfo.UNIT_DEFAULT, onError);
             if (c === null)
                 return null;
             typeArray[i] = c.typeExp;
@@ -57,6 +57,11 @@ export class ArrayExpression extends Expression
         if (this.elementType === null)
             return null;
         return onError.recordType(this, state, TypeExp.list(this, this.elementType));
+    }
+
+    public override comparesWholeValueWhenMatched(): boolean
+    {
+        return false;
     }
 
     public override matchAsPattern(value: Value, state: EvaluateState): Expression.ValueResult

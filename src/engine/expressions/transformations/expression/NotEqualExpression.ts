@@ -54,8 +54,8 @@ export class NotEqualExpression extends BinaryOpExpression
     {
         const lhsType = this.lhsType!;
         const rhsType = this.rhsType!;
-        lhsType.requireEquatable();
-        rhsType.requireEquatable();
+        if (!lhsType.requireEquatable(this.lhs, onError) || !rhsType.requireEquatable(this.rhs, onError))
+            return null;
         if (onError.recordError(this, TypeExp.unifyTypes(lhsType.typeExp, rhsType.typeExp)) === null)
         {
             const expressionTypes = [lhsType.typeExp, rhsType.typeExp];

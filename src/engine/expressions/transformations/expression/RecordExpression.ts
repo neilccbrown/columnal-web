@@ -37,7 +37,7 @@ export class RecordExpression extends Expression
         const fieldTypes = HashMap.javaOrder<ExpressionIdentifier, TypeExp>();
         for (const member of this.members)
         {
-            const checkedExp = member.getSecond().check(dataLookup, typeState, kind, Expression.LocationInfo.UNIT_DEFAULT, onError);
+            const checkedExp = member.getSecond().checkPatternItem(dataLookup, typeState, kind, Expression.LocationInfo.UNIT_DEFAULT, onError);
             if (checkedExp === null)
                 return null;
             const hadField = fieldTypes.has(member.getFirst());
@@ -52,8 +52,6 @@ export class RecordExpression extends Expression
 
         // Only complete if it's an expression; if it's a pattern then it's ok for fields to exist that we're not matching:
         const checkedExp = new Expression.CheckedExp(onError.recordTypeNN(this, TypeExp.record(this, fieldTypes, kind === Expression.ExpressionKind.EXPRESSION)), typeState);
-        if (kind === Expression.ExpressionKind.PATTERN)
-            checkedExp.requireEquatable();
         return checkedExp;
     }
 
@@ -70,6 +68,11 @@ export class RecordExpression extends Expression
         }
 
         return this.explanation(DataTypeUtility.value(new RecordMap(fieldValues)), Explanation.ExecutionType.VALUE, state, [...valuesBuilder], [], true);
+    }
+
+    public override comparesWholeValueWhenMatched(): boolean
+    {
+        return false;
     }
 
     public override matchAsPattern(value: Value, state: EvaluateState): Expression.ValueResult

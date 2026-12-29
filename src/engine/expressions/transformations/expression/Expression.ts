@@ -19,6 +19,7 @@ import type { TypeManager } from "../../../types/data/datatype/TypeManager.js";
 import type { UnitManager } from "../../../types/data/unit/UnitManager.js";
 import { ExpressionBase } from "../../../types/typeExp/ExpressionBase.js";
 import type { TypeExp } from "../../../types/typeExp/TypeExps.js";
+import { TypeClassRequirements } from "../../../types/typeExp/TypeClassRequirements.js";
 import { Pair } from "../../../utility-adt/utility/adt/Pair.js";
 import { InternalException } from "../../../utility-error/error/InternalException.js";
 import { UserException } from "../../../utility-error/error/UserException.js";
@@ -58,6 +59,24 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
     public abstract check(dataLookup: Expression.ColumnLookup, typeState: TypeState, kind: Expression.ExpressionKind, locationInfo: Expression.LocationInfo, onError: ErrorAndTypeRecorder): Expression.CheckedExp | null;
 
     // Calls check with EXPRESSION kind, and returns just the type, discarding the state.
+    /**
+     * Checks an item which may be (part of) a pattern.  Parts which are matched by comparing for
+     * equality must have an Equatable type.
+     */
+    public checkPatternItem(dataLookup: Expression.ColumnLookup, typeState: TypeState, kind: Expression.ExpressionKind, locationInfo: Expression.LocationInfo, onError: ErrorAndTypeRecorder): Expression.CheckedExp | null
+    {
+        const checked = this.check(dataLookup, typeState, kind, locationInfo, onError);
+        if (checked === null || kind !== Expression.ExpressionKind.PATTERN || !this.comparesWholeValueWhenMatched())
+            return checked;
+        return checked.requireEquatable(this, onError) ? checked : null;
+    }
+
+    // Whether matchAsPattern is the default: comparing the value with ours.  Only valid after checking.
+    public comparesWholeValueWhenMatched(): boolean
+    {
+        return true;
+    }
+
     public checkExpression(dataLookup: Expression.ColumnLookup, typeState: TypeState, onError: ErrorAndTypeRecorder): TypeExp | null
     {
         IdentExpression.resolveThroughout(this, dataLookup, typeState.getFunctionLookup(), typeState.getTypeManager());
@@ -283,7 +302,7 @@ export abstract class Expression extends ExpressionBase implements StyledShowabl
     // it's not necessarily plain equality.
     // Given that the expression has type-checked, you can assume the value is of the same type
     // as the current expression (and throw an InternalException if not)
-    // If you override this, you should also override checkAsPattern
+    // If you override this, you should also override comparesWholeValueWhenMatched
     // If there is a match, returns result with true value.  If no match, returns a result with false value.
     public matchAsPattern(value: Value, state: EvaluateState): Expression.ValueResult
     {
@@ -480,41 +499,23 @@ export namespace Expression
     {
         public readonly typeExp: TypeExp;
         public readonly typeState: TypeState;
-        // We could actually apply these immediately, because it's disallowed
-        // to have a pattern outside a pattern match.  But then any creation
-        // of a pattern would get that error, plus a whole load of
-        // Equatable failures without any equality check in sight.
-        // So we store the type that need Equatable here, and apply them once we see the equality match.
-        // Always empty if type is EXPRESSION
-        private readonly equalityRequirements: readonly TypeExp[];
-
-        // Java: public CheckedExp(TypeExp, TypeState) and a private constructor that also takes equalityRequirements
-        public constructor(typeExp: TypeExp, typeState: TypeState, equalityRequirements: readonly TypeExp[] = [])
+        public constructor(typeExp: TypeExp, typeState: TypeState)
         {
             this.typeExp = typeExp;
             this.typeState = typeState;
-            this.equalityRequirements = equalityRequirements;
         }
 
         /**
-         * Make sure this item is equatable.
+         * Make sure this item is equatable, recording an error against the given expression (and
+         * returning false) if not.  If the type is not yet known, the requirement is remembered.
          */
-        public requireEquatable(): void
+        public requireEquatable(src: Expression, onError: ErrorAndTypeRecorder): boolean
         {
-            /*TODO!
-            TypeClassRequirements equatable = TypeClassRequirements.require("Equatable", "<match>");
-            if (expressionKind == ExpressionKind.PATTERN)
-            {
-                for (TypeExp t : equalityRequirements)
-                {
-                    t.requireTypeClasses(equatable);
-                }
-            }
-            else if (expressionKind == ExpressionKind.EXPRESSION)
-            {
-                typeExp.requireTypeClasses(equatable);
-            }
-             */
+            const error = this.typeExp.requireTypeClasses(TypeClassRequirements.require("Equatable", "<match>"));
+            if (error === null)
+                return true;
+            onError.recordError(src, error.getMessage());
+            return false;
         }
 
         // If the argument is null, just return this.
@@ -523,7 +524,7 @@ export namespace Expression
         {
             if (changeType === null)
                 return this;
-            return new CheckedExp(changeType(this.typeExp), this.typeState, this.equalityRequirements);
+            return new CheckedExp(changeType(this.typeExp), this.typeState);
         }
     }
 

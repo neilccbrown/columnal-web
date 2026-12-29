@@ -408,12 +408,9 @@ export namespace MatchExpression
          */
         public check(data: Expression.ColumnLookup, state: TypeState, onError: ErrorAndTypeRecorder): Expression.CheckedExp | null
         {
-            const rhsState = this.pattern.check(data, state, Expression.ExpressionKind.PATTERN, Expression.LocationInfo.UNIT_CONSTRAINED, onError);
+            const rhsState = this.pattern.checkPatternItem(data, state, Expression.ExpressionKind.PATTERN, Expression.LocationInfo.UNIT_CONSTRAINED, onError);
             if (rhsState === null)
                 return null;
-            // No need to check expression versus pattern, either is fine, but we will require Equatable either way:
-            rhsState.requireEquatable();
-
             if (this.guard !== null)
             {
                 const type = this.guard.check(data, rhsState.typeState, Expression.ExpressionKind.EXPRESSION, Expression.LocationInfo.UNIT_DEFAULT, onError);

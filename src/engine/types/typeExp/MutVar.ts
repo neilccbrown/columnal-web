@@ -61,7 +61,7 @@ export class MutVar extends TypeExp
         {
             // Do an occurs check to prevent cyclic types:
             // Note: no need to prune b, as it is already pruned.
-            const cycle = b.containsMutVar(this);
+            const cycle = b.contains(this);
             if (cycle)
             {
                 return Either.left(new TypeExp.TypeError(StyledString.concat(StyledString.s("Cyclic type while attempting to match "), this.toStyledString(), StyledString.s(" with "), b.toStyledString()), [this, b]));
@@ -78,13 +78,13 @@ export class MutVar extends TypeExp
         }
     }
 
-    public override containsMutVar(mutVar: MutVar): boolean
+    public override contains(target: TypeExp): boolean
     {
-        // It feels like we should recurse into the pointer.
-        // But if there is a cycle with
-        // another MutVar, we would risk infinite recursion,
-        // and Sheard's paper doesn't seem to recurse.
-        return this === mutVar;
+        // PORT-NOTE: bug fix.  Java did not follow the pointer here, so indirect cycles (a = [b], b = [a])
+        // were not found, and overflowed the stack.  There are no cycles among pointers already made
+        // (each is checked before being made), so this terminates.
+        const pruned = this.prune();
+        return pruned === target || (pruned !== this && pruned.contains(target));
     }
 
     public override _concrete(typeManager: TypeManager, substituteDefaultIfPossible: boolean): Either<TypeConcretisationError, DataType>

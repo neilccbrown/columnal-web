@@ -91,9 +91,9 @@ export class TypeCons extends TypeExp
         return Either.right(new TypeCons(this.src !== null ? this.src : b.src, this.name, unifiedOperands, new Set([...this.typeClasses].filter(t => b.typeClasses.has(t)))));
     }
 
-    public override containsMutVar(mutVar: MutVar): boolean
+    public override contains(target: TypeExp): boolean
     {
-        return this.operands.some(operand => operand.either(_u => false, t => t.containsMutVar(mutVar)));
+        return this === target || this.operands.some(operand => operand.either(_u => false, t => t.contains(target)));
     }
 
     public override _concrete(typeManager: TypeManager, substituteDefaultIfPossible: boolean): Either<TypeConcretisationError, DataType>
@@ -154,7 +154,8 @@ export class TypeCons extends TypeExp
 
     protected override requireTypeClassesVisited(typeClasses: TypeClassRequirements, visited: ReadonlySet<MutVar>): TypeExp.TypeError | null
     {
-        if (this.operands.length === 0)
+        // A type as a value (type{...}) can be compared whatever type it is, so nothing is asked of that type:
+        if (this.name === TypeExp.CONS_TYPE || this.operands.length === 0)
         {
             return typeClasses.checkIfSatisfiedBy(this.toStyledString(), this.typeClasses, this);
             /*

@@ -4,6 +4,7 @@
 // java.util.Random make exactly the same calls as the harness.
 import { describe, expect, test } from "vitest";
 import golden from "./golden/types.txt?raw";
+import corrected from "./golden/types-corrected.txt?raw";
 import type { ExpressionIdentifier } from "../../../src/engine/anns/Annotations.js";
 import { javaEnumValues } from "../../../src/engine/java/JavaEnum.js";
 import { JavaRandom } from "../../../src/engine/java/JavaRandom.js";
@@ -34,12 +35,17 @@ function unesc(s: string): string
     return s.replace(/\\(\\|n|p)/g, (_m, c: string) => c === "n" ? "\n" : c === "p" ? "|" : "\\");
 }
 
-const cases: Case[] = golden.split("\n").filter(l => l !== "").map(line =>
+const parse = (text: string): Case[] => text.split("\n").filter(l => l !== "").map(line =>
 {
     // Escaped fields cannot contain an unescaped "|":
     const [section, input, output] = line.split("|") as [string, string, string];
     return { section, input: unesc(input), output: unesc(output) };
 });
+
+// Where Java's output is wrong, because of bugs which the port fixes: unit inference gave solutions which
+// did not balance, and records which had been unified did not learn of each other's fields.
+const corrections = new Map(parse(corrected).map(c => [c.section + " " + c.input, c.output]));
+const cases: Case[] = parse(golden).map(c => ({ ...c, output: corrections.get(c.section + " " + c.input) ?? c.output }));
 
 function scriptText(name: string): string
 {

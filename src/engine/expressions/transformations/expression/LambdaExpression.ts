@@ -36,7 +36,7 @@ export class LambdaExpression extends Expression
 
         for (const parameter of this.parameters)
         {
-            const checkedExp = parameter.check(dataLookup, typeState, Expression.ExpressionKind.PATTERN, Expression.LocationInfo.UNIT_DEFAULT, onError);
+            const checkedExp = parameter.checkPatternItem(dataLookup, typeState, Expression.ExpressionKind.PATTERN, Expression.LocationInfo.UNIT_DEFAULT, onError);
             if (checkedExp === null)
                 return null;
             paramTypes.push(checkedExp.typeExp);

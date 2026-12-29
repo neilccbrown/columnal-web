@@ -63,6 +63,11 @@ export class PlusMinusPatternExpression extends BinaryOpExpression
         throw new InternalException("Calling getValue on plus minus pattern (should only call matchAsPattern)");
     }
 
+    public override comparesWholeValueWhenMatched(): boolean
+    {
+        return false;
+    }
+
     public override matchAsPattern(value: Value, state: EvaluateState): Expression.ValueResult
     {
         const lhsrhs: Expression.ValueResult[] = [];

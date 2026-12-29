@@ -37,6 +37,11 @@ export class MatchAnythingExpression extends NonOperatorExpression
         throw new InternalException("Calling getValue on \"_\" pattern (should only call matchAsPattern)");
     }
 
+    public override comparesWholeValueWhenMatched(): boolean
+    {
+        return false;
+    }
+
     public override matchAsPattern(_value: Value, state: EvaluateState): Expression.ValueResult
     {
         // Like the name says, we match anything:

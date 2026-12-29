@@ -29,9 +29,9 @@ export class NumTypeExp extends TypeExp
         this.unit = unit;
     }
 
-    public override containsMutVar(_mutVar: MutVar): boolean
+    public override contains(target: TypeExp): boolean
     {
-        return false;
+        return this === target;
     }
 
     public override _unify(b: TypeExp): Either<TypeExp.TypeError, TypeExp>

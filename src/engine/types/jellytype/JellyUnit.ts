@@ -48,8 +48,8 @@ export class JellyUnit
                 const v = typeVariables.get(name);
                 if (v === undefined)
                     throw new InternalException("Type variable " + name + " not found");
-                // PORT-NOTE: as in Java, the power of a unit variable is ignored here
-                return new UnitExp(v.getLeft("Variable " + name + " should be type variable but was unit variable"));
+                // PORT-NOTE: bug fix.  Java ignored the power of a unit variable.
+                return new UnitExp(v.getLeft("Variable " + name + " should be type variable but was unit variable")).raisedTo(value);
                     },
                 (single: SingleUnit) => new UnitExp(single).raisedTo(value)));
         }
@@ -65,7 +65,8 @@ export class JellyUnit
                     const subst = typeVariables.get(name);
                     if (subst === undefined)
                         throw new InternalException("Cannot instantiate unit with variable " + name);
-                    return subst.eitherInt<Unit>(unit => unit, _t => {
+                    // PORT-NOTE: bug fix.  Java ignored the power of a unit variable.
+                    return subst.eitherInt<Unit>(unit => unit.raisedTo(value), _t => {
                         throw new InternalException("Looked for unit variable " + name + " but found type variable with that name instead.");
                     });
                 },

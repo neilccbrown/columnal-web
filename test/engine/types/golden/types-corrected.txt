@@ -1,0 +1,14 @@
+unitExp|51|_u^3/(gs) = _u^2*USD => _u^6*USD^3*g^2*s^2 ; null ; null ; null ; then fail ; null ; null ; null
+unitExp|78|s^2/_u^2 = (USD^2*m)/_u^3 => USD^2/(_u^6m^2) ; null ; null ; then fail ; null ; null
+unitExp|97|_u^-4*_u^-3 = _u^-2*s^-1 => _u^-4*_u^-6*s^-3 ; null ; null ; null ; then fail ; null ; null ; null
+unitExp|139|_u^-3 = _u^2 => _u^6 ; null ; null ; null ; then fail ; null ; null ; null
+unitExp|141|_u^-1*_u^-3*USD^-1 = (_u*m)/s^2 => (_u^3*USD*m^2)/s ; null ; null ; null ; then fail ; null ; null ; null
+unitExp|171|(_u^2*s^2)/_u^3 = 1 => 1 ; null ; null ; null ; then fail ; null ; null ; null
+unitExp|188|s^3/(_u^2_u^2) = _u^3 => s^3/_u^6 ; null ; null ; null ; then fail ; null ; null ; null
+unitExp|286|_u^2 = _u^3*m^3 => _u^6 ; null ; null ; null ; then fail ; null ; null ; null
+unitExp|389|_u^2/(_u^3g^2) = 1 => 1 ; null ; null ; then fail ; null ; null
+typeExp|8|(x: Number{g}, field: _t, ...) = (Total: Text, aa: (field: _t, ...), ...) => (aa: (field: _t, ...), field: _t, Total: Text, x: Number{g}, ...) ; E:Ambiguous type ; (Total: Text, aa: (field: Void <>), field: Void <>, x: Number{g}) ; _t ; _t
+typeExp|27|(Total: _t, field: List(Number{s}), b c: Text, ...) = (Total: Boolean, ...) => (field: List(Number{s}), b c: Text, Total: _t[=Boolean], ...) ; (Total: Boolean, b c: Text, field: [Number{s}]) ; (Total: Boolean, b c: Text, field: [Number{s}]) ; _t ; _t
+typeExp|49|(field: Text, ...) = (Total: Function(Boolean)(_t), ...) => (field: Text, Total: Function(Boolean)(_t), ...) ; E:Ambiguous type ; (Total: (Boolean) -> Void <>, field: Text) ; _t ; _t
+typeExp|108|(x: Number{g}, Total: (aa: Number{s}), ...) = (Total: _t, aa: Text, field: Optional(Number{m}), ...) => (aa: Text, field: Optional(Number{m}), Total: _t[=(aa: Number{s})], x: Number{g}, ...) ; (Total: (aa: Number{s}), aa: Text, field: Optional(Number{m}) <None \p Is:Number{m}>, x: Number{g}) ; (Total: (aa: Number{s}), aa: Text, field: Optional(Number{m}) <None \p Is:Number{m}>, x: Number{g}) ; _t[=(aa: Number{s})] ; _t
+typeExp|301|(b c: _t, ...) = (b c: Boolean, field: _t) [tc ok] => (field: _t, b c: _t[=Boolean]) ; E:Ambiguous type ; (b c: Boolean, field: Void <>) ; _t[=Boolean] ; _t

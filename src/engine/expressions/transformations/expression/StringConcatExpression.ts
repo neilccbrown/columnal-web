@@ -92,6 +92,11 @@ export class StringConcatExpression extends NaryOpTotalExpression
         return this.result(DataTypeUtility.value(sb), state, values);
     }
 
+    public override comparesWholeValueWhenMatched(): boolean
+    {
+        return false;
+    }
+
     public override matchAsPattern(value: Value, originalState: EvaluateState): Expression.ValueResult
     {
         const s = Utility.cast(value, String);

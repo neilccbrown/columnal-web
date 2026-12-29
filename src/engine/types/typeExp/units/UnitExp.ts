@@ -221,9 +221,10 @@ export class UnitExp implements StyledShowable
         lowestAbsPower.getFirst().pointer = subst;
         for (const [key, value] of this.units)
         {
-            // Guava's IntMath.mod: a non-negative result
-            const m = Math.abs(lowestAbsPower.getSecond());
-            const mod = ((value % m) + m) % m;
+            // PORT-NOTE: bug fix.  This must be the remainder which goes with the truncating division above.
+            // Java used Guava's IntMath.mod, which is never negative, so solutions for negative powers
+            // did not balance.
+            const mod = value % lowestAbsPower.getSecond();
             if (mod === 0)
             {
                 this.units.delete(key);

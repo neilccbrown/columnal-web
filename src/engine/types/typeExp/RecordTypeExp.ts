@@ -25,6 +25,11 @@ export class RecordTypeExp extends TypeExp
     // e.g. "first" uses this, has single knownMembers and complete==false
     public readonly complete: boolean;
 
+    // PORT-NOTE: bug fix.  An incomplete record which has been unified with another points to the result,
+    // as a MutVar points to its type.  (Java left it unchanged, so anything referring to it never learnt
+    // of the extra fields.)
+    private unifiedInto: RecordTypeExp | null = null;
+
     // The type classes required by this record, if it is not complete:
     private requiredTypeClasses: TypeClassRequirements = TypeClassRequirements.empty();
 
@@ -35,11 +40,21 @@ export class RecordTypeExp extends TypeExp
         this.complete = complete;
     }
 
+    public override prune(): RecordTypeExp
+    {
+        if (this.unifiedInto === null)
+            return this;
+        this.unifiedInto = this.unifiedInto.prune();
+        return this.unifiedInto;
+    }
+
     public override _unify(b: TypeExp): Either<TypeExp.TypeError, TypeExp>
     {
         if (!(b instanceof RecordTypeExp))
             return this.typeMismatch(b);
         const bt = b;
+        if (this === bt)
+            return Either.right(this);
 
         // Here's the approach to unification.
         // Any elements which are only in one of the records are fine iff:
@@ -90,16 +105,32 @@ export class RecordTypeExp extends TypeExp
             }
         }
 
-        return Either.right(new RecordTypeExp(this.src !== null ? this.src : b.src, new Map(unified), this.complete || bt.complete));
+        const result = new RecordTypeExp(this.src !== null ? this.src : b.src, new Map(unified), this.complete || bt.complete);
+        if (!result.complete)
+            result.requiredTypeClasses = TypeClassRequirements.union(this.requiredTypeClasses, bt.requiredTypeClasses);
+
+        // Occurs check: neither record can be part of one of its own fields.  (If unifying the fields
+        // has already redirected one of us, that is also because it is inside itself.)
+        if (this.unifiedInto !== null || bt.unifiedInto !== null || result.contains(this) || result.contains(bt))
+            return Either.left(new TypeExp.TypeError(StyledString.concat(StyledString.s("Cyclic type while attempting to match "), this.toStyledString(), StyledString.s(" with "), bt.toStyledString()), [this, bt]));
+
+        if (!this.complete)
+            this.unifiedInto = result;
+        if (!bt.complete)
+            bt.unifiedInto = result;
+        return Either.right(result);
     }
 
-    public override containsMutVar(mutVar: MutVar): boolean
+    public override contains(target: TypeExp): boolean
     {
-        return [...this.knownMembers.values()].some(t => t.containsMutVar(mutVar));
+        const pruned = this.prune();
+        return pruned === target || [...pruned.knownMembers.values()].some(t => t.contains(target));
     }
 
     public override _concrete(typeManager: TypeManager, substituteDefaultIfPossible: boolean): Either<TypeConcretisationError, DataType>
     {
+        if (this.unifiedInto !== null)
+            return this.prune()._concrete(typeManager, substituteDefaultIfPossible);
         const fields = HashMap.javaOrder<ExpressionIdentifier, DataType>();
         for (const [key, value] of this.knownMembers)
         {
@@ -113,6 +144,8 @@ export class RecordTypeExp extends TypeExp
 
     protected override requireTypeClassesVisited(typeClasses: TypeClassRequirements, visitedMutVar: ReadonlySet<MutVar>): TypeExp.TypeError | null
     {
+        if (this.unifiedInto !== null)
+            return this.prune().requireTypeClassesVisited(typeClasses, visitedMutVar);
         for (const member of this.knownMembers.values())
         {
             const err = member.requireTypeClasses(typeClasses, visitedMutVar);
@@ -128,6 +161,8 @@ export class RecordTypeExp extends TypeExp
 
     protected override toStyledStringDepth(maxDepth: number): StyledString
     {
+        if (this.unifiedInto !== null)
+            return this.prune().toStyledStringDepth(maxDepth);
         return StyledString.concat(StyledString.s("("),
             StyledString.intercalate(StyledString.s(", "), [...this.knownMembers].map(([k, v]) => StyledString.concat(StyledString.s(k + ": "), v.toStyledString(maxDepth)))),
             StyledString.s(this.complete ? ")" : ", ...)"));

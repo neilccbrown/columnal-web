@@ -236,7 +236,7 @@ export namespace DefineExpression
             const rhs = this.rhsValue.check(dataLookup, typeState, Expression.ExpressionKind.EXPRESSION, Expression.LocationInfo.UNIT_DEFAULT, onError);
             if (rhs === null)
                 return null;
-            const lhs = this.lhsPattern.check(dataLookup, typeState, Expression.ExpressionKind.PATTERN, Expression.LocationInfo.UNIT_DEFAULT, onError);
+            const lhs = this.lhsPattern.checkPatternItem(dataLookup, typeState, Expression.ExpressionKind.PATTERN, Expression.LocationInfo.UNIT_DEFAULT, onError);
             if (lhs === null)
                 return null;
 

@@ -68,7 +68,7 @@ project."
 - R transformations are never run.
 - The server can open any `.clmnl` file the AI names, and create new ones.
 
-To move a project from the web app to this, use Save a Copy there to download it.  To go the other
+To move a project from the web app to this, use Project ▸ Download there.  To go the other
 way, use the view's "Open in Columnal" (below), or Upload a file.
 
 ## Seeing the project

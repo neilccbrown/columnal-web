@@ -242,8 +242,8 @@ export class ProjectSession
         return newId;
     }
 
-    /** Java: View.doSaveTo(false, dest), from Save a Copy: here the copy is downloaded. */
-    public async saveCopy(): Promise<void>
+    /** Java: View.doSaveTo(false, dest), from Save a Copy: here Download. */
+    public async downloadCopy(): Promise<void>
     {
         download(this.name.value + ".clmnl", await this.saveContent(), "text/plain");
     }

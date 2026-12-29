@@ -1,5 +1,5 @@
 // Projects in the browser's storage (docs/gui-spec/projects.md): autosaving, reopening, undo, Save as,
-// Save a copy, a project open in another tab, column widths, and the Open dialog and recent projects.
+// Download, a project open in another tab, column widths, and the Open dialog and recent projects.
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import type { EngineHost } from "../../../src/gui/engine/EngineHost.js";
@@ -139,7 +139,7 @@ describe("Projects", () =>
         expect(await content(a, oldId)).not.toContain("9 , \"a\"");
     });
 
-    test("Save a copy downloads the file", async () =>
+    test("Download downloads the file", async () =>
     {
         app = await renderApp([{ name: "P", content: GRID_FIXTURE }], 0);
         await waitForLoaded();
@@ -150,7 +150,7 @@ describe("Projects", () =>
         });
         try
         {
-            await clickMenu("id-menu-project", "id-menu-project-saveCopy");
+            await clickMenu("id-menu-project", "id-menu-project-download");
             await vi.waitUntil(() => downloads.length === 1);
             expect(downloads[0]!.name).toBe("P.clmnl");
             expect(await (await fetch(downloads[0]!.href)).text()).toContain("CALCULATE Double");

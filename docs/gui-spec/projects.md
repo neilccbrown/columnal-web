@@ -45,8 +45,8 @@ reloading the tab opens it again.
 
 - The menu bar:
   - Project: New project... (Alt+Shift+N), Open project... (Ctrl/Cmd+O), Open recent ▸, Save (saved Ns
-    ago) or "Saving" while a change is being saved (it saves now), Save as... (Ctrl/Cmd+Alt+S), Save a
-    copy..., Close project (Alt+Shift+W).
+    ago) or "Saving" while a change is being saved (it saves now), Save as... (Ctrl/Cmd+Alt+S), Download,
+    Close project (Alt+Shift+W).
   - Edit: Undo (Ctrl/Cmd+Z).
   - View: Goto row... (`tables.md`), then Types... and Units... (`types-and-units.md`), Task Manager...
     (Alt+Shift+Esc), then "Close left pane" and "All check results" (radio items: the checks pane,
@@ -99,12 +99,13 @@ reloading the tab opens it again.
 - Delete removes the selected project, after a confirmation ("Delete the project "<name>"? This can't be
   undone."); not a project open in a tab.
 
-## Save as and Save a copy
+## Save as and Download
 
 - Save as asks for a name (the current one, selected), then saves the project as a new project of that
   name, which is then the one open (in the URL, the title, and at the top of the recent list); later
   changes go to it (Java: `setDiskFileAndSave`).
-- Save a copy downloads the project as `<name>.clmnl` (Java: saving to a chosen file, keeping this one open).
+- Download downloads the project as `<name>.clmnl` (Java: "Save a copy...", saving to a chosen file, keeping this one
+  open).
 
 ## About
 

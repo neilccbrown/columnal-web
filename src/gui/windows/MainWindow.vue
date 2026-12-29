@@ -538,7 +538,7 @@ const menus = computed(() => [
         menu("menu.project.open.recent", ...recentProjectItems(recent.value, id => void openProject(id))),
         saveItem(),
         menuItem("menu.project.saveAs", () => { savingAs.value = true; }),
-        menuItem("menu.project.saveCopy", () => void session.value?.saveCopy()),
+        menuItem("menu.project.download", () => void session.value?.downloadCopy()),
         menuItem("menu.project.close", () => void close())),
     menu("menu.edit",
         menuItem("menu.edit.undo", () => void session.value?.undo())),

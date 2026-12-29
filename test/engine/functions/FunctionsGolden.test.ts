@@ -70,6 +70,8 @@ const KNOWN_DIFFERENCES = new Map<string, string>([
     ["@call function\\\\round decimal(15, -1)", "@call function\\\\round decimal(15, -1) :: Number = 20"],
     ["@call function\\\\round decimal(1234, -2)", "@call function\\\\round decimal(1234, -2) :: Number = 1200"],
     ["@call function\\\\round decimal(15, 0.5)", "@call function\\\\round decimal(15, 0.5) :: Number = !EvaluationException: Number not an integer or too large: 0.5"],
+    // TypeValue: the port keeps the type (Java gives a placeholder, shown as its tag).
+    ["@call function\\\\type of(3)", "@call function\\\\type of(3) :: Type(Number) <Type> = type{Number}"],
     // FunctionDefinition: bug fix.  Java ignored the type requirements from the function
     // documentation, so these type checked and then failed at run time with internal errors.
     ["@call function\\\\maximum([(? + 1), (? * 2)])", "@call function\\\\maximum([? + 1, ? * 2]) :: !Function(Number{_u?})(Number{_u?}) is not Comparable"],

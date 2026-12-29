@@ -2169,8 +2169,11 @@ User-facing features and behaviour:
   Java or here, for `NumberColumnFormatter` to take settings from (comment removed).
 
 Type system and engine gaps:
-- Return the actual type literal once the GADT is defined: `TypeLiteralExpression.ts:120`, `:136`, `:142`,
-  `UnitLiteralExpression.ts:55`, `TypeOf.ts:32`, `TypeManager.ts:63`, `:66`. A design is needed: for the owner.
+- Done (2026-12-29, the owner's choice): `type{…}`, `unit{…}` and "type of" give values which keep the type or
+  unit and are shown as that literal (`TypeValue.ts`); Java gives a placeholder. Data tables and files are unchanged.
+- Not done: a real GADT, so that `@match` on a type could refine types (`TypeManager.ts`, "TODO make this into a
+  GADT"). It would need local type equalities in match cases, rigid type variables, declared signatures and
+  user-written generic functions. For the owner.
 - Unit variables: `UnitExpression.ts:131` (they can't be written in a unit). In a type read outside a declaration
   one is now an error (2026-12-27; Java read it as `Boolean`).
 - Done (2026-12-27): the test mutation points of `@if` (both TODOs; `PropReplaceExpression` skips an expression

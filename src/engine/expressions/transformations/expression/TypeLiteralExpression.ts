@@ -2,8 +2,7 @@
 import { javaEquals, javaObjectsHash } from "../../../java/JavaObject.js";
 import type { JavaRandom } from "../../../java/JavaRandom.js";
 import type { TableAndColumnRenames } from "../../../identifiers/id/TableAndColumnRenames.js";
-import { TagType } from "../../../types/data/datatype/DataType.js";
-import { DataTypeUtility } from "../../../types/data/datatype/DataTypeUtility.js";
+import { TypeValue } from "../../../types/data/datatype/TypeValue.js";
 import type { TypeManager } from "../../../types/data/datatype/TypeManager.js";
 import type { UnitManager } from "../../../types/data/unit/UnitManager.js";
 import type { JellyType } from "../../../types/jellytype/JellyTypes.js";
@@ -14,7 +13,6 @@ import { InternalException } from "../../../utility-error/error/InternalExceptio
 import { UserException } from "../../../utility-error/error/UserException.js";
 import { StyledString } from "../../../utility-error/styled/StyledString.js";
 import { Log } from "../../../utility/log/Log.js";
-import { TaggedValue } from "../../../utility/utility/TaggedValue.js";
 import type { BracketedStatus } from "./BracketedStatus.js";
 import type { ErrorAndTypeRecorder } from "./ErrorAndTypeRecorder.js";
 import type { EvaluateState } from "./EvaluateState.js";
@@ -31,6 +29,8 @@ export class TypeLiteralExpression extends NonOperatorExpression
 {
     // This may a type expression that doesn't save to a valid type:
     private readonly type: TypeExpression;
+    // Set by check.  (A # field, so that tests comparing expressions field by field ignore it)
+    #value: TypeValue | null = null;
 
     public constructor(type: TypeExpression)
     {
@@ -112,13 +112,15 @@ export class TypeLiteralExpression extends NonOperatorExpression
             //onError.recordError(this, StyledString.concat(StyledString.s("Invalid type: "), type.toStyledString()));
             return null;
         }
+        this.#value = new TypeValue(Either.right(dataType));
         return onError.recordTypeAndError(this, Either.right(TypeExp.dataTypeToTypeGADT(this, dataType)), typeState);
     }
 
     public override calculateValue(state: EvaluateState): Expression.ValueResult
     {
-        // TODO return the actual type literal once we define the GADT
-        return this.result(new TaggedValue(0, null, DataTypeUtility.fromTags([new TagType<unknown>("Type", null)])), state);
+        if (this.#value === null)
+            throw new InternalException("Evaluating a literal which wasn't type-checked");
+        return this.result(this.#value, state);
     }
 
     public override save(saveDestination: Expression.SaveDestination, _surround: BracketedStatus, renames: TableAndColumnRenames): string

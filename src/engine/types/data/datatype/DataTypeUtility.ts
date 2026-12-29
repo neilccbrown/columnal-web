@@ -37,6 +37,7 @@ import { DataType, FlatDataTypeVisitor, SpecificDataTypeVisitor, type DataTypeVi
 import { DateTimeInfo } from "./DateTimeInfo.js";
 import type { NumberInfo } from "./NumberInfo.js";
 import type { TypeId } from "./TypeId.js";
+import { TypeValue } from "./TypeValue.js";
 
 /**
  * Created by neil on 22/11/2016.
@@ -218,6 +219,10 @@ export class DataTypeUtility
         else if (isTemporalAccessor(item))
         {
             return DataTypeUtility.temporalToString(item, asExpressionOfType);
+        }
+        else if (item instanceof TypeValue)
+        {
+            return item.asLiteral();
         }
         else if (item instanceof TaggedValue)
         {

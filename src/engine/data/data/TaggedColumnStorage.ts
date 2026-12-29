@@ -4,6 +4,7 @@ import type { TypeId } from "../../types/data/datatype/TypeId.js";
 import { TagType, type DataType } from "../../types/data/datatype/DataType.js";
 import { DataTypeUtility } from "../../types/data/datatype/DataTypeUtility.js";
 import { DataTypeValue } from "../../types/data/datatype/DataTypeValue.js";
+import { TypeValue } from "../../types/data/datatype/TypeValue.js";
 import type { Unit } from "../../types/data/unit/Unit.js";
 import { Either } from "../../utility-adt/utility/adt/Either.js";
 import { InternalException } from "../../utility-error/error/InternalException.js";
@@ -55,6 +56,8 @@ export class TaggedColumnStorage extends SparseErrorColumnStorage<TaggedValue> i
         const tagTypes = tagTypesBuilder;
         this.tagTypes = tagTypes;
         const tagStore = this.tagStore;
+        // The built-in Type t and Unit u (which users can't redefine): the value is rebuilt from t or u
+        const typeValue = typeName.getRaw() === "Type" || typeName.getRaw() === "Unit" ? new TypeValue(typeVars[0]!) : null;
         this.dataType = DataTypeValue.tagged(typeName, typeVars, tagTypes.map(tt => tt.map(t => t.getType().getType())), this.getValueOrError<TaggedValue>({
             _beforeGet: (i, prog) =>
             {
@@ -67,6 +70,8 @@ export class TaggedColumnStorage extends SparseErrorColumnStorage<TaggedValue> i
                 const tagIndex = tagStore.getInt(i);
                 if (tagIndex >= tagTypes.length)
                     throw new InternalException("Found tag index " + tagIndex + " but only know of " + tagTypes.length + " tags");
+                if (typeValue !== null)
+                    return typeValue;
                 const innerStorage = tagTypes[tagIndex]!.getInner();
                 if (innerStorage === null)
                     return new TaggedValue(tagIndex, null, DataTypeUtility.fromTags(tagTypes));

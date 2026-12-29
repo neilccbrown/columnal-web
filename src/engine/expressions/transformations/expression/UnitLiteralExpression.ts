@@ -2,14 +2,13 @@
 import { javaEquals, javaObjectsHash } from "../../../java/JavaObject.js";
 import type { JavaRandom } from "../../../java/JavaRandom.js";
 import type { TableAndColumnRenames } from "../../../identifiers/id/TableAndColumnRenames.js";
-import { TagType } from "../../../types/data/datatype/DataType.js";
-import { DataTypeUtility } from "../../../types/data/datatype/DataTypeUtility.js";
+import { TypeValue } from "../../../types/data/datatype/TypeValue.js";
 import type { UnitManager } from "../../../types/data/unit/UnitManager.js";
 import { TypeExp } from "../../../types/typeExp/TypeExps.js";
 import { Either } from "../../../utility-adt/utility/adt/Either.js";
 import type { Pair } from "../../../utility-adt/utility/adt/Pair.js";
+import { InternalException } from "../../../utility-error/error/InternalException.js";
 import { StyledString } from "../../../utility-error/styled/StyledString.js";
-import { TaggedValue } from "../../../utility/utility/TaggedValue.js";
 import type { BracketedStatus } from "./BracketedStatus.js";
 import type { ErrorAndTypeRecorder } from "./ErrorAndTypeRecorder.js";
 import type { EvaluateState } from "./EvaluateState.js";
@@ -24,6 +23,8 @@ import type { ExpressionVisitor } from "./visitor/ExpressionVisitor.js";
 export class UnitLiteralExpression extends NonOperatorExpression
 {
     private readonly unitExpression: UnitExpression;
+    // Set by check.  (A # field, so that tests comparing expressions field by field ignore it)
+    #value: TypeValue | null = null;
 
     public constructor(unitExpression: UnitExpression)
     {
@@ -38,6 +39,7 @@ export class UnitLiteralExpression extends NonOperatorExpression
         try
         {
             const saved = this.unitExpression.asUnit(typeState.getUnitManager());
+            this.#value = new TypeValue(Either.left(saved.makeUnit(new Map())));
             return onError.recordTypeAndError(this, Either.right(TypeExp.unitExpToUnitGADT(this, saved.makeUnitExp(new Map()))), typeState);
         }
         catch (e)
@@ -52,8 +54,9 @@ export class UnitLiteralExpression extends NonOperatorExpression
 
     public override calculateValue(state: EvaluateState): Expression.ValueResult
     {
-        // TODO return the actual type literal once we define the GADT
-        return this.result(new TaggedValue(0, null, DataTypeUtility.fromTags([new TagType<unknown>("Type", null)])), state);
+        if (this.#value === null)
+            throw new InternalException("Evaluating a literal which wasn't type-checked");
+        return this.result(this.#value, state);
     }
 
     public override save(saveDestination: Expression.SaveDestination, _surround: BracketedStatus, _renames: TableAndColumnRenames): string

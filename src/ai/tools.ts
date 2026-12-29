@@ -115,7 +115,7 @@ class Session
     // Somewhere to the right of everything, for tables which the engine doesn't place
     public async freeColumn(): Promise<number>
     {
-        return Math.max(0, ...(await this.tables()).map(t => t.column + t.columnNames.length + 2));
+        return Math.max(1, ...(await this.tables()).map(t => t.column + t.columnNames.length + 2));
     }
 
     // Does something which makes one table, and gives its id
@@ -374,7 +374,7 @@ const TOOLS: readonly Tool[] = [
             const typeManager = await copyTypeManager(session.client);
             const details = columns.map(c => newColumn(typeManager, c.name, c.type));
             const at = await session.freeColumn();
-            const id = await session.creating(async () => session.checkAlert(await session.client.request("createDataTable", name, details[0]!, at, 0)));
+            const id = await session.creating(async () => session.checkAlert(await session.client.request("createDataTable", name, details[0]!, at, 1)));
             try
             {
                 for (const column of details.slice(1))

@@ -1843,7 +1843,9 @@ export class EngineHost implements EngineApi
         table.setDisplay({
             loadPosition: (position, display) =>
             {
-                this.positions.set(table, position);
+                // Column 0 holds the row labels of the tables in column 1, and tables can't be dragged there or
+                // to row 0, but a saved file may have them there:
+                this.positions.set(table, new CellPosition(CellPosition.row(Math.max(1, position.rowIndex)), CellPosition.col(Math.max(1, position.columnIndex))));
                 this.displays.set(table, display);
             },
             getMostRecentPosition: () => this.position(table),

@@ -137,6 +137,33 @@ describe("grid layout", () =>
         expect(label.left).toBe(view.left);
     });
 
+    it("makes room for the row labels of a table in the first column", async () =>
+    {
+        // 2, 3 and 4 digits:
+        for (const rows of [3, 150, 1500])
+        {
+            const { scroller, unmount } = await renderGrid(wideTableFile(rows, 3));
+            await vi.waitUntil(() => document.querySelector(".row-label") !== null);
+            const view = scroller.getBoundingClientRect();
+            const labels = document.querySelector(".row-labels")!.getBoundingClientRect();
+            const cell = document.querySelector(".cell.stf-cell-number")!.getBoundingClientRect();
+            // All of the labels are in view, and they end before the table starts:
+            expect(labels.left, `${rows} rows`).toBeGreaterThanOrEqual(view.left);
+            expect(labels.right, `${rows} rows`).toBeLessThanOrEqual(cell.left);
+            unmount();
+        }
+    });
+
+    it("moves a table saved in column 0 and row 0 to column 1 and row 1, leaving room for its row labels", async () =>
+    {
+        const { grid, scroller } = await renderGrid(wideTableFile(3, 3).replace("POSITION 1 1", "POSITION 0 0"));
+        const pos = grid.displays()[0]!.getPosition();
+        expect([pos.columnIndex, pos.rowIndex]).toEqual([1, 1]);
+        await vi.waitUntil(() => document.querySelector(".row-label") !== null);
+        const labels = document.querySelector(".row-labels")!.getBoundingClientRect();
+        expect(labels.left).toBeGreaterThanOrEqual(scroller.getBoundingClientRect().left);
+    });
+
     it("resizes a column by dragging its edge in the bar above, and fits it to its header on a double click", async () =>
     {
         const { grid, scroller } = await renderGrid(wideTableFile(10, 5));
